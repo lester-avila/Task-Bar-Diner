@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   LOGICAL_HEIGHT,
   PIXEL_SCALE,
@@ -14,6 +14,7 @@ interface DinerCanvasProps {
   engine: DinerEngine;
   secondFloorUnlocked: boolean;
   rooftopUnlocked: boolean;
+  overlayMode?: boolean;
   canvasRef?: RefObject<HTMLCanvasElement | null>;
 }
 
@@ -21,11 +22,15 @@ export function DinerCanvas({
   engine,
   secondFloorUnlocked,
   rooftopUnlocked,
+  overlayMode = false,
   canvasRef: externalCanvasRef,
 }: DinerCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const internalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = externalCanvasRef ?? internalCanvasRef;
+  const overlayModeRef = useRef(overlayMode);
+  overlayModeRef.current = overlayMode;
+  const [hoverInRoom, setHoverInRoom] = useState(false);
 
   const cssHeight = rooftopUnlocked
     ? THREE_FLOOR_STRIP_CSS_HEIGHT
@@ -78,7 +83,7 @@ export function DinerCanvas({
 
       ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      engine.render(ctx);
+      engine.render(ctx, overlayModeRef.current);
 
       rafId = window.requestAnimationFrame(frame);
     };
@@ -90,6 +95,18 @@ export function DinerCanvas({
       resizeObserver.disconnect();
     };
   }, [engine, logicalHeight, canvasRef]);
+
+  const handlePointerMove = (event: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const logicalX = (event.clientX - rect.left) / PIXEL_SCALE;
+    const layout = engine.getLayout();
+    const inside = logicalX >= layout.roomLeftX && logicalX <= layout.roomRightX;
+    if (inside !== hoverInRoom) {
+      setHoverInRoom(inside);
+    }
+  };
 
   const handleClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -109,8 +126,12 @@ export function DinerCanvas({
       <canvas
         ref={canvasRef}
         onClick={handleClick}
+        onMouseMove={handlePointerMove}
+        onMouseLeave={() => setHoverInRoom(false)}
         aria-label="Cozy Strip Diner live pixel-art restaurant canvas"
-        className="pixel-canvas block h-full w-full cursor-pointer pointer-events-auto"
+        className={`pixel-canvas block h-full w-full pointer-events-auto ${
+          hoverInRoom ? 'cursor-pointer' : 'cursor-default'
+        }`}
       />
     </div>
   );

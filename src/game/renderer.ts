@@ -81,6 +81,7 @@ import type {
 
 export interface RenderState {
   layout: DinerLayout;
+  overlayMode?: boolean;
   time: number;
   doorBellShake: number;
   serviceBellPulse: number;
@@ -122,7 +123,8 @@ export interface RenderState {
 
 export function getMaxBarStoolsForLayout(layout: DinerLayout): number {
   const barCounterW = layout.barCounterRightX - layout.barCounterLeftX;
-  return Math.min(MAX_BAR_SEATS, Math.max(MIN_BAR_SEATS, Math.floor((barCounterW - 6) / 14) + 1));
+  // ~26px per stool gives Lv.3 = 6 stools, Lv.4 = 7 stools, Lv.5-6 = 8 stools with crisp drink-bubble gaps
+  return Math.min(MAX_BAR_SEATS, Math.max(MIN_BAR_SEATS, Math.floor((barCounterW - 12) / 26) + 1));
 }
 
 export function computeReadyDishPositions(
@@ -373,7 +375,7 @@ export function computeDinerLayout(
   );
   const maxFitBarStools = Math.min(
     MAX_BAR_SEATS,
-    Math.max(MIN_BAR_SEATS, Math.floor((barCounterRightX - barCounterLeftX - 6) / 14) + 1)
+    Math.max(MIN_BAR_SEATS, Math.floor((barCounterRightX - barCounterLeftX - 12) / 26) + 1)
   );
   const safeBarSeats = Math.max(1, Math.min(barSeatCount, maxFitBarStools));
   if (safeBarSeats === 1) {
@@ -4191,6 +4193,19 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, layout.width, layout.totalLogicalHeight);
 
+  // Strict ?overlay=1 alpha-0 clipping: nothing draws a single pixel outside roomLeftX..roomRightX
+  if (state.overlayMode) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(
+      Math.round(layout.roomLeftX),
+      0,
+      Math.round(layout.roomWidth),
+      Math.round(layout.totalLogicalHeight)
+    );
+    ctx.clip();
+  }
+
   // Render 3rd Floor Rooftop Garden when unlocked
   if (layout.rooftopActive) {
     drawRooftopScene(ctx, state);
@@ -4210,8 +4225,10 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
   ctx.save();
   ctx.translate(0, layout.floor1OffsetY);
 
-  // 0. Neutral exterior sidewalk backdrop outside the expanding diner shopfront
-  drawExteriorBackdrop(ctx, layout);
+  // 0. Neutral exterior sidewalk backdrop outside the expanding diner shopfront (omitted in ?overlay=1 mode)
+  if (!state.overlayMode) {
+    drawExteriorBackdrop(ctx, layout);
+  }
 
   // 1. Back wall, windows, doors, menu chalkboard, neon sign, fireplace, bookshelf, stairs
   drawBackWall(ctx, state);
@@ -4408,4 +4425,8 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
   }
 
   ctx.restore();
+
+  if (state.overlayMode) {
+    ctx.restore();
+  }
 }

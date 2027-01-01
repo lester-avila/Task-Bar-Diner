@@ -146,6 +146,7 @@ export interface Customer {
   maxPatience: number;
   exitMode: 'happy' | 'angry';
   angryPuffTimer: number;
+  stuckTimer?: number;
   hopTimer?: number;
   waitDotsTimer?: number;
 }
@@ -175,6 +176,7 @@ export interface BarCustomer {
   exitMode: 'happy' | 'angry';
   angryPuffTimer?: number;
   calmedByBouncer?: boolean;
+  stuckTimer?: number;
   hopTimer?: number;
   waitDotsTimer?: number;
 }
@@ -491,6 +493,7 @@ export interface RooftopVisitor {
   facing: 1 | -1;
   baseOrderPayout: number;
   emoteTimer: number;
+  stuckTimer?: number;
   hopTimer?: number;
 }
 

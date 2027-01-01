@@ -396,18 +396,6 @@ export class DinerEngine {
         floor: 1,
       });
     }
-
-    if (typeof window !== 'undefined') {
-      const flushOnHide = () => {
-        this.flushSaveNow();
-      };
-      window.addEventListener('beforeunload', flushOnHide);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-          this.flushSaveNow();
-        }
-      });
-    }
   }
 
   private syncRepairman(): void {
@@ -706,17 +694,28 @@ export class DinerEngine {
       this.orderQueue = this.orderQueue.filter((o) => keptIds.has(o.customerId));
     }
 
-    // 2F: keep seated bar patrons first, cap unseated/leaving queue to max 3 and total to maxBarSeats + 3
+    // 2F: keep seated bar patrons first, up to 4 dancers, and max 3 in-transit guests
     const maxF2Seats = Math.max(1, this.layout.barSeatPositions.length);
-    const maxF2Total = maxF2Seats + 3;
-    const maxF2Unseated = 3;
+    const maxF2Dancers = 4;
+    const maxF2Transit = 3;
     const f2Seated = this.barCustomers.filter(
       (bc) => bc.state === 'WAITING_FOR_DRINK' || bc.state === 'ENJOYING'
     );
-    const f2Unseated = this.barCustomers
-      .filter((bc) => bc.state !== 'WAITING_FOR_DRINK' && bc.state !== 'ENJOYING')
-      .slice(0, maxF2Unseated);
-    const keptF2 = [...f2Seated, ...f2Unseated].slice(0, maxF2Total);
+    const f2Dancers = this.barCustomers
+      .filter((bc) => bc.state === 'DANCING')
+      .slice(0, maxF2Dancers);
+    const f2Transit = this.barCustomers
+      .filter(
+        (bc) =>
+          bc.state !== 'WAITING_FOR_DRINK' &&
+          bc.state !== 'ENJOYING' &&
+          bc.state !== 'DANCING'
+      )
+      .slice(0, maxF2Transit);
+    const keptF2 = [...f2Seated, ...f2Dancers, ...f2Transit].slice(
+      0,
+      maxF2Seats + maxF2Dancers + maxF2Transit
+    );
     if (keptF2.length !== this.barCustomers.length) {
       const keptIds = new Set(keptF2.map((bc) => bc.id));
       this.barCustomers = keptF2;
@@ -3627,11 +3626,13 @@ export class DinerEngine {
   public handleCanvasClick(logicalX: number, logicalY: number): void {
     soundEngine.unlock();
 
+    // Ignore clicks strictly outside the active diner footprint (clean overlay mode behavior)
+    if (logicalX < this.layout.roomLeftX || logicalX > this.layout.roomRightX) {
+      return;
+    }
+
     // 3rd Floor Rooftop Patio click zone (strictly bounded inside diner footprint so Overlay Mode stays clean)
     if (this.layout.rooftopActive && logicalY < this.layout.floor2OffsetY) {
-      if (logicalX < this.layout.roomLeftX || logicalX > this.layout.roomRightX) {
-        return;
-      }
       // 1. Tap visiting rooftop patron for cozy hop & emote
       for (const v of this.rooftopVisitors) {
         if (Math.abs(logicalX - v.x) <= 10 && logicalY >= 12 && logicalY <= ROOFTOP_LOGICAL_HEIGHT) {
@@ -3838,9 +3839,11 @@ export class DinerEngine {
         }
       }
 
-      // Tap bar customer for tiny floating reaction emote (heart/sparkle/note) or calm rude guest
-      for (const bc of this.barCustomers) {
-        if (bc.floor !== 2) continue;
+      // Tap bar customer (front-to-back by grounded Y so front-aisle walkers receive priority over seated guests)
+      const f2Clickable = this.barCustomers
+        .filter((bc) => bc.floor === 2)
+        .sort((a, b) => b.y - a.y);
+      for (const bc of f2Clickable) {
         if (Math.abs(logicalX - bc.x) <= 12 && Math.abs(f2Y - (bc.y - 8)) <= 12) {
           bc.hopTimer = 0.22;
           if (bc.isRude && bc.state === 'WAITING_FOR_DRINK') {
@@ -4051,8 +4054,9 @@ export class DinerEngine {
       }
     }
 
-    // Click Floor 1 customer: tiny floating reaction emote (heart/sparkle) + gentle hop
-    for (const c of this.customers) {
+    // Click Floor 1 customer (front-to-back by grounded Y so front-aisle walkers receive priority)
+    const f1Clickable = [...this.customers].sort((a, b) => b.y - a.y);
+    for (const c of f1Clickable) {
       if (Math.abs(logicalX - c.x) <= 12 && Math.abs(f1Y - (c.y - 8)) <= 12) {
         c.hopTimer = 0.22;
         if (c.isRude && c.state === 'WAITING_FOR_ORDER') {
@@ -4326,9 +4330,10 @@ export class DinerEngine {
     }
   }
 
-  public render(ctx: CanvasRenderingContext2D): void {
+  public render(ctx: CanvasRenderingContext2D, overlayMode = false): void {
     renderDinerScene(ctx, {
       layout: this.layout,
+      overlayMode,
       time: this.time,
       doorBellShake: this.doorBellShake,
       serviceBellPulse: this.serviceBellPulse,
@@ -4489,6 +4494,7 @@ export class DinerEngine {
           soundEngine.playCoinChime();
           v.state = 'EXITING';
           v.stateTimer = 0;
+          v.stuckTimer = 0;
           v.facing = -1;
           this.saveProgress();
           this.emitHud();
@@ -4497,12 +4503,21 @@ export class DinerEngine {
         v.walkPhase += dt * 7;
         const exitX = roomLeftX + 8;
         const dx = exitX - v.x;
-        // Despawn immediately upon reaching within 10px of roof access stairs or if jammed > 4.0s
-        if (Math.abs(dx) <= 10 || v.stateTimer > 4.0) {
+        const maxTraversalSec = Math.max(8, this.layout.roomWidth / walkSpeed + 4.0);
+        if (Math.abs(dx) <= walkSpeed * dt + 2) {
           this.rooftopVisitors.splice(i, 1);
         } else {
+          const prevX = v.x;
           v.facing = -1;
           v.x += Math.sign(dx) * Math.min(Math.abs(dx), walkSpeed * dt);
+          if (Math.abs(v.x - prevX) < 0.05) {
+            v.stuckTimer = (v.stuckTimer ?? 0) + dt;
+          } else {
+            v.stuckTimer = 0;
+          }
+          if ((v.stuckTimer ?? 0) > 4.0 || v.stateTimer > maxTraversalSec) {
+            this.rooftopVisitors.splice(i, 1);
+          }
         }
       }
     }
@@ -4599,7 +4614,7 @@ export class DinerEngine {
     const customer: Customer = {
       id: this.nextCustomerId++,
       variant: Math.floor(Math.random() * CUSTOMER_VARIANT_COUNT),
-      x: startX ?? this.layout.roomLeftX - 18,
+      x: startX ?? this.layout.doorLeftX + 8,
       y: this.layout.floor1WalkY + 1,
       seatIndex,
       dish,
@@ -4785,17 +4800,38 @@ export class DinerEngine {
         c.stateTimer += dt;
         c.walkPhase += dt;
         c.y = this.layout.floor1WalkY - 1;
+        const prevX = c.x;
+        const speed = c.exitMode === 'angry' ? baseWalkSpeed * 1.48 : baseWalkSpeed * 1.05;
+        const maxTraversalSec = Math.max(8, this.layout.roomWidth / speed + 4.0);
         if (c.exitMode === 'angry') {
           c.facing = 'left';
-          c.x -= baseWalkSpeed * 1.48 * dt;
-          if (c.x <= this.layout.doorLeftX + 10 || c.stateTimer > 4.0) {
+          c.x -= speed * dt;
+          if (Math.abs(c.x - prevX) < 0.05) {
+            c.stuckTimer = (c.stuckTimer ?? 0) + dt;
+          } else {
+            c.stuckTimer = 0;
+          }
+          if (
+            c.x <= this.layout.doorLeftX + 10 ||
+            (c.stuckTimer ?? 0) > 4.0 ||
+            c.stateTimer > maxTraversalSec
+          ) {
             this.customers.splice(i, 1);
           }
         } else {
           c.facing = 'right';
-          c.x += baseWalkSpeed * 1.05 * dt;
-          // Despawn cleanly when within 10 logical px of the right-side exit door or stuck > 4.0s
-          if (c.x >= this.layout.doorRightX - 10 || c.stateTimer > 4.0) {
+          c.x += speed * dt;
+          if (Math.abs(c.x - prevX) < 0.05) {
+            c.stuckTimer = (c.stuckTimer ?? 0) + dt;
+          } else {
+            c.stuckTimer = 0;
+          }
+          // Despawn cleanly right at the right-side exit doorway or if genuinely stuck > 4.0s
+          if (
+            c.x >= this.layout.doorRightX + 2 ||
+            (c.stuckTimer ?? 0) > 4.0 ||
+            c.stateTimer > maxTraversalSec
+          ) {
             this.customers.splice(i, 1);
           }
         }
@@ -5074,15 +5110,22 @@ export class DinerEngine {
     return unlocked[Math.floor(Math.random() * unlocked.length)] ?? 'craft_beer';
   }
 
+  private getInTransitBarGuestCount(): number {
+    return this.barCustomers.filter(
+      (bc) =>
+        bc.state !== 'WAITING_FOR_DRINK' &&
+        bc.state !== 'ENJOYING' &&
+        bc.state !== 'DANCING'
+    ).length;
+  }
+
   private spawnBarCustomer(): void {
     const openSeats = this.getOpenBarSeats();
-    const unseatedF2 = this.barCustomers.filter(
-      (bc) => bc.state !== 'WAITING_FOR_DRINK' && bc.state !== 'ENJOYING'
-    ).length;
+    const inTransitF2 = this.getInTransitBarGuestCount();
     if (
       openSeats.length === 0 ||
-      unseatedF2 >= 3 ||
-      this.barCustomers.length >= this.layout.barSeatPositions.length + 3
+      inTransitF2 >= 3 ||
+      this.barCustomers.length >= this.layout.barSeatPositions.length + 7
     ) {
       return;
     }
@@ -5108,7 +5151,7 @@ export class DinerEngine {
       id: this.nextBarCustomerId++,
       variant: Math.floor(Math.random() * CUSTOMER_VARIANT_COUNT),
       floor: 1,
-      x: this.layout.roomLeftX - 14,
+      x: this.layout.doorLeftX + 8,
       y: this.layout.floor1WalkY + 1,
       seatIndex,
       dish: this.pickRandomBarDish(),
@@ -5187,13 +5230,11 @@ export class DinerEngine {
 
   private updateBarSpawner(dt: number): void {
     const openSeats = this.getOpenBarSeats();
-    const unseatedF2 = this.barCustomers.filter(
-      (bc) => bc.state !== 'WAITING_FOR_DRINK' && bc.state !== 'ENJOYING'
-    ).length;
+    const inTransitF2 = this.getInTransitBarGuestCount();
     if (
       openSeats.length === 0 ||
-      unseatedF2 >= 3 ||
-      this.barCustomers.length >= this.layout.barSeatPositions.length + 3
+      inTransitF2 >= 3 ||
+      this.barCustomers.length >= this.layout.barSeatPositions.length + 7
     ) {
       this.barSpawnTimer = 1.4;
       return;
@@ -5388,16 +5429,24 @@ export class DinerEngine {
         const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed;
         const stairsTargetX = stairsBaseX + 6;
         const dx = stairsTargetX - bc.x;
-        // Force-despawn if jammed > 4.0s; smoothly transition to stairs when within 10 logical px
-        if (bc.stateTimer > 4.0) {
-          this.barCustomers.splice(i, 1);
-        } else if (Math.abs(dx) <= 10) {
+        const maxTraversalSec = Math.max(8, this.layout.roomWidth / speed + 4.0);
+        if (Math.abs(dx) <= speed * dt + 2) {
           bc.x = stairsTargetX;
           bc.state = 'CLIMBING_DOWN';
           bc.stateTimer = 0;
+          bc.stuckTimer = 0;
         } else {
+          const prevX = bc.x;
           bc.facing = dx >= 0 ? 'right' : 'left';
           bc.x += Math.sign(dx) * speed * dt;
+          if (Math.abs(bc.x - prevX) < 0.05) {
+            bc.stuckTimer = (bc.stuckTimer ?? 0) + dt;
+          } else {
+            bc.stuckTimer = 0;
+          }
+          if ((bc.stuckTimer ?? 0) > 4.0 || bc.stateTimer > maxTraversalSec) {
+            this.barCustomers.splice(i, 1);
+          }
         }
       } else if (bc.state === 'CLIMBING_DOWN') {
         bc.walkPhase += dt * 1.2;
@@ -5415,22 +5464,44 @@ export class DinerEngine {
           bc.y = this.layout.floor1WalkY - 1;
           bc.state = 'EXITING_F1';
           bc.stateTimer = 0;
+          bc.stuckTimer = 0;
         }
       } else if (bc.state === 'EXITING_F1') {
         bc.floor = 1;
         bc.y = this.layout.floor1WalkY - 1;
         bc.stateTimer += dt;
         bc.walkPhase += dt;
+        const prevX = bc.x;
+        const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed * 1.05;
+        const maxTraversalSec = Math.max(8, this.layout.roomWidth / speed + 4.0);
         if (bc.exitMode === 'angry') {
           bc.facing = 'left';
-          bc.x -= walkSpeed * 1.4 * dt;
-          if (bc.x <= this.layout.doorLeftX + 10 || bc.stateTimer > 4.0) {
+          bc.x -= speed * dt;
+          if (Math.abs(bc.x - prevX) < 0.05) {
+            bc.stuckTimer = (bc.stuckTimer ?? 0) + dt;
+          } else {
+            bc.stuckTimer = 0;
+          }
+          if (
+            bc.x <= this.layout.doorLeftX + 10 ||
+            (bc.stuckTimer ?? 0) > 4.0 ||
+            bc.stateTimer > maxTraversalSec
+          ) {
             this.barCustomers.splice(i, 1);
           }
         } else {
           bc.facing = 'right';
-          bc.x += walkSpeed * 1.05 * dt;
-          if (bc.x >= this.layout.doorRightX - 10 || bc.stateTimer > 4.0) {
+          bc.x += speed * dt;
+          if (Math.abs(bc.x - prevX) < 0.05) {
+            bc.stuckTimer = (bc.stuckTimer ?? 0) + dt;
+          } else {
+            bc.stuckTimer = 0;
+          }
+          if (
+            bc.x >= this.layout.doorRightX + 2 ||
+            (bc.stuckTimer ?? 0) > 4.0 ||
+            bc.stateTimer > maxTraversalSec
+          ) {
             this.barCustomers.splice(i, 1);
           }
         }
@@ -5440,6 +5511,7 @@ export class DinerEngine {
 
   private triggerBarWalkout(bc: BarCustomer): void {
     this.barOrderQueue = this.barOrderQueue.filter((o) => o.customerId !== bc.id);
+    this.readyBarDishes = this.readyBarDishes.filter((d) => d.customerId !== bc.id);
     const rawPenalty = getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel);
     const maxDeductible = Math.max(0, this.coins - WALKOUT_COIN_FLOOR);
     const penalty = Math.min(maxDeductible, rawPenalty);
@@ -5558,8 +5630,9 @@ export class DinerEngine {
       soundEngine.playCocktailServe();
     }
 
-    // If Dance Floor is built, guests love hopping over to dance!
-    if (this.upgrades.danceFloorLevel > 0 && Math.random() < 0.72) {
+    // If Dance Floor is built (and under the 4-dancer cap), guests love hopping over to dance!
+    const activeDancers = this.barCustomers.filter((c) => c.state === 'DANCING').length;
+    if (this.upgrades.danceFloorLevel > 0 && activeDancers < 4 && Math.random() < 0.72) {
       bc.state = 'DANCING';
       bc.stateTimer = 0;
       bc.y = this.layout.floor2WalkY - 2;
@@ -5570,6 +5643,7 @@ export class DinerEngine {
     } else {
       bc.state = 'WALKING_TO_STAIRS';
       bc.stateTimer = 0;
+      bc.stuckTimer = 0;
     }
 
     this.maybeSpawnRooftopVisitor(bc.variant, Boolean(bc.isVip), undefined, payout);
@@ -5785,9 +5859,11 @@ export class DinerEngine {
         if (target.calmedByBouncer) {
           // Second strike: cleanly bounce troublemaker out with ZERO penalty!
           this.barOrderQueue = this.barOrderQueue.filter((o) => o.customerId !== target.id);
+          this.readyBarDishes = this.readyBarDishes.filter((d) => d.customerId !== target.id);
           target.exitMode = 'angry';
           target.state = 'WALKING_TO_STAIRS';
           target.stateTimer = 0;
+          target.stuckTimer = 0;
           this.spawnBurst(target.x, target.y - 12, 'sparkle', '#7CE8FF', 6, 2);
           this.floatingTexts.push({
             x: target.x,
@@ -8008,7 +8084,16 @@ export class DinerEngine {
           ),
         0
       ) / Math.max(1, f1Dishes.length);
-    const f1OrdersPerMin = Math.min(this.upgrades.tableCount * 3.6, this.upgrades.chefCount * 11);
+    const cookTimeSec = getCookTimeSec(
+      this.upgrades.chefSpeedLevel,
+      this.upgrades.stoveLevel,
+      95,
+      this.upgrades.prepLevel,
+      this.upgrades.decor.espresso,
+      this.upgrades.repairmanPermanent
+    );
+    const f1KitchenThroughput = (60 / Math.max(0.8, cookTimeSec + 1.2)) * this.upgrades.chefCount;
+    const f1OrdersPerMin = Math.min(this.upgrades.tableCount * 4.2, f1KitchenThroughput);
     let rate = avgF1Dish * f1OrdersPerMin;
 
     if (this.upgrades.secondFloorUnlocked) {
@@ -8030,10 +8115,13 @@ export class DinerEngine {
             ),
           0
         ) / Math.max(1, f2Dishes.length);
-      const f2OrdersPerMin = Math.min(
-        this.upgrades.barSeatCount * 2.8,
-        this.upgrades.bartenderCount * 9
+      const barMixSec = getBarMixTimeSec(
+        this.upgrades.barSpeedLevel,
+        95,
+        this.upgrades.repairmanPermanent
       );
+      const f2BarThroughput = (60 / Math.max(0.8, barMixSec + 1.2)) * this.upgrades.bartenderCount;
+      const f2OrdersPerMin = Math.min(this.upgrades.barSeatCount * 3.4, f2BarThroughput);
       rate += avgF2Dish * f2OrdersPerMin;
     }
     return Math.max(24, rate);

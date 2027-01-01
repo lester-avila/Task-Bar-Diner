@@ -51,13 +51,10 @@ export const FLOOR2_STOOL_TOP_Y = 48;
 export const FLOOR2_SEAT_Y = 52;
 export const FLOOR2_WALK_Y = 66;
 
-// Minimum horizontal spacing (logical px) between moving/standing guests in the same aisle
-export const GUEST_MIN_SEPARATION_PX = 11;
-
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.3.0';
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.3.2';
 
 export const STORAGE_KEY = 'cozy_strip_diner_save_v1';
 export const DEFAULT_DINER_NAME = 'Cozy Strip Diner';
