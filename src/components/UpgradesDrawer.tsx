@@ -73,6 +73,8 @@ import {
   getDishMasteryBonusPct,
   getDishMasteryStars,
   getExterminatorTier,
+  getPrepTipBonusPct,
+  getRobotSpotlessAuraPct,
   getRobotTier,
   getSoundSystemTier,
   getSpaceTier,
@@ -1083,7 +1085,7 @@ export function UpgradesDrawer({
                     icon: Coins,
                     iconClass: 'text-[#C68A1E]',
                     level: hud.upgrades.tipJarLevel,
-                    effect: `+${hud.tipJarBonusPct}% tips (+3%/lv)`,
+                    effect: `+${hud.tipJarBonusPct}% 1F · +${Math.round(hud.tipJarBonusPct * 0.5)}% 2F`,
                     cost: hud.nextTipJarCost,
                     onClick: onBuyTipJar,
                   },
@@ -1093,7 +1095,7 @@ export function UpgradesDrawer({
                     icon: Timer,
                     iconClass: 'text-[#2E7E94]',
                     level: hud.upgrades.prepLevel,
-                    effect: `-${hud.prepSpeedBonusPct}% cook (-1.5%/lv)`,
+                    effect: `-${hud.prepSpeedBonusPct}% cook/mix · +${getPrepTipBonusPct(hud.upgrades.prepLevel)}% tips`,
                     cost: hud.nextPrepCost,
                     onClick: onBuyPrep,
                   },
@@ -2421,10 +2423,23 @@ export function UpgradesDrawer({
                 </div>
                 <p className="mt-0.5 text-xs text-[#6E594A] font-mono tabular-nums">
                   {!hud.upgrades.robotHired
-                    ? 'Auto-cleans 1F spills & 2F bar trash while you idle'
-                    : nextRobotTier
-                      ? `${hud.robotCleanTimeSec.toFixed(2)}s scrub (1F & 2F) → ${nextRobotTier.cleanTimeSec.toFixed(2)}s`
-                      : `${hud.robotCleanTimeSec.toFixed(2)}s scrub (1F & 2F) · Max speed`}
+                    ? 'Auto-cleans 1F spills & 2F bar trash (Lv.5+: Spotless Aura tips)'
+                    : (() => {
+                        const aura = getRobotSpotlessAuraPct(
+                          true,
+                          hud.upgrades.robotLevel,
+                          hud.cleanliness
+                        );
+                        const auraLabel =
+                          hud.upgrades.robotLevel >= 5
+                            ? aura > 0
+                              ? ` · +${aura}% Spotless Aura`
+                              : ` · +${(hud.upgrades.robotLevel - 4) * 2}% at ≥90% clean`
+                            : ' · Lv.5+ Spotless Aura';
+                        return nextRobotTier
+                          ? `${hud.robotCleanTimeSec.toFixed(2)}s scrub → ${nextRobotTier.cleanTimeSec.toFixed(2)}s${auraLabel}`
+                          : `${hud.robotCleanTimeSec.toFixed(2)}s scrub · Max${auraLabel}`;
+                      })()}
                 </p>
               </div>
 

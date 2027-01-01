@@ -566,7 +566,8 @@ export class DinerEngine {
     const mixDuration = getBarMixTimeSec(
       this.upgrades.barSpeedLevel,
       this.condition.bar,
-      tuned
+      tuned,
+      this.upgrades.prepLevel
     );
     for (const bt of this.bartenders) {
       bt.mixDuration = mixDuration;
@@ -581,7 +582,8 @@ export class DinerEngine {
     const mixDuration = getBarMixTimeSec(
       this.upgrades.barSpeedLevel,
       this.condition.bar,
-      this.isRepairmanOnDuty()
+      this.isRepairmanOnDuty(),
+      this.upgrades.prepLevel
     );
     while (this.bartenders.length < this.upgrades.bartenderCount) {
       const idx = this.bartenders.length;
@@ -682,44 +684,49 @@ export class DinerEngine {
 
   private trimBloatedGuestQueues(): void {
     const maxF1Seats = Math.max(1, this.layout.seatPositions.length);
-    const maxF1Total = maxF1Seats + 3;
-    const maxF1Unseated = 3;
+    const maxF1Total = maxF1Seats + 6;
 
-    // 1F: keep seated diners first, cap unseated/leaving queue to max 3 and total to maxSeats + 3
+    // 1F: keep seated diners first, cap entering to 3 and exiting to 3
     const f1Seated = this.customers.filter(
       (c) => c.state === 'WAITING_FOR_ORDER' || c.state === 'EATING'
     );
-    const f1Unseated = this.customers
-      .filter((c) => c.state !== 'WAITING_FOR_ORDER' && c.state !== 'EATING')
-      .slice(0, maxF1Unseated);
-    const keptF1 = [...f1Seated, ...f1Unseated].slice(0, maxF1Total);
+    const f1Entering = this.customers.filter((c) => c.state === 'ENTERING').slice(0, 3);
+    const f1Exiting = this.customers.filter((c) => c.state === 'EXITING').slice(0, 3);
+    const keptF1 = [...f1Seated, ...f1Entering, ...f1Exiting].slice(0, maxF1Total);
     if (keptF1.length !== this.customers.length) {
       const keptIds = new Set(keptF1.map((c) => c.id));
       this.customers = keptF1;
       this.orderQueue = this.orderQueue.filter((o) => keptIds.has(o.customerId));
     }
 
-    // 2F: keep seated bar patrons first, up to 4 dancers, and max 3 in-transit guests
+    // 2F: keep seated bar patrons first, up to 4 dancers, up to 3 entering, and up to 3 leaving
     const maxF2Seats = Math.max(1, this.layout.barSeatPositions.length);
     const maxF2Dancers = 4;
-    const maxF2Transit = 3;
     const f2Seated = this.barCustomers.filter(
       (bc) => bc.state === 'WAITING_FOR_DRINK' || bc.state === 'ENJOYING'
     );
     const f2Dancers = this.barCustomers
       .filter((bc) => bc.state === 'DANCING')
       .slice(0, maxF2Dancers);
-    const f2Transit = this.barCustomers
+    const f2Entering = this.barCustomers
       .filter(
         (bc) =>
-          bc.state !== 'WAITING_FOR_DRINK' &&
-          bc.state !== 'ENJOYING' &&
-          bc.state !== 'DANCING'
+          bc.state === 'ENTERING_F1' ||
+          bc.state === 'CLIMBING_UP' ||
+          bc.state === 'WALKING_TO_SEAT'
       )
-      .slice(0, maxF2Transit);
-    const keptF2 = [...f2Seated, ...f2Dancers, ...f2Transit].slice(
+      .slice(0, 3);
+    const f2Leaving = this.barCustomers
+      .filter(
+        (bc) =>
+          bc.state === 'WALKING_TO_STAIRS' ||
+          bc.state === 'CLIMBING_DOWN' ||
+          bc.state === 'EXITING_F1'
+      )
+      .slice(0, 3);
+    const keptF2 = [...f2Seated, ...f2Dancers, ...f2Entering, ...f2Leaving].slice(
       0,
-      maxF2Seats + maxF2Dancers + maxF2Transit
+      maxF2Seats + maxF2Dancers + 6
     );
     if (keptF2.length !== this.barCustomers.length) {
       const keptIds = new Set(keptF2.map((bc) => bc.id));
@@ -986,6 +993,10 @@ export class DinerEngine {
     this.listeners.forEach((fn) => fn(snap));
   }
 
+  public getFloor1Cleanliness(): number {
+    return Math.max(0, Math.min(100, Math.round(100 - this.messSpots.length * 12.5)));
+  }
+
   public getCleanliness(): number {
     const barTrashWeight = this.barTrash.reduce(
       (sum, t) => sum + (t.kind === 'vomit' ? 1.5 : 1.0),
@@ -1240,7 +1251,7 @@ export class DinerEngine {
         burger: getDishValue(
           'burger',
           this.upgrades,
-          cleanliness,
+          this.getFloor1Cleanliness(),
           this.condition.tables,
           this.pests.length,
           unsatRounded,
@@ -1254,7 +1265,7 @@ export class DinerEngine {
         ramen: getDishValue(
           'ramen',
           this.upgrades,
-          cleanliness,
+          this.getFloor1Cleanliness(),
           this.condition.tables,
           this.pests.length,
           unsatRounded,
@@ -1268,7 +1279,7 @@ export class DinerEngine {
         coffee: getDishValue(
           'coffee',
           this.upgrades,
-          cleanliness,
+          this.getFloor1Cleanliness(),
           this.condition.tables,
           this.pests.length,
           unsatRounded,
@@ -1368,17 +1379,18 @@ export class DinerEngine {
       bouncerRemainingSec,
       unlockedBarDishes: getUnlockedBarDishes(this.upgrades.barMenuLevel),
       barDishValues: {
-        craft_beer: getBarDishValue('craft_beer', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.craft_beer, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
-        mojito: getBarDishValue('mojito', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.mojito, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
-        fries: getBarDishValue('fries', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.fries, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
-        negroni: getBarDishValue('negroni', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.negroni, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
-        wings: getBarDishValue('wings', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.wings, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
-        sliders: getBarDishValue('sliders', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.sliders, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
+        craft_beer: getBarDishValue('craft_beer', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.craft_beer, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep, cleanliness),
+        mojito: getBarDishValue('mojito', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.mojito, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep, cleanliness),
+        fries: getBarDishValue('fries', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.fries, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep, cleanliness),
+        negroni: getBarDishValue('negroni', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.negroni, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep, cleanliness),
+        wings: getBarDishValue('wings', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.wings, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep, cleanliness),
+        sliders: getBarDishValue('sliders', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.sliders, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep, cleanliness),
       },
       barMixTimeSec: getBarMixTimeSec(
         this.upgrades.barSpeedLevel,
         this.condition.bar,
-        repairmanActive
+        repairmanActive,
+        this.upgrades.prepLevel
       ),
       nextBarMenuCost: nextBarMenuTier ? nextBarMenuTier.cost : null,
       nextBarMenuLabel: nextBarMenuTier ? nextBarMenuTier.title : null,
@@ -4336,11 +4348,13 @@ export class DinerEngine {
         floor: 1,
       });
       if (this.upgrades.secondFloorUnlocked && this.level >= HAPPY_HOUR_UNLOCK_LEVEL) {
+        this.spawnTimer = Math.min(this.spawnTimer, 0.4);
+        this.barSpawnTimer = Math.min(this.barSpawnTimer, 0.4);
         this.floatingTexts.push({
           x: Math.round(this.layout.width / 2),
           y: 44,
           vy: -2.2,
-          text: '2F HAPPY HOUR! +35%',
+          text: '2F HAPPY HOUR! +40%',
           color: '#FF9AE0',
           life: 2.1,
           maxLife: 2.1,
@@ -4593,13 +4607,11 @@ export class DinerEngine {
 
   private spawnCustomer(startX?: number): void {
     const openSeats = this.getOpenSeats();
-    const unseatedF1 = this.customers.filter(
-      (c) => c.state === 'ENTERING' || c.state === 'EXITING'
-    ).length;
+    const enteringF1 = this.customers.filter((c) => c.state === 'ENTERING').length;
     if (
       openSeats.length === 0 ||
-      unseatedF1 >= 3 ||
-      this.customers.length >= this.layout.seatPositions.length + 3
+      enteringF1 >= 3 ||
+      this.customers.length >= this.layout.seatPositions.length + 6
     ) {
       return;
     }
@@ -4625,12 +4637,14 @@ export class DinerEngine {
     }
 
     // Rude guests are impatient; regular guests are forgiving while working
+    const happyHourVipBoost =
+      this.rushActive && this.level >= HAPPY_HOUR_UNLOCK_LEVEL ? 0.08 : 0;
     const isVip =
       !isRude &&
       !vipRegular &&
       startX === undefined &&
       this.level >= VIP_UNLOCK_LEVEL &&
-      Math.random() < VIP_SPAWN_CHANCE;
+      Math.random() < VIP_SPAWN_CHANCE + happyHourVipBoost;
     const maxPatience = isRude ? rudePatience : rudePatience * 3.4;
 
     const dish: DishType = vipRegular === 'sleepy_dev' ? 'coffee' : this.pickRandomDish();
@@ -4679,15 +4693,13 @@ export class DinerEngine {
 
   private updateSpawner(dt: number): void {
     const openSeats = this.getOpenSeats();
-    const unseatedF1 = this.customers.filter(
-      (c) => c.state === 'ENTERING' || c.state === 'EXITING'
-    ).length;
+    const enteringF1 = this.customers.filter((c) => c.state === 'ENTERING').length;
     if (
       openSeats.length === 0 ||
-      unseatedF1 >= 3 ||
-      this.customers.length >= this.layout.seatPositions.length + 3
+      enteringF1 >= 3 ||
+      this.customers.length >= this.layout.seatPositions.length + 6
     ) {
-      this.spawnTimer = 1.0;
+      this.spawnTimer = 0.85;
       return;
     }
 
@@ -4826,7 +4838,7 @@ export class DinerEngine {
         c.walkPhase += dt;
         c.y = this.layout.floor1WalkY - 1;
         const prevX = c.x;
-        const speed = c.exitMode === 'angry' ? baseWalkSpeed * 1.48 : baseWalkSpeed * 1.05;
+        const speed = c.exitMode === 'angry' ? baseWalkSpeed * 1.48 : baseWalkSpeed * 1.25;
         const maxTraversalSec = Math.max(8, this.layout.roomWidth / speed + 4.0);
         if (c.exitMode === 'angry') {
           c.facing = 'left';
@@ -4940,10 +4952,11 @@ export class DinerEngine {
   private completeCustomerMeal(c: Customer): void {
     const breakRushActive = this.breakRushRemainingSec > 0;
     const breakRushDeep = breakRushActive && this.breakRushTier === 'deep';
+    const f1Cleanliness = this.getFloor1Cleanliness();
     const rawBase = getDishValueRaw(
       c.dish,
       this.upgrades,
-      this.getCleanliness(),
+      f1Cleanliness,
       this.condition.tables,
       this.pests.length,
       this.unsatisfaction,
@@ -4975,8 +4988,8 @@ export class DinerEngine {
     this.lifetimeCustomersServed += 1;
     this.recordRecipeServed(c.dish, c.x + 6, c.y, 1);
 
-    // Food Critic grants a 60s Golden Review (+50% Coin) buff when served cleanly!
-    if (c.vipRegular === 'food_critic' && this.getCleanliness() >= 55 && this.pests.length === 0) {
+    // Food Critic grants a 60s Golden Review (+50% Coin) buff when 1F is clean & pest-free!
+    if (c.vipRegular === 'food_critic' && f1Cleanliness >= 55 && this.pests.length === 0) {
       this.goldenReviewRemainingSec = GOLDEN_REVIEW_DURATION_SEC;
       this.lastEmittedGoldenSec = GOLDEN_REVIEW_DURATION_SEC;
       soundEngine.playMasteryStar();
@@ -5142,29 +5155,33 @@ export class DinerEngine {
     return unlocked[Math.floor(Math.random() * unlocked.length)] ?? 'craft_beer';
   }
 
-  private getInTransitBarGuestCount(): number {
+  private getEnteringBarGuestCount(): number {
     return this.barCustomers.filter(
       (bc) =>
-        bc.state !== 'WAITING_FOR_DRINK' &&
-        bc.state !== 'ENJOYING' &&
-        bc.state !== 'DANCING'
+        bc.state === 'ENTERING_F1' ||
+        bc.state === 'CLIMBING_UP' ||
+        bc.state === 'WALKING_TO_SEAT'
     ).length;
   }
 
   private spawnBarCustomer(): void {
     const openSeats = this.getOpenBarSeats();
-    const inTransitF2 = this.getInTransitBarGuestCount();
+    const enteringF2 = this.getEnteringBarGuestCount();
     if (
       openSeats.length === 0 ||
-      inTransitF2 >= 3 ||
-      this.barCustomers.length >= this.layout.barSeatPositions.length + 7
+      enteringF2 >= 3 ||
+      this.barCustomers.length >= this.layout.barSeatPositions.length + 10
     ) {
       return;
     }
     const seatIndex = openSeats[Math.floor(Math.random() * openSeats.length)];
     const isRude = Math.random() < getBarRudeSpawnChance(this.level, this.rushActive);
+    const happyHourVipBoost =
+      this.rushActive && this.level >= HAPPY_HOUR_UNLOCK_LEVEL ? 0.1 : 0;
     const isVip =
-      !isRude && this.level >= VIP_UNLOCK_LEVEL && Math.random() < VIP_SPAWN_CHANCE;
+      !isRude &&
+      this.level >= VIP_UNLOCK_LEVEL &&
+      Math.random() < VIP_SPAWN_CHANCE + happyHourVipBoost;
     const ropeMult = this.upgrades.barDecor.velvet_rope ? 1.14 : 1.0;
     const bouncerMult = this.isBouncerActive() ? BOUNCER_PATIENCE_BONUS : 1.0;
     const maxPatience = isRude
@@ -5262,13 +5279,13 @@ export class DinerEngine {
 
   private updateBarSpawner(dt: number): void {
     const openSeats = this.getOpenBarSeats();
-    const inTransitF2 = this.getInTransitBarGuestCount();
+    const enteringF2 = this.getEnteringBarGuestCount();
     if (
       openSeats.length === 0 ||
-      inTransitF2 >= 3 ||
-      this.barCustomers.length >= this.layout.barSeatPositions.length + 7
+      enteringF2 >= 3 ||
+      this.barCustomers.length >= this.layout.barSeatPositions.length + 10
     ) {
-      this.barSpawnTimer = 1.4;
+      this.barSpawnTimer = 1.1;
       return;
     }
 
@@ -5458,7 +5475,7 @@ export class DinerEngine {
         bc.y = this.layout.floor2WalkY - 1;
         bc.stateTimer += dt;
         bc.walkPhase += dt;
-        const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed;
+        const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed * 1.25;
         const stairsTargetX = stairsBaseX + 6;
         const dx = stairsTargetX - bc.x;
         const maxTraversalSec = Math.max(8, this.layout.roomWidth / speed + 4.0);
@@ -5504,40 +5521,23 @@ export class DinerEngine {
         bc.stateTimer += dt;
         bc.walkPhase += dt;
         const prevX = bc.x;
-        const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed * 1.05;
+        const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed * 1.25;
         const maxTraversalSec = Math.max(8, this.layout.roomWidth / speed + 4.0);
-        if (bc.exitMode === 'angry') {
-          bc.facing = 'left';
-          bc.x -= speed * dt;
-          if (Math.abs(bc.x - prevX) < 0.05) {
-            bc.stuckTimer = (bc.stuckTimer ?? 0) + dt;
-          } else {
-            bc.stuckTimer = 0;
-          }
-          if (
-            bc.x <= this.layout.doorLeftX + 10 ||
-            (bc.stuckTimer ?? 0) > 4.0 ||
-            bc.stateTimer > maxTraversalSec
-          ) {
-            this.doorBellShake = Math.max(this.doorBellShake, 0.5);
-            this.barCustomers.splice(i, 1);
-          }
+        // Exit smoothly via the left door right beside the stairs so 2F guests don't bottleneck 1F walkways
+        bc.facing = 'left';
+        bc.x -= speed * dt;
+        if (Math.abs(bc.x - prevX) < 0.05) {
+          bc.stuckTimer = (bc.stuckTimer ?? 0) + dt;
         } else {
-          bc.facing = 'right';
-          bc.x += speed * dt;
-          if (Math.abs(bc.x - prevX) < 0.05) {
-            bc.stuckTimer = (bc.stuckTimer ?? 0) + dt;
-          } else {
-            bc.stuckTimer = 0;
-          }
-          if (
-            bc.x >= this.layout.doorRightX + 2 ||
-            (bc.stuckTimer ?? 0) > 4.0 ||
-            bc.stateTimer > maxTraversalSec
-          ) {
-            this.rightDoorBellShake = 0.5;
-            this.barCustomers.splice(i, 1);
-          }
+          bc.stuckTimer = 0;
+        }
+        if (
+          bc.x <= this.layout.doorLeftX + 10 ||
+          (bc.stuckTimer ?? 0) > 4.0 ||
+          bc.stateTimer > maxTraversalSec
+        ) {
+          this.doorBellShake = Math.max(this.doorBellShake, 0.5);
+          this.barCustomers.splice(i, 1);
         }
       }
     }
@@ -5594,7 +5594,8 @@ export class DinerEngine {
       this.prestigeLevel,
       breakRushActive,
       this.freshHarvestRemainingSec > 0,
-      breakRushDeep
+      breakRushDeep,
+      this.getCleanliness()
     );
     const rudeMult = bc.isRude ? RUDE_TIP_MULTIPLIER : 1;
     const isHappyHour = this.rushActive && this.level >= HAPPY_HOUR_UNLOCK_LEVEL;
@@ -5934,6 +5935,29 @@ export class DinerEngine {
     }
   }
 
+  private shiftPriorityBarOrder(): BarOrder | undefined {
+    if (this.barOrderQueue.length <= 1) return this.barOrderQueue.shift();
+    let bestIdx = -1;
+    let lowestPatience = Infinity;
+    for (let i = 0; i < this.barOrderQueue.length; i++) {
+      const order = this.barOrderQueue[i];
+      const guest = this.barCustomers.find(
+        (c) => c.id === order.customerId && c.state === 'WAITING_FOR_DRINK'
+      );
+      if (guest && guest.isRude && guest.maxPatience > 0) {
+        const ratio = guest.patience / guest.maxPatience;
+        if (ratio < 0.65 && guest.patience < lowestPatience) {
+          lowestPatience = guest.patience;
+          bestIdx = i;
+        }
+      }
+    }
+    if (bestIdx >= 0) {
+      return this.barOrderQueue.splice(bestIdx, 1)[0];
+    }
+    return this.barOrderQueue.shift();
+  }
+
   private updateBartenders(dt: number): void {
     const repairmanOnDuty = this.isRepairmanOnDuty();
     const wearMult = getWearMultiplier(
@@ -5956,7 +5980,8 @@ export class DinerEngine {
 
       if (bt.state === 'IDLE') {
         if (this.barOrderQueue.length > 0) {
-          const next = this.barOrderQueue.shift()!;
+          const next = this.shiftPriorityBarOrder();
+          if (!next) continue;
           const exists = this.barCustomers.some(
             (c) => c.id === next.customerId && c.state === 'WAITING_FOR_DRINK'
           );
@@ -5966,7 +5991,8 @@ export class DinerEngine {
             bt.mixDuration = getBarMixTimeSec(
               this.upgrades.barSpeedLevel,
               this.condition.bar,
-              repairmanOnDuty
+              repairmanOnDuty,
+              this.upgrades.prepLevel
             );
             bt.state = 'MIXING';
           }
@@ -6059,6 +6085,29 @@ export class DinerEngine {
   // FLOOR 1 CHEFS, WAITERS, ROBOT, CLEANER, REPAIRMAN, TRAPS, PESTS, EXT
   // -------------------------------------------------------------------------
 
+  private shiftPriorityKitchenOrder(): KitchenOrder | undefined {
+    if (this.orderQueue.length <= 1) return this.orderQueue.shift();
+    let bestIdx = -1;
+    let lowestPatience = Infinity;
+    for (let i = 0; i < this.orderQueue.length; i++) {
+      const order = this.orderQueue[i];
+      const guest = this.customers.find(
+        (c) => c.id === order.customerId && c.state === 'WAITING_FOR_ORDER'
+      );
+      if (guest && guest.isRude && guest.maxPatience > 0) {
+        const ratio = guest.patience / guest.maxPatience;
+        if (ratio < 0.65 && guest.patience < lowestPatience) {
+          lowestPatience = guest.patience;
+          bestIdx = i;
+        }
+      }
+    }
+    if (bestIdx >= 0) {
+      return this.orderQueue.splice(bestIdx, 1)[0];
+    }
+    return this.orderQueue.shift();
+  }
+
   private updateChefs(dt: number): void {
     const maxPassCapacity = Math.max(3, this.upgrades.chefCount + 2);
     this.steamTimer -= dt;
@@ -6083,7 +6132,8 @@ export class DinerEngine {
 
       if (chef.state === 'IDLE') {
         if (this.orderQueue.length > 0 && this.readyDishes.length < maxPassCapacity) {
-          const nextOrder = this.orderQueue.shift()!;
+          const nextOrder = this.shiftPriorityKitchenOrder();
+          if (!nextOrder) continue;
           const customerExists = this.customers.some(
             (c) => c.id === nextOrder.customerId && c.state === 'WAITING_FOR_ORDER'
           );
@@ -8196,14 +8246,18 @@ export class DinerEngine {
               0,
               this.dishMastery[d] ?? 0,
               this.prestigeLevel,
-              false
+              false,
+              false,
+              false,
+              95
             ),
           0
         ) / Math.max(1, f2Dishes.length);
       const barMixSec = getBarMixTimeSec(
         this.upgrades.barSpeedLevel,
         95,
-        this.upgrades.repairmanPermanent
+        this.upgrades.repairmanPermanent,
+        this.upgrades.prepLevel
       );
       const f2BarThroughput = (60 / Math.max(0.8, barMixSec + 1.2)) * this.upgrades.bartenderCount;
       const f2OrdersPerMin = Math.min(this.upgrades.barSeatCount * 3.4, f2BarThroughput);

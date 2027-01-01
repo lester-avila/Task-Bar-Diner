@@ -341,7 +341,7 @@ export const DISH_ORDER: DishType[] = ['burger', 'ramen', 'coffee'];
 // ---------------------------------------------------------------------------
 
 export const STAIRS_UNLOCK_LEVEL = 6;
-export const STAIRS_MIN_SPACE_LEVEL = 3; // Side Wing (840px) ensures room for stairs, bar, speakers & dance floor
+export const STAIRS_MIN_SPACE_LEVEL = 3; // Side Wing (636px CSS / 318 logical px) ensures room for stairs, bar, speakers & dance floor
 export const STAIRS_UNLOCK_COST = 650;
 
 // 2nd Floor Bar Challenges & Bouncer Security
@@ -584,12 +584,14 @@ export function getNextBartenderCost(currentCount: number): number | null {
 export function getBarMixTimeSec(
   barSpeedLevel: number,
   barCondition: number,
-  repairmanActive = false
+  repairmanActive = false,
+  prepLevel = 1
 ): number {
   const base = getBarSpeedTier(barSpeedLevel).mixTimeSec;
+  const prepMult = 1 - Math.max(0, Math.min(MAX_SMALL_PERK_LEVEL - 1, prepLevel - 1)) * 0.01;
   const wearPenalty = barCondition <= 0 ? 1.35 : barCondition < 40 ? 1.15 : 1.0;
   const tunedMult = repairmanActive ? REPAIRMAN_SPEED_BOOST : 1.0;
-  return Math.max(0.8, Number((base * wearPenalty * tunedMult).toFixed(2)));
+  return Math.max(0.6, Number((base * prepMult * wearPenalty * tunedMult).toFixed(2)));
 }
 
 // ---------------------------------------------------------------------------
@@ -920,6 +922,15 @@ export function getRobotCleanTimeSec(level: number, robotCondition: number): num
   return Number((base * wearPenalty).toFixed(2));
 }
 
+export function getRobotSpotlessAuraPct(
+  robotHired: boolean,
+  robotLevel: number,
+  cleanliness: number
+): number {
+  if (!robotHired || robotLevel < 5 || cleanliness < 90) return 0;
+  return Math.min(12, (robotLevel - 4) * 2);
+}
+
 export function getRepairCost(conditionPct: number, maxCost: number): number {
   const missing = Math.max(0, 100 - conditionPct);
   if (missing < 4) return 0;
@@ -984,11 +995,11 @@ export const EXTERMINATOR_TIERS: ExterminatorTier[] = [
   { level: 3, cost: 195, label: 'Snap Squad', sprayTimeSec: 2.15, moveSpeed: 41 },
   { level: 4, cost: 300, label: 'Perimeter Guard', sprayTimeSec: 1.95, moveSpeed: 45 },
   { level: 5, cost: 440, label: 'Mist Force', sprayTimeSec: 1.78, moveSpeed: 48 },
-  { level: 6, cost: 620, label: 'Wide Sprayer', sprayTimeSec: 1.62, moveSpeed: 52 },
-  { level: 7, cost: 850, label: 'Rapid Sweep', sprayTimeSec: 1.46, moveSpeed: 55 },
-  { level: 8, cost: 1130, label: 'Corner Scout', sprayTimeSec: 1.32, moveSpeed: 59 },
-  { level: 9, cost: 1470, label: 'Eco Barrier', sprayTimeSec: 1.18, moveSpeed: 63 },
-  { level: 10, cost: 1580, label: 'CleanGuard Pro', sprayTimeSec: 1.05, moveSpeed: 67 },
+  { level: 6, cost: 495, label: 'Wide Sprayer', sprayTimeSec: 1.62, moveSpeed: 52 },
+  { level: 7, cost: 680, label: 'Rapid Sweep', sprayTimeSec: 1.46, moveSpeed: 55 },
+  { level: 8, cost: 905, label: 'Corner Scout', sprayTimeSec: 1.32, moveSpeed: 59 },
+  { level: 9, cost: 1175, label: 'Eco Barrier', sprayTimeSec: 1.18, moveSpeed: 63 },
+  { level: 10, cost: 1265, label: 'CleanGuard Pro', sprayTimeSec: 1.05, moveSpeed: 67 },
 ];
 
 export function getNextExterminatorHireCost(currentCount: number): number | null {
@@ -1022,7 +1033,7 @@ export const VIP_TIP_MULTIPLIER = 1.6;
 export const VIP_XP_BONUS = 10;
 
 export const HAPPY_HOUR_UNLOCK_LEVEL = 10;
-export const HAPPY_HOUR_TIP_MULTIPLIER = 1.35;
+export const HAPPY_HOUR_TIP_MULTIPLIER = 1.4;
 
 export const FIVE_STAR_UNLOCK_LEVEL = 12;
 export const FIVE_STAR_BONUS_PCT = 10;
@@ -1078,8 +1089,8 @@ export function getUnsatisfactionEffects(unsatisfaction: number): Unsatisfaction
   };
 }
 
-// Dynamic Rush Wave twist (unlocks at Lv.3): periodic bursts with higher traffic & +25% bonus tips
-export const RUSH_UNLOCK_LEVEL = 3;
+// Dynamic Rush Wave twist (unlocks at Lv.4, staggered after Lv.3 Rude Guests): periodic bursts with higher traffic & +25% bonus tips
+export const RUSH_UNLOCK_LEVEL = 4;
 export const RUSH_DURATION_SEC = 18;
 export const RUSH_TIP_MULTIPLIER = 1.25;
 export const RUSH_PACE_MULTIPLIER = 0.7;
@@ -1149,26 +1160,26 @@ export function getPrepSpeedBonusPct(level: number): number {
   return Number((Math.max(0, Math.min(MAX_SMALL_PERK_LEVEL - 1, level - 1)) * 1.5).toFixed(1));
 }
 
+export function getPrepTipBonusPct(level: number): number {
+  return Number((Math.max(0, Math.min(MAX_SMALL_PERK_LEVEL - 1, level - 1)) * 0.5).toFixed(1));
+}
+
 export function getRudePatienceSec(
   level: number,
   tableLevel: number,
   decor: Partial<Record<DecorId, boolean>> = {},
   danceFloorLevel = 0
 ): number {
-  // Taskbar-friendly window so working players have time to notice & react without frantic clicking
+  // Taskbar-friendly window early, capped at 1.85x upgrade scaling so Lv.8+ stays lively
   const basePatience = Math.max(10.8, 15.5 - Math.max(0, level - 3) * 0.42);
   const plantMult = decor.plant ? 1.08 : 1.0;
   const bookMult = decor.bookshelf ? 1.1 : 1.0;
   const danceMult = 1 + getDanceFloorTier(danceFloorLevel).patienceBonusPct / 100;
-  return Number(
-    (
-      basePatience *
-      getTableTier(tableLevel).patienceMultiplier *
-      plantMult *
-      bookMult *
-      danceMult
-    ).toFixed(1)
+  const upgradeMult = Math.min(
+    1.85,
+    getTableTier(tableLevel).patienceMultiplier * plantMult * bookMult * danceMult
   );
+  return Number((basePatience * upgradeMult).toFixed(1));
 }
 
 export function getRudeSpawnChance(
@@ -1226,7 +1237,7 @@ export function getChallengeLabel(level: number): string {
   if (level <= 1) return 'Calm start';
   if (level === 2) return 'Cozy service';
   if (level === 3) return 'Rude guests';
-  if (level === 4) return 'Insects active';
+  if (level === 4) return 'Bugs & Rush';
   if (level === 5) return 'Rats & insects';
   if (level === 6) return '2F Bar ready';
   if (level === 7) return 'Rowdy 2F bar';
@@ -1237,8 +1248,8 @@ export function getChallengeLabel(level: number): string {
 }
 
 export function getLevelUnlockMessage(level: number): string | null {
-  if (level === 3) return 'RUDE GUESTS & RUSH WAVES!';
-  if (level === 4) return 'BUGS APPEARED!';
+  if (level === 3) return 'RUDE GUESTS ARRIVED!';
+  if (level === 4) return 'BUGS & RUSH WAVES ACTIVE!';
   if (level === 5) return 'RATS APPEARED!';
   if (level === STAIRS_UNLOCK_LEVEL) return 'STAIRS TO 2F BAR READY!';
   if (level === BAR_RUDE_UNLOCK_LEVEL) return 'ROWDY 2F GUESTS! BOUNCER READY';
@@ -1266,7 +1277,7 @@ export function getCookTimeSec(
   const tunedMult = repairmanActive ? REPAIRMAN_SPEED_BOOST : 1.0;
   const wearPenalty = stoveCondition <= 0 ? 1.3 : stoveCondition < 40 ? 1.14 : 1.0;
   return Math.max(
-    0.8,
+    0.55,
     Number(
       (
         tier.cookTimeSec *
@@ -1314,6 +1325,8 @@ export function getDishValueRaw(
     (tableTier.tipMultiplier - 1) +
     (stoveTier.valueMultiplier - 1) +
     getEffectiveTipJarBonusPct(upgrades.tipJarLevel ?? 1, breakRushActive, breakRushDeep) / 100 +
+    getPrepTipBonusPct(upgrades.prepLevel ?? 1) / 100 +
+    getRobotSpotlessAuraPct(upgrades.robotHired, upgrades.robotLevel ?? 1, cleanliness) / 100 +
     (upgrades.decor.neon ? 0.08 : 0) +
     (upgrades.decor.jukebox ? 0.1 : 0) +
     (upgrades.decor.fireplace ? 0.06 : 0) +
@@ -1390,7 +1403,8 @@ export function getBarDishValueRaw(
   prestigeLevel = 0,
   breakRushActive = false,
   freshHarvestActive = false,
-  breakRushDeep = false
+  breakRushDeep = false,
+  cleanliness = 100
 ): number {
   const base = BAR_DISHES[dish].basePrice;
   const menuTier =
@@ -1406,27 +1420,31 @@ export function getBarDishValueRaw(
     bottle_display: false,
   };
 
+  // Tip Jar contributes 50% passively on 2F (+1.5%/lv), scaling cleanly during Break Rush
   const baseTipJarPct = getTipJarBonusPct(upgrades.tipJarLevel ?? 1);
-  const barBreakRushBonusPct = breakRushActive
+  const passiveBarTipJarPct = baseTipJarPct * 0.5;
+  const effectiveBarTipJarPct = breakRushActive
     ? breakRushDeep
       ? Math.max(
           BREAK_RUSH_DEEP_MIN_BONUS_PCT,
-          Math.round(baseTipJarPct * (BREAK_RUSH_DEEP_MULTIPLIER - 1))
+          Math.round(passiveBarTipJarPct * BREAK_RUSH_DEEP_MULTIPLIER)
         )
-      : Math.max(BREAK_RUSH_MIN_BONUS_PCT, baseTipJarPct)
-    : 0;
+      : Math.max(BREAK_RUSH_MIN_BONUS_PCT, Math.round(passiveBarTipJarPct * BREAK_RUSH_MULTIPLIER))
+    : passiveBarTipJarPct;
 
   const bonusPct =
     (menuTier.multiplier - 1) +
     (speedTier.valueMultiplier - 1) +
     soundTier.tipBonusPct / 100 +
     danceTier.barValueBonusPct / 100 +
+    getPrepTipBonusPct(upgrades.prepLevel ?? 1) / 100 +
+    getRobotSpotlessAuraPct(upgrades.robotHired, upgrades.robotLevel ?? 1, cleanliness) / 100 +
     (upgrades.decor.neon ? 0.05 : 0) +
     (upgrades.decor.chandelier ? 0.06 : 0) +
     (barDecor.neon_cocktail ? 0.08 : 0) +
     (barDecor.bottle_display ? 0.12 : 0) +
     (level >= FIVE_STAR_UNLOCK_LEVEL ? FIVE_STAR_BONUS_PCT / 100 : 0) +
-    barBreakRushBonusPct / 100;
+    effectiveBarTipJarPct / 100;
 
   const masteryMult = 1 + getDishMasteryBonusPct(masteryServed, dish) / 100;
   const prestigeMult = 1 + Math.max(0, prestigeLevel) * (PRESTIGE_TIP_BONUS_PER_LEVEL_PCT / 100);
@@ -1464,7 +1482,8 @@ export function getBarDishValue(
   prestigeLevel = 0,
   breakRushActive = false,
   freshHarvestActive = false,
-  breakRushDeep = false
+  breakRushDeep = false,
+  cleanliness = 100
 ): number {
   return Math.round(
     getBarDishValueRaw(
@@ -1478,7 +1497,8 @@ export function getBarDishValue(
       prestigeLevel,
       breakRushActive,
       freshHarvestActive,
-      breakRushDeep
+      breakRushDeep,
+      cleanliness
     )
   );
 }
