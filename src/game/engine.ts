@@ -44,7 +44,6 @@ import {
   FOCUS_BLOCK_SECONDS,
   FRESH_HARVEST_BONUS_PCT,
   FRESH_HARVEST_DURATION_SEC,
-  GUEST_MIN_SEPARATION_PX,
   getArrivalPaceMultiplier,
   getBarDishValue,
   getBarDishValueRaw,
@@ -380,6 +379,7 @@ export class DinerEngine {
     this.syncRepairman();
     this.syncExterminators();
     this.syncBouncer();
+    this.trimBloatedGuestQueues();
     this.clampAllEntitiesToRoomBounds();
 
     this.spawnCustomer(this.layout.doorLeftX + 10);
@@ -685,6 +685,51 @@ export class DinerEngine {
     const minX = this.layout.roomLeftX + pad;
     const maxX = Math.max(minX, this.layout.roomRightX - pad);
     return Math.max(minX, Math.min(maxX, x));
+  }
+
+  private trimBloatedGuestQueues(): void {
+    const maxF1Seats = Math.max(1, this.layout.seatPositions.length);
+    const maxF1Total = maxF1Seats + 3;
+    const maxF1Unseated = 3;
+
+    // 1F: keep seated diners first, cap unseated/leaving queue to max 3 and total to maxSeats + 3
+    const f1Seated = this.customers.filter(
+      (c) => c.state === 'WAITING_FOR_ORDER' || c.state === 'EATING'
+    );
+    const f1Unseated = this.customers
+      .filter((c) => c.state !== 'WAITING_FOR_ORDER' && c.state !== 'EATING')
+      .slice(0, maxF1Unseated);
+    const keptF1 = [...f1Seated, ...f1Unseated].slice(0, maxF1Total);
+    if (keptF1.length !== this.customers.length) {
+      const keptIds = new Set(keptF1.map((c) => c.id));
+      this.customers = keptF1;
+      this.orderQueue = this.orderQueue.filter((o) => keptIds.has(o.customerId));
+    }
+
+    // 2F: keep seated bar patrons first, cap unseated/leaving queue to max 3 and total to maxBarSeats + 3
+    const maxF2Seats = Math.max(1, this.layout.barSeatPositions.length);
+    const maxF2Total = maxF2Seats + 3;
+    const maxF2Unseated = 3;
+    const f2Seated = this.barCustomers.filter(
+      (bc) => bc.state === 'WAITING_FOR_DRINK' || bc.state === 'ENJOYING'
+    );
+    const f2Unseated = this.barCustomers
+      .filter((bc) => bc.state !== 'WAITING_FOR_DRINK' && bc.state !== 'ENJOYING')
+      .slice(0, maxF2Unseated);
+    const keptF2 = [...f2Seated, ...f2Unseated].slice(0, maxF2Total);
+    if (keptF2.length !== this.barCustomers.length) {
+      const keptIds = new Set(keptF2.map((bc) => bc.id));
+      this.barCustomers = keptF2;
+      this.barOrderQueue = this.barOrderQueue.filter((o) => keptIds.has(o.customerId));
+      this.readyBarDishes = this.readyBarDishes.filter((d) => keptIds.has(d.customerId));
+    }
+
+    // 3F: cap simultaneous rooftop strolling/VIP guests to max 4 (strictly <= 5)
+    if (this.rooftopVisitors.length > 4) {
+      const relaxing = this.rooftopVisitors.filter((v) => v.state === 'RELAXING');
+      const moving = this.rooftopVisitors.filter((v) => v.state !== 'RELAXING');
+      this.rooftopVisitors = [...relaxing, ...moving].slice(0, 4);
+    }
   }
 
   private clampAllEntitiesToRoomBounds(): void {
@@ -1886,6 +1931,7 @@ export class DinerEngine {
       this.syncRepairman();
       this.syncExterminators();
       this.syncBouncer();
+      this.trimBloatedGuestQueues();
       this.clampAllEntitiesToRoomBounds();
       this.spawnCustomer(this.layout.doorLeftX + 10);
 
@@ -4334,7 +4380,8 @@ export class DinerEngine {
     baseOrderPayout: number
   ): void {
     if (!this.upgrades.rooftopUnlocked || !this.layout.rooftopActive) return;
-    if (this.rooftopVisitors.length >= 2) return;
+    // Hard-cap simultaneous 3F rooftop guests (max 4 spread cleanly along the terrace)
+    if (this.rooftopVisitors.length >= 4) return;
     const chance = vipRegular ? 0.75 : isVip ? 0.55 : 0.35;
     if (Math.random() > chance) return;
 
@@ -4342,13 +4389,23 @@ export class DinerEngine {
     const minX = roomLeftX + 24;
     const maxX = Math.max(minX + 12, Math.min(rooftopGuitaristX - 15, roomRightX - 24));
 
+    // Spread guests evenly along the terrace by picking the candidate spot farthest from existing visitors
     let targetX = Math.round(minX + Math.random() * (maxX - minX));
-    // Gently separate from an existing rooftop guest so they don't stand on top of each other
-    if (this.rooftopVisitors.length === 1) {
-      const otherX = this.rooftopVisitors[0].targetX;
-      if (Math.abs(targetX - otherX) < 18) {
-        targetX = otherX > (minX + maxX) / 2 ? Math.max(minX, otherX - 22) : Math.min(maxX, otherX + 22);
+    if (this.rooftopVisitors.length > 0 && maxX > minX + 12) {
+      let bestX = targetX;
+      let bestMinDist = -1;
+      for (let sample = 0; sample < 6; sample++) {
+        const cand = Math.round(minX + ((sample + Math.random() * 0.6) / 6) * (maxX - minX));
+        const nearest = this.rooftopVisitors.reduce(
+          (minD, v) => Math.min(minD, Math.abs(v.targetX - cand)),
+          Infinity
+        );
+        if (nearest > bestMinDist) {
+          bestMinDist = nearest;
+          bestX = cand;
+        }
       }
+      targetX = Math.max(minX, Math.min(maxX, bestX));
     }
 
     this.rooftopVisitors.push({
@@ -4383,7 +4440,7 @@ export class DinerEngine {
       if (v.state === 'ENTERING') {
         v.walkPhase += dt * 7;
         const dx = v.targetX - v.x;
-        if (Math.abs(dx) <= 1.5) {
+        if (Math.abs(dx) <= 1.5 || v.stateTimer > 6.0) {
           v.x = v.targetX;
           v.state = 'RELAXING';
           v.stateTimer = 0;
@@ -4438,9 +4495,10 @@ export class DinerEngine {
         }
       } else if (v.state === 'EXITING') {
         v.walkPhase += dt * 7;
-        const exitX = roomLeftX + 6;
+        const exitX = roomLeftX + 8;
         const dx = exitX - v.x;
-        if (Math.abs(dx) <= 1.5) {
+        // Despawn immediately upon reaching within 10px of roof access stairs or if jammed > 4.0s
+        if (Math.abs(dx) <= 10 || v.stateTimer > 4.0) {
           this.rooftopVisitors.splice(i, 1);
         } else {
           v.facing = -1;
@@ -4496,7 +4554,16 @@ export class DinerEngine {
 
   private spawnCustomer(startX?: number): void {
     const openSeats = this.getOpenSeats();
-    if (openSeats.length === 0) return;
+    const unseatedF1 = this.customers.filter(
+      (c) => c.state === 'ENTERING' || c.state === 'EXITING'
+    ).length;
+    if (
+      openSeats.length === 0 ||
+      unseatedF1 >= 3 ||
+      this.customers.length >= this.layout.seatPositions.length + 3
+    ) {
+      return;
+    }
 
     const seatIndex = openSeats[Math.floor(Math.random() * openSeats.length)];
     const isRude =
@@ -4573,7 +4640,14 @@ export class DinerEngine {
 
   private updateSpawner(dt: number): void {
     const openSeats = this.getOpenSeats();
-    if (openSeats.length === 0) {
+    const unseatedF1 = this.customers.filter(
+      (c) => c.state === 'ENTERING' || c.state === 'EXITING'
+    ).length;
+    if (
+      openSeats.length === 0 ||
+      unseatedF1 >= 3 ||
+      this.customers.length >= this.layout.seatPositions.length + 3
+    ) {
       this.spawnTimer = 1.0;
       return;
     }
@@ -4708,18 +4782,20 @@ export class DinerEngine {
           this.completeCustomerMeal(c);
         }
       } else if (c.state === 'EXITING') {
+        c.stateTimer += dt;
         c.walkPhase += dt;
         c.y = this.layout.floor1WalkY - 1;
         if (c.exitMode === 'angry') {
           c.facing = 'left';
           c.x -= baseWalkSpeed * 1.48 * dt;
-          if (c.x < this.layout.roomLeftX - 22) {
+          if (c.x <= this.layout.doorLeftX + 10 || c.stateTimer > 4.0) {
             this.customers.splice(i, 1);
           }
         } else {
           c.facing = 'right';
           c.x += baseWalkSpeed * 1.05 * dt;
-          if (c.x > this.layout.roomRightX + 22) {
+          // Despawn cleanly when within 10 logical px of the right-side exit door or stuck > 4.0s
+          if (c.x >= this.layout.doorRightX - 10 || c.stateTimer > 4.0) {
             this.customers.splice(i, 1);
           }
         }
@@ -5000,7 +5076,16 @@ export class DinerEngine {
 
   private spawnBarCustomer(): void {
     const openSeats = this.getOpenBarSeats();
-    if (openSeats.length === 0) return;
+    const unseatedF2 = this.barCustomers.filter(
+      (bc) => bc.state !== 'WAITING_FOR_DRINK' && bc.state !== 'ENJOYING'
+    ).length;
+    if (
+      openSeats.length === 0 ||
+      unseatedF2 >= 3 ||
+      this.barCustomers.length >= this.layout.barSeatPositions.length + 3
+    ) {
+      return;
+    }
     const seatIndex = openSeats[Math.floor(Math.random() * openSeats.length)];
     const isRude = Math.random() < getBarRudeSpawnChance(this.level, this.rushActive);
     const isVip =
@@ -5102,7 +5187,14 @@ export class DinerEngine {
 
   private updateBarSpawner(dt: number): void {
     const openSeats = this.getOpenBarSeats();
-    if (openSeats.length === 0) {
+    const unseatedF2 = this.barCustomers.filter(
+      (bc) => bc.state !== 'WAITING_FOR_DRINK' && bc.state !== 'ENJOYING'
+    ).length;
+    if (
+      openSeats.length === 0 ||
+      unseatedF2 >= 3 ||
+      this.barCustomers.length >= this.layout.barSeatPositions.length + 3
+    ) {
       this.barSpawnTimer = 1.4;
       return;
     }
@@ -5291,11 +5383,16 @@ export class DinerEngine {
       } else if (bc.state === 'WALKING_TO_STAIRS') {
         bc.floor = 2;
         bc.y = this.layout.floor2WalkY - 1;
+        bc.stateTimer += dt;
         bc.walkPhase += dt;
         const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed;
-        const dx = stairsBaseX + 6 - bc.x;
-        if (Math.abs(dx) <= speed * dt + 1) {
-          bc.x = stairsBaseX + 6;
+        const stairsTargetX = stairsBaseX + 6;
+        const dx = stairsTargetX - bc.x;
+        // Force-despawn if jammed > 4.0s; smoothly transition to stairs when within 10 logical px
+        if (bc.stateTimer > 4.0) {
+          this.barCustomers.splice(i, 1);
+        } else if (Math.abs(dx) <= 10) {
+          bc.x = stairsTargetX;
           bc.state = 'CLIMBING_DOWN';
           bc.stateTimer = 0;
         } else {
@@ -5322,17 +5419,18 @@ export class DinerEngine {
       } else if (bc.state === 'EXITING_F1') {
         bc.floor = 1;
         bc.y = this.layout.floor1WalkY - 1;
+        bc.stateTimer += dt;
         bc.walkPhase += dt;
         if (bc.exitMode === 'angry') {
           bc.facing = 'left';
           bc.x -= walkSpeed * 1.4 * dt;
-          if (bc.x < this.layout.roomLeftX - 20) {
+          if (bc.x <= this.layout.doorLeftX + 10 || bc.stateTimer > 4.0) {
             this.barCustomers.splice(i, 1);
           }
         } else {
           bc.facing = 'right';
           bc.x += walkSpeed * 1.05 * dt;
-          if (bc.x > this.layout.roomRightX + 20) {
+          if (bc.x >= this.layout.doorRightX - 10 || bc.stateTimer > 4.0) {
             this.barCustomers.splice(i, 1);
           }
         }
@@ -7610,139 +7708,28 @@ export class DinerEngine {
   }
 
   private applyHorizontalSeparation(dt: number): void {
-    const minGap = GUEST_MIN_SEPARATION_PX;
-    const blend = Math.min(1, dt * 16);
-    const minRoomX = this.layout.roomLeftX - 16;
-    const maxRoomX = this.layout.roomRightX + 16;
+    // Moving / entering / leaving / strolling guests on 1F, 2F & 3F pass cleanly through one another
+    // with zero repulsion so doorway/stair conga-line deadlocks can never occur.
+    // Only keep stationary idle TidyBots gently separated on the same floor.
+    const blend = Math.min(1, dt * 12);
+    const minBotGap = 14;
+    const minX = this.layout.roomLeftX + 16;
+    const maxX = Math.max(minX, this.layout.roomRightX - 16);
 
-    const separateLane = (
-      actors: Array<{ x: number; y: number; dir: -1 | 0 | 1; minX: number; maxX: number; setX: (nx: number) => void }>,
-      gap = minGap
-    ) => {
-      if (actors.length < 2) return;
-      actors.sort((a, b) => a.x - b.x);
-      for (let i = 0; i < actors.length - 1; i++) {
-        const left = actors[i];
-        const right = actors[i + 1];
-        if (Math.abs(left.y - right.y) > 2.5) continue;
-        const dist = right.x - left.x;
-        if (dist >= gap) continue;
-        const push = Math.min(2.4, (gap - dist) * 0.5 * blend);
-        if (left.dir === 1 && right.dir === 1) {
-          // Both walking right: hold trailing guest back slightly for a neat single-file flow
-          left.x = Math.max(left.minX, left.x - push * 1.3);
-          right.x = Math.min(right.maxX, right.x + push * 0.35);
-        } else if (left.dir === -1 && right.dir === -1) {
-          // Both walking left: hold trailing guest back slightly
-          left.x = Math.max(left.minX, left.x - push * 0.35);
-          right.x = Math.min(right.maxX, right.x + push * 1.3);
-        } else {
-          left.x = Math.max(left.minX, left.x - push);
-          right.x = Math.min(right.maxX, right.x + push);
-        }
-        left.setX(left.x);
-        right.setX(right.x);
-      }
-    };
-
-    // 1. Floor 1 moving/queuing guests (seated guests stay strictly locked to their chair)
-    const f1Walkers: Array<{ x: number; y: number; dir: -1 | 0 | 1; minX: number; maxX: number; setX: (nx: number) => void }> = [];
-    for (const c of this.customers) {
-      if (c.state === 'ENTERING' || c.state === 'EXITING') {
-        const dir: -1 | 1 = c.state === 'ENTERING' || c.exitMode !== 'angry' ? 1 : -1;
-        f1Walkers.push({
-          x: c.x,
-          y: c.y,
-          dir,
-          minX: minRoomX,
-          maxX: maxRoomX,
-          setX: (nx) => {
-            c.x = nx;
-          },
-        });
-      }
-    }
-    for (const bc of this.barCustomers) {
-      if (bc.floor === 1 && (bc.state === 'ENTERING_F1' || bc.state === 'EXITING_F1')) {
-        const dir: -1 | 1 = bc.facing === 'right' ? 1 : -1;
-        f1Walkers.push({
-          x: bc.x,
-          y: bc.y,
-          dir,
-          minX: minRoomX,
-          maxX: maxRoomX,
-          setX: (nx) => {
-            bc.x = nx;
-          },
-        });
-      }
-    }
-    separateLane(f1Walkers, minGap);
-
-    // 2. Floor 2 moving bar guests (seated bar patrons stay strictly locked to their stool)
-    const f2Walkers: Array<{ x: number; y: number; dir: -1 | 0 | 1; minX: number; maxX: number; setX: (nx: number) => void }> = [];
-    const f2Dancers: Array<{ x: number; y: number; dir: -1 | 0 | 1; minX: number; maxX: number; setX: (nx: number) => void }> = [];
-    const danceMinX = this.layout.danceFloorLeftX + 6;
-    const danceMaxX = Math.max(danceMinX + 4, this.layout.danceFloorLeftX + this.layout.danceFloorWidth - 6);
-    for (const bc of this.barCustomers) {
-      if (bc.floor !== 2) continue;
-      if (bc.state === 'WALKING_TO_SEAT' || bc.state === 'WALKING_TO_STAIRS') {
-        f2Walkers.push({
-          x: bc.x,
-          y: bc.y,
-          dir: bc.facing === 'right' ? 1 : -1,
-          minX: this.layout.roomLeftX + 12,
-          maxX: this.layout.roomRightX - 12,
-          setX: (nx) => {
-            bc.x = nx;
-          },
-        });
-      } else if (bc.state === 'DANCING') {
-        f2Dancers.push({
-          x: bc.x,
-          y: bc.y,
-          dir: 0,
-          minX: danceMinX,
-          maxX: danceMaxX,
-          setX: (nx) => {
-            bc.x = nx;
-          },
-        });
-      }
-    }
-    separateLane(f2Walkers, minGap);
-    separateLane(f2Dancers, minGap);
-
-    // 3. Keep idle TidyBots on the same floor cleanly separated
     for (const floor of [1, 2] as const) {
       const idleBots = this.robots
         .filter((r) => r.floor === floor && r.state === 'IDLE')
-        .map((r) => ({
-          x: r.x,
-          y: r.y,
-          dir: 0 as const,
-          minX: this.layout.roomLeftX + 16,
-          maxX: this.layout.roomRightX - 16,
-          setX: (nx: number) => {
-            r.x = nx;
-          },
-        }));
-      separateLane(idleBots, 14);
-    }
-
-    // 4. Keep 3F rooftop strolling/relaxing guests neatly spaced
-    if (this.rooftopVisitors.length >= 2) {
-      const roofActors = this.rooftopVisitors.map((v) => ({
-        x: v.x,
-        y: v.y,
-        dir: 0 as const,
-        minX: this.layout.roomLeftX + 12,
-        maxX: this.layout.roomRightX - 12,
-        setX: (nx: number) => {
-          v.x = nx;
-        },
-      }));
-      separateLane(roofActors, 12);
+        .sort((a, b) => a.x - b.x);
+      for (let i = 0; i < idleBots.length - 1; i++) {
+        const left = idleBots[i];
+        const right = idleBots[i + 1];
+        if (Math.abs(left.y - right.y) > 3) continue;
+        const dist = right.x - left.x;
+        if (dist >= minBotGap) continue;
+        const push = Math.min(2.0, (minBotGap - dist) * 0.5 * blend);
+        left.x = Math.max(minX, left.x - push);
+        right.x = Math.min(maxX, right.x + push);
+      }
     }
   }
 
@@ -8448,7 +8435,7 @@ export class DinerEngine {
         };
       }
 
-      // Safely clamp loaded upgrades & existing layout bounds to the capped 480-logical-px room
+      // Safely clamp loaded layout bounds and trim any bloated unseated/leaving queues across 1F, 2F & 3F
       if (this.layout) {
         this.layout = computeDinerLayout(
           this.logicalWidth,
@@ -8460,10 +8447,7 @@ export class DinerEngine {
           this.upgrades.bartenderCount,
           this.upgrades.rooftopUnlocked
         );
-        const maxFitStools = getMaxBarStoolsForLayout(this.layout);
-        if (this.upgrades.barSeatCount > maxFitStools) {
-          this.upgrades.barSeatCount = maxFitStools;
-        }
+        this.trimBloatedGuestQueues();
         this.clampAllEntitiesToRoomBounds();
       }
 
