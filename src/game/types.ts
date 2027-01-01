@@ -468,6 +468,20 @@ export interface FloatingText {
   floor?: 1 | 2 | 3;
 }
 
+export interface SparkleArc {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  floor: 1 | 2;
+}
+
+export interface EmptyPlate {
+  seatIndex: number;
+  age: number;
+  maxAge: number;
+}
+
 export type RooftopLightingId = 'fairy' | 'lanterns';
 export type RooftopFloorId = 'wood' | 'stone';
 export type RooftopGreeneryId = 'herbs' | 'bonsai';

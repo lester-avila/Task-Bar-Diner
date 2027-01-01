@@ -11,6 +11,7 @@ import {
   getSpaceTier,
   getStaffColorPreset,
   getStorefrontTheme,
+  HAPPY_HOUR_UNLOCK_LEVEL,
   LOGICAL_HEIGHT,
   MAX_BAR_SEATS,
   MAX_ROOM_LOGICAL_WIDTH,
@@ -57,6 +58,7 @@ import type {
   DinerLayout,
   DishMasteryCounts,
   DishType,
+  EmptyPlate,
   Exterminator,
   FloatingText,
   MessSpot,
@@ -69,6 +71,7 @@ import type {
   ResolvedWeather,
   Robot,
   RooftopVisitor,
+  SparkleArc,
   StaffColorPresetId,
   StaffHatId,
   StorefrontThemeId,
@@ -84,6 +87,7 @@ export interface RenderState {
   overlayMode?: boolean;
   time: number;
   doorBellShake: number;
+  rightDoorBellShake?: number;
   serviceBellPulse: number;
   chefs: Chef[];
   waiters: Waiter[];
@@ -107,6 +111,8 @@ export interface RenderState {
   condition: ConditionState;
   particles: Particle[];
   floatingTexts: FloatingText[];
+  sparkleArcs?: SparkleArc[];
+  emptyPlates?: EmptyPlate[];
   upgrades: UpgradeState;
   level: number;
   paused?: boolean;
@@ -651,18 +657,32 @@ function drawWindow(
     drawPixelRect(ctx, x + 6, y + 12, 1, 1, twinkle ? '#FFF5C4' : '#9EB8E0');
   }
 
-  // Animated pixel raindrops strictly clipped inside storefront window glass
+  // Animated diagonal pixel rain streaks (3-frame slide) & drops strictly clipped inside window glass
   if (isRainy) {
-    const innerX = x + 2;
-    const innerY = y + 5;
-    const innerW = w - 4;
-    const innerH = h - 7;
+    const innerX = Math.round(x + 2);
+    const innerY = Math.round(y + 5);
+    const innerW = Math.max(2, Math.round(w - 4));
+    const innerH = Math.max(2, Math.round(h - 7));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(innerX, innerY, innerW, innerH);
+    ctx.clip();
     const dropColor = timeOfDay === 'night' ? '#8EC5F0' : '#DCEEFB';
-    for (let d = 0; d < 7; d++) {
-      const rx = innerX + ((d * 5 + Math.floor(time * 10 + d * 3)) % Math.max(2, innerW - 1));
-      const ry = innerY + ((d * 3 + Math.floor(time * 28 + d * 7)) % Math.max(2, innerH - 2));
+    const streakColor = timeOfDay === 'night' ? 'rgba(176, 222, 255, 0.58)' : 'rgba(240, 250, 255, 0.72)';
+    const streakFrame = Math.floor(time * 6) % 3;
+    for (let s = 0; s < 4; s++) {
+      const sx = innerX + 3 + ((s * 5 + streakFrame * 2) % Math.max(3, innerW - 3));
+      const sy = innerY + ((s * 3 + Math.floor(time * 18 + s * 4)) % Math.max(3, innerH));
+      drawPixelRect(ctx, sx, sy, 1, 1, streakColor);
+      drawPixelRect(ctx, sx - 1, sy + 1, 1, 1, streakColor);
+      drawPixelRect(ctx, sx - 2, sy + 2, 1, 1, dropColor);
+    }
+    for (let d = 0; d < 5; d++) {
+      const rx = innerX + ((d * 5 + Math.floor(time * 9 + d * 3)) % Math.max(2, innerW - 1));
+      const ry = innerY + ((d * 3 + Math.floor(time * 24 + d * 7)) % Math.max(2, innerH - 1));
       drawPixelRect(ctx, rx, ry, 1, 2, dropColor);
     }
+    ctx.restore();
   }
 
   // Subtle diagonal glass glare streaks strictly clipped inside glass pane
@@ -736,23 +756,36 @@ function drawDoor(
     drawPixelRect(ctx, x + 5, y + 9, 6, 3, paused ? '#9C3B34' : '#3E8E5A');
     drawPixelRect(ctx, x + 6, y + 10, 4, 1, '#FAF0DF');
 
-    // Brass shopkeeper bell above entrance
-    const shakeOffset = bellShake > 0 ? Math.round(Math.sin(bellShake * 38) * 1.4) : 0;
-    const bx = x + 7 + shakeOffset;
+    // Brass shopkeeper bell above entrance (0.5s sway on entry/exit)
+    const shakeOffset = bellShake > 0 ? Math.round(Math.sin(bellShake * 28) * 1.4) : 0;
+    const bx = Math.round(x + 7 + shakeOffset);
     const by = y - 2;
     drawPixelRect(ctx, x + 7, y - 4, 2, 2, '#4A2C1B');
     drawPixelRect(ctx, bx, by, 3, 2, '#F4C95D');
     drawPixelRect(ctx, bx - 1, by + 2, 5, 1, '#D89E32');
+    drawPixelRect(ctx, bx + 1 + Math.sign(shakeOffset), by + 3, 1, 1, '#FFF2B2');
 
-    // Ring waves when customer enters
-    if (bellShake > 0.08) {
+    // Ring waves when customer enters/exits
+    if (bellShake > 0.06) {
       drawPixelRect(ctx, bx - 3, by, 1, 2, '#FFF2B2');
       drawPixelRect(ctx, bx + 5, by, 1, 2, '#FFF2B2');
     }
   } else {
-    // Subtle EXIT sign above right door
-    drawPixelRect(ctx, x + 4, y - 4, 8, 3, WARM_OUTLINE);
-    drawPixelRect(ctx, x + 5, y - 3, 6, 1, '#79C97E');
+    // Subtle EXIT sign + brass doorbell above right-side door (sways 0.5s when guests leave)
+    drawPixelRect(ctx, x + 2, y - 4, 7, 3, WARM_OUTLINE);
+    drawPixelRect(ctx, x + 3, y - 3, 5, 1, '#79C97E');
+
+    const shakeOffset = bellShake > 0 ? Math.round(Math.sin(bellShake * 28) * 1.4) : 0;
+    const bx = Math.round(x + 11 + shakeOffset);
+    const by = y - 2;
+    drawPixelRect(ctx, x + 11, y - 4, 2, 2, '#4A2C1B');
+    drawPixelRect(ctx, bx, by, 3, 2, '#F4C95D');
+    drawPixelRect(ctx, bx - 1, by + 2, 5, 1, '#D89E32');
+    if (bellShake > 0.06) {
+      drawPixelRect(ctx, bx + 1 + Math.sign(shakeOffset), by + 3, 1, 1, '#FFF2B2');
+      drawPixelRect(ctx, bx - 2, by, 1, 2, '#FFF2B2');
+      drawPixelRect(ctx, bx + 4, by, 1, 2, '#FFF2B2');
+    }
   }
 }
 
@@ -947,9 +980,9 @@ function drawBackWall(ctx: CanvasRenderingContext2D, state: RenderState): void {
     drawPixelRect(ctx, clockX + 4, 18, 2, 1, WARM_OUTLINE);
   }
 
-  // Entrance & Exit doors
+  // Entrance & Exit doors (both feature swaying brass doorbells)
   drawDoor(ctx, doorLeftX, true, state.doorBellShake, Boolean(state.paused));
-  drawDoor(ctx, doorRightX, false, 0, false);
+  drawDoor(ctx, doorRightX, false, state.rightDoorBellShake ?? 0, false);
 
   // Neon Sign Decor (visibly mounted on the back wall when purchased, glow strictly clipped inside room!)
   if (state.upgrades.decor.neon) {
@@ -1057,8 +1090,9 @@ function drawNeonSign(
   y: number,
   time: number
 ): void {
-  const pulse = 0.78 + 0.22 * Math.sin(time * 3.4);
-  const flicker = Math.sin(time * 23) > 0.97 ? 0.65 : 1;
+  // Gentle breathing neon glow pulse
+  const pulse = 0.76 + 0.24 * Math.sin(time * 2.1);
+  const flicker = Math.sin(time * 23) > 0.98 ? 0.72 : 1;
   const glow = pulse * flicker;
 
   // Soft circular warm glow halo onto wall
@@ -1068,10 +1102,15 @@ function drawNeonSign(
     x + 14,
     y + 5.5,
     22,
-    `rgba(255, 132, 86, ${0.2 * glow})`,
-    `rgba(100, 229, 210, ${0.1 * glow})`,
+    `rgba(255, 132, 86, ${(0.22 * glow).toFixed(3)})`,
+    `rgba(100, 229, 210, ${(0.11 * glow).toFixed(3)})`,
     'rgba(100, 229, 210, 0)'
   );
+  // Faint 2px tinted neon color bounce onto the wall/trim directly beneath the sign
+  ctx.globalAlpha = 0.24 * glow;
+  drawPixelRect(ctx, x + 1, y + 11, 26, 1, '#72F0DE');
+  ctx.globalAlpha = 0.14 * glow;
+  drawPixelRect(ctx, x + 3, y + 12, 22, 1, '#FF8764');
   ctx.restore();
 
   // Dark backing plate (warm night-plum tone)
@@ -1285,11 +1324,23 @@ function drawStovesAndChefs(ctx: CanvasRenderingContext2D, state: RenderState): 
       if (stoveLv >= 4) {
         drawPixelRect(ctx, sx - 2, 34, 4, 1, flicker ? '#FFE57F' : flameA);
       }
-      // Simmering skillet / copper pot on stove + 2-frame rising steam puffs
+      // Simmering skillet / copper pot on stove + 2-frame rising steam puffs + sizzling highlight glint
       const potCol = stoveLv >= 4 ? '#A85B35' : WARM_OUTLINE;
       drawPixelRect(ctx, sx - 9, 31, 8, 3, potCol);
       drawPixelRect(ctx, sx - 8, 31, 6, 1, stoveLv >= 4 ? '#E5A25C' : '#D88D48');
       drawPixelRect(ctx, sx - 1, 32, 3, 1, WARM_OUTLINE);
+      // Faint 2-frame sizzling highlight glint above active stove burners
+      const sizzleFrame = Math.floor(time * 9 + chef.id) % 2;
+      ctx.save();
+      ctx.globalAlpha = 0.78;
+      if (sizzleFrame === 0) {
+        drawPixelRect(ctx, sx - 7, 30, 2, 1, '#FFF9D6');
+        drawPixelRect(ctx, sx + 5, 32, 1, 1, '#FFE169');
+      } else {
+        drawPixelRect(ctx, sx - 4, 29, 1, 1, '#FFE169');
+        drawPixelRect(ctx, sx + 6, 31, 2, 1, '#FFF9D6');
+      }
+      ctx.restore();
       drawRisingSteam(ctx, sx - 5, 30, time, chef.id * 1.7);
     } else {
       drawPixelRect(ctx, sx - 8, 34, 5, 1, stoveLv >= 3 ? '#757E85' : '#585D62');
@@ -1906,7 +1957,9 @@ function drawTableAndChair(
   needsRepair: boolean,
   time: number,
   isMastered = false,
-  tableTopY = FLOOR1_TABLE_Y
+  tableTopY = FLOOR1_TABLE_Y,
+  timeOfDay: TimeOfDay = 'afternoon',
+  hasEmptyPlate = false
 ): void {
   // Chair on left side of table (themed by tableDesign & upgraded by tableLevel)
   const chairX = seatX - 13;
@@ -2007,27 +2060,65 @@ function drawTableAndChair(
     }
   }
 
-  // Tiny glowing candle on Candlelit / Bistro Brass tables when no dish covers it
-  if (tableLevel >= 4 && !servedDish) {
-    const cx = tableX + 7;
-    const cy = tableY - 2;
-    const flameFlicker = Math.floor(time * 9 + seatX) % 2 === 0;
+  // Empty ceramic plate briefly resting on table after a guest finishes until cleared
+  if (!servedDish && hasEmptyPlate) {
+    const px = tableX + 2;
+    const py = tableY - 2;
+    drawPixelRect(ctx, px, py, 9, 3, WARM_OUTLINE);
+    drawPixelRect(ctx, px + 1, py + 1, 7, 1, '#FAF2E3');
+    drawPixelRect(ctx, px + 2, py + 1, 5, 1, '#DDD0BC');
+    drawPixelRect(ctx, px + 4, py, 2, 1, '#FAF2E3');
+    // Tiny leftover crumb speck
+    drawPixelRect(ctx, px + 5, py + 1, 1, 1, '#B98C5E');
+  }
+
+  // Flickering 2-frame table candle on 1F dining tables + Sunset/Night edge & floor glints
+  const isWarmShift = timeOfDay === 'sunset' || timeOfDay === 'night';
+  const hasPlateOnTable = servedDish !== null || hasEmptyPlate;
+  const cx = hasPlateOnTable ? tableX + 13 : tableX + 7;
+  const cy = tableY - 2;
+  const flameFrame = Math.floor(time * 7.5 + seatX * 0.37) % 2;
+  const haloAlphaInner = isWarmShift ? (flameFrame === 0 ? 0.42 : 0.34) : 0.16;
+  const haloAlphaMid = isWarmShift ? (flameFrame === 0 ? 0.17 : 0.12) : 0.06;
+
+  ctx.save();
+  drawRadialLightHalo(
+    ctx,
+    cx + 0.5,
+    cy - 1,
+    isWarmShift ? 7.5 : 5,
+    `rgba(255, 210, 125, ${haloAlphaInner.toFixed(2)})`,
+    `rgba(255, 184, 78, ${haloAlphaMid.toFixed(2)})`,
+    'rgba(255, 184, 78, 0)'
+  );
+  ctx.restore();
+
+  // Candle wax pillar + base holder
+  drawPixelRect(ctx, cx, cy, 2, 3, '#FAF1DF');
+  drawPixelRect(ctx, cx + 1, cy + 1, 1, 2, '#E5D5BC');
+  if (tableLevel >= 5) {
+    drawPixelRect(ctx, cx - 1, cy + 2, 4, 1, '#E6BE63');
+  } else {
+    drawPixelRect(ctx, cx, cy + 2, 2, 1, '#C9A875');
+  }
+  // 2-frame pixel candle flame (#ffd27d / #fff2b2)
+  if (flameFrame === 0) {
+    drawPixelRect(ctx, cx, cy - 2, 1, 1, '#FFF2B2');
+    drawPixelRect(ctx, cx, cy - 1, 2, 1, '#FFD27D');
+  } else {
+    drawPixelRect(ctx, cx + 1, cy - 2, 1, 1, '#FFD27D');
+    drawPixelRect(ctx, cx, cy - 1, 2, 1, '#FFF2B2');
+  }
+
+  // Soft warm 1px–2px glow glint on table edge and nearby checkered tiles during Sunset/Night
+  if (isWarmShift) {
     ctx.save();
-    drawRadialLightHalo(
-      ctx,
-      cx + 0.5,
-      cy - 1,
-      6.5,
-      'rgba(255, 234, 140, 0.36)',
-      'rgba(255, 190, 78, 0.14)',
-      'rgba(255, 190, 78, 0)'
-    );
+    ctx.globalAlpha = flameFrame === 0 ? 0.45 : 0.32;
+    drawPixelRect(ctx, Math.max(tableX + 1, cx - 1), tableY + 3, 3, 1, '#FFF2B2');
+    ctx.globalAlpha = flameFrame === 0 ? 0.22 : 0.14;
+    drawPixelRect(ctx, tableX + 5 + flameFrame, tableY + 12, 2, 1, '#FFD27D');
+    drawPixelRect(ctx, tableX + 9 - flameFrame, tableY + 13, 2, 1, '#FFF2B2');
     ctx.restore();
-    drawPixelRect(ctx, cx, cy, 2, 3, '#FAF1DF');
-    drawPixelRect(ctx, cx, cy - 2, 1, 2, flameFlicker ? '#FFE57F' : '#FFAD42');
-    if (tableLevel >= 5) {
-      drawPixelRect(ctx, cx - 1, cy + 2, 4, 1, '#E6BE63');
-    }
   }
 
   // Plated dish on top of table when customer is eating
@@ -2187,6 +2278,15 @@ function drawDecorFloorItems(ctx: CanvasRenderingContext2D, state: RenderState):
     ctx.restore();
     const jukebox = getJukeboxSprite(frame);
     ctx.drawImage(jukebox, Math.round(jx), Math.round(jy));
+
+    // Animated 1–2px pulsing equalizer bars across the jukebox speaker grille
+    const eqColors = ['#FF7BC4', '#FFE169', '#64E5D2', '#7CE8FF'];
+    const eqBaseY = Math.round(jy + 14);
+    for (let b = 0; b < 4; b++) {
+      const barH = 1 + Math.floor((Math.sin(time * (5.2 + b * 1.35) + b * 1.9) + 1) * 1.49);
+      const bx = Math.round(jx + 4 + b * 2);
+      drawPixelRect(ctx, bx, eqBaseY - barH + 1, 1, barH, eqColors[b]);
+    }
   }
 
   // Wall-mounted Sonic Pest Repeller (permanent late-game pest defense)
@@ -2851,7 +2951,8 @@ function drawDanceFloor(
   ctx: CanvasRenderingContext2D,
   layout: DinerLayout,
   level: number,
-  time: number
+  time: number,
+  showPastelCones = false
 ): void {
   const left = Math.round(layout.danceFloorLeftX);
   const w = Math.round(layout.danceFloorWidth);
@@ -2866,10 +2967,7 @@ function drawDanceFloor(
     drawPixelRect(ctx, left, top, w, h, '#542A3E');
     drawPixelRect(ctx, left + 2, top + 2, w - 4, h - 4, '#6A364E');
     drawPixelRect(ctx, left + 4, top + 4, w - 8, h - 8, '#874864');
-    return;
-  }
-
-  if (level === 1) {
+  } else if (level === 1) {
     // Warm polished parquet dance wood
     for (let y = top; y < top + h; y += 4) {
       for (let x = left; x < left + w; x += 8) {
@@ -2884,70 +2982,91 @@ function drawDanceFloor(
         );
       }
     }
-    return;
-  }
+  } else {
+    // Animated illuminated LED dance tiles (Lv.2..10)!
+    const tileW = 8;
+    const tileH = 6;
+    const palette =
+      level >= 8
+        ? ['#FF6EC7', '#7CE8FF', '#FFE169', '#B983FF', '#73F2A6']
+        : level >= 5
+          ? ['#FF75B5', '#68D8F5', '#FFD166', '#A678F0']
+          : ['#E5789A', '#62B6CB', '#F2BE5C', '#8E74C4'];
 
-  // Animated illuminated LED dance tiles (Lv.2..10)!
-  const tileW = 8;
-  const tileH = 6;
-  const palette =
-    level >= 8
-      ? ['#FF6EC7', '#7CE8FF', '#FFE169', '#B983FF', '#73F2A6']
-      : level >= 5
-        ? ['#FF75B5', '#68D8F5', '#FFD166', '#A678F0']
-        : ['#E5789A', '#62B6CB', '#F2BE5C', '#8E74C4'];
-
-  const beatPhase = Math.floor(time * (2.6 + level * 0.45));
-  for (let row = 0; row * tileH < h; row++) {
-    const ty = top + row * tileH;
-    const th = Math.min(tileH - 1, top + h - ty);
-    for (let tx = left; tx < left + w; tx += tileW) {
-      const col = Math.floor((tx - left) / tileW);
-      const tw = Math.min(tileW - 1, left + w - tx);
-      const idx = (row + col + beatPhase) % palette.length;
-      const lit = (row * 3 + col + beatPhase) % 2 === 0 || level >= 6;
-      drawPixelRect(ctx, tx, ty, tw, th, lit ? palette[idx] : '#2A1E38');
-      if (lit && tw > 2 && th > 2) {
-        ctx.save();
-        ctx.globalAlpha = 0.35;
-        drawPixelRect(ctx, tx + 1, ty + 1, tw - 2, 1, '#FFFFFF');
-        ctx.restore();
+    const beatPhase = Math.floor(time * (2.6 + level * 0.45));
+    for (let row = 0; row * tileH < h; row++) {
+      const ty = top + row * tileH;
+      const th = Math.min(tileH - 1, top + h - ty);
+      for (let tx = left; tx < left + w; tx += tileW) {
+        const col = Math.floor((tx - left) / tileW);
+        const tw = Math.min(tileW - 1, left + w - tx);
+        const idx = (row + col + beatPhase) % palette.length;
+        const lit = (row * 3 + col + beatPhase) % 2 === 0 || level >= 6;
+        drawPixelRect(ctx, tx, ty, tw, th, lit ? palette[idx] : '#2A1E38');
+        if (lit && tw > 2 && th > 2) {
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          drawPixelRect(ctx, tx + 1, ty + 1, tw - 2, 1, '#FFFFFF');
+          ctx.restore();
+        }
       }
     }
   }
 
-  // Overhead spinning pixel Disco Ball + soft diagonal light beams at Lv.5+
-  if (level >= 5) {
+  // Overhead spinning pixel Disco Ball + slowly sweeping pastel light cones (Lv.5+, or during Happy Hour / 2+ dancers)
+  if (level >= 5 || showPastelCones) {
     const cx = Math.round(left + w / 2);
     const dy = 5;
-    // Hanging rod
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(
+      Math.round(layout.roomLeftX + 2),
+      2,
+      Math.round(layout.roomWidth - 4),
+      SECOND_FLOOR_LOGICAL_HEIGHT - 2
+    );
+    ctx.clip();
+
+    // Hanging rod + faceted disco sphere
     drawPixelRect(ctx, cx, 2, 1, 4, '#C9D2DC');
-    // Disco sphere
     drawPixelRect(ctx, cx - 3, dy, 7, 7, '#6F7D91');
     drawPixelRect(ctx, cx - 2, dy + 1, 5, 5, '#D4E0EC');
-    const shimmer = Math.floor(time * 8) % 3;
+    const shimmer = Math.floor(time * 7) % 3;
     drawPixelRect(ctx, cx - 2 + shimmer, dy + 2, 2, 1, '#FFFFFF');
     drawPixelRect(ctx, cx + 1 - shimmer, dy + 4, 2, 1, '#FFE885');
 
-    // Gentle diagonal spotlight beams sweeping across the dance floor
-    const sweep = Math.sin(time * 2.2) * (w * 0.22);
-    ctx.save();
-    ctx.globalAlpha = 0.13;
-    ctx.fillStyle = level >= 8 ? '#FF8CE0' : '#7CE8FF';
+    // Faint, slowly sweeping pastel light cones across the dance floor edge
+    const sweepA = Math.sin(time * 1.35) * (w * 0.24);
+    const sweepB = Math.cos(time * 1.15) * (w * 0.2);
+    const coneAlpha = showPastelCones ? 0.14 : 0.11;
+
+    ctx.globalAlpha = coneAlpha;
+    ctx.fillStyle = '#FFB3E6';
     ctx.beginPath();
     ctx.moveTo(cx, dy + 6);
-    ctx.lineTo(left + 6 + sweep, top + h);
-    ctx.lineTo(left + 22 + sweep, top + h);
+    ctx.lineTo(left + 4 + sweepA, top + h);
+    ctx.lineTo(left + 20 + sweepA, top + h);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#FFE169';
+    ctx.fillStyle = '#A8F0FF';
     ctx.beginPath();
     ctx.moveTo(cx, dy + 6);
-    ctx.lineTo(left + w - 22 - sweep, top + h);
-    ctx.lineTo(left + w - 6 - sweep, top + h);
+    ctx.lineTo(left + w - 20 - sweepA, top + h);
+    ctx.lineTo(left + w - 4 - sweepA, top + h);
     ctx.closePath();
     ctx.fill();
+
+    if (showPastelCones) {
+      ctx.globalAlpha = 0.09;
+      ctx.fillStyle = '#FFF0A8';
+      ctx.beginPath();
+      ctx.moveTo(cx, dy + 6);
+      ctx.lineTo(cx - 8 + sweepB, top + h);
+      ctx.lineTo(cx + 8 + sweepB, top + h);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 }
@@ -3474,7 +3593,7 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
   if (upgrades.barDecor?.neon_cocktail) {
     const nx = stX + 1;
     const ny = 12;
-    const glow = 0.75 + 0.25 * Math.sin(time * 4.5);
+    const glow = 0.72 + 0.28 * Math.sin(time * 2.2);
     ctx.save();
     ctx.beginPath();
     ctx.rect(roomLeftX, 4, roomWidth, h - 4);
@@ -3483,11 +3602,16 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
       ctx,
       nx + 9,
       ny + 6,
-      16,
-      `rgba(255, 110, 199, ${(0.28 * glow).toFixed(3)})`,
-      `rgba(124, 232, 255, ${(0.1 * glow).toFixed(3)})`,
+      17,
+      `rgba(255, 110, 199, ${(0.3 * glow).toFixed(3)})`,
+      `rgba(124, 232, 255, ${(0.11 * glow).toFixed(3)})`,
       'rgba(255, 110, 199, 0)'
     );
+    // Faint 2px tinted color bounce onto the lounge wall directly beneath the cocktail neon
+    ctx.globalAlpha = 0.28 * glow;
+    drawPixelRect(ctx, nx + 2, ny + 12, 14, 1, '#FF7BC4');
+    ctx.globalAlpha = 0.14 * glow;
+    drawPixelRect(ctx, nx + 3, ny + 13, 12, 1, '#7CE8FF');
     ctx.restore();
     drawPixelRect(ctx, nx, ny, 18, 12, COOL_OUTLINE);
     // Pixel martini glass in glowing pink + cyan + olive
@@ -3499,13 +3623,105 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
     drawPixelRect(ctx, nx + 6, ny + 9, 5, 1, '#FFE169');
     drawPixelRect(ctx, nx + 10, ny + 2, 2, 2, '#8FF2A6');
   } else {
-    // Default Neon "BAR & LOUNGE" sign above stairwell wall
-    drawPixelRect(ctx, stX + 1, 14, 18, 9, COOL_OUTLINE);
-    drawPixelRect(ctx, stX + 2, 15, 16, 1, '#FF7BC4');
-    drawPixelRect(ctx, stX + 2, 21, 16, 1, '#7CE8FF');
-    drawPixelRect(ctx, stX + 4, 17, 3, 3, '#FFE169');
-    drawPixelRect(ctx, stX + 9, 17, 3, 3, '#FF8CD1');
-    drawPixelRect(ctx, stX + 14, 17, 2, 3, '#7CE8FF');
+    // Default Neon "BAR & LOUNGE" sign above stairwell wall with gentle breathing pulse + 2px wall bounce
+    const nx = stX + 1;
+    const ny = 14;
+    const glow = 0.72 + 0.28 * Math.sin(time * 2.2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(roomLeftX, 4, roomWidth, h - 4);
+    ctx.clip();
+    drawRadialLightHalo(
+      ctx,
+      nx + 9,
+      ny + 4,
+      14,
+      `rgba(255, 123, 196, ${(0.22 * glow).toFixed(3)})`,
+      `rgba(124, 232, 255, ${(0.09 * glow).toFixed(3)})`,
+      'rgba(124, 232, 255, 0)'
+    );
+    ctx.globalAlpha = 0.24 * glow;
+    drawPixelRect(ctx, nx + 2, ny + 9, 14, 1, '#7CE8FF');
+    ctx.globalAlpha = 0.12 * glow;
+    drawPixelRect(ctx, nx + 4, ny + 10, 10, 1, '#FF7BC4');
+    ctx.restore();
+    drawPixelRect(ctx, nx, ny, 18, 9, COOL_OUTLINE);
+    drawPixelRect(ctx, nx + 1, ny + 1, 16, 1, '#FF7BC4');
+    drawPixelRect(ctx, nx + 1, ny + 7, 16, 1, '#7CE8FF');
+    drawPixelRect(ctx, nx + 3, ny + 3, 3, 3, '#FFE169');
+    drawPixelRect(ctx, nx + 8, ny + 3, 3, 3, '#FF8CD1');
+    drawPixelRect(ctx, nx + 13, ny + 3, 2, 3, '#7CE8FF');
+  }
+
+  // Cozy 2F Lounge Window above the dance floor with time-of-day sky & rainy window streaks
+  const loungeWinMinX = Math.round(layout.danceFloorLeftX + 8);
+  const loungeWinMaxX = upgrades.barDecor?.dartboard
+    ? Math.round(roomRightX - 22)
+    : Math.round(roomRightX - 6);
+  if (loungeWinMaxX - loungeWinMinX >= 22) {
+    const wx = Math.round(loungeWinMinX + (loungeWinMaxX - loungeWinMinX - 22) / 2);
+    const wy = 12;
+    const ww = 22;
+    const wh = 13;
+    const tod = state.timeOfDay ?? 'afternoon';
+    const weather = state.resolvedWeather ?? 'sunny';
+    const skyTop =
+      weather === 'rainy'
+        ? tod === 'night'
+          ? '#162038'
+          : '#5C6F82'
+        : tod === 'morning'
+          ? '#F6CFA2'
+          : tod === 'sunset'
+            ? '#CF6A68'
+            : tod === 'night'
+              ? '#151E3B'
+              : '#7CC2E2';
+    const skyBot =
+      weather === 'rainy'
+        ? tod === 'night'
+          ? '#22314F'
+          : '#7B8FA3'
+        : tod === 'morning'
+          ? '#FBE6C4'
+          : tod === 'sunset'
+            ? '#F3A96B'
+            : tod === 'night'
+              ? '#24345E'
+              : '#BEE3F5';
+    drawPixelRect(ctx, wx - 1, wy - 1, ww + 2, wh + 2, COOL_OUTLINE);
+    drawPixelRect(ctx, wx, wy, ww, Math.floor(wh / 2), skyTop);
+    drawPixelRect(ctx, wx, wy + Math.floor(wh / 2), ww, wh - Math.floor(wh / 2), skyBot);
+    if (tod === 'night' && weather !== 'rainy') {
+      drawPixelRect(ctx, wx + 4, wy + 2, 1, 1, '#FFF3B0');
+      drawPixelRect(ctx, wx + 15, wy + 3, 1, 1, '#E0E8FF');
+    }
+    // Diagonal glass reflection
+    drawPixelRect(ctx, wx + 3, wy + 2, 2, 1, 'rgba(255,255,255,0.28)');
+    drawPixelRect(ctx, wx + 2, wy + 3, 2, 1, 'rgba(255,255,255,0.22)');
+    // Subtle 3-frame diagonal pixel rain streaks sliding down the inside of the 2F window pane
+    if (weather === 'rainy') {
+      const rainFrame = Math.floor(time * 5.2) % 3;
+      const streakCol = tod === 'night' ? '#8EB5E0' : '#D4E8F5';
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(wx, wy, ww, wh);
+      ctx.clip();
+      for (let i = 0; i < 4; i++) {
+        const sx = wx + 2 + ((i * 5 + rainFrame * 2) % (ww - 3));
+        const sy = wy + ((i * 3 + rainFrame * 4) % (wh - 2));
+        drawPixelRect(ctx, sx + 1, sy, 1, 1, streakCol);
+        drawPixelRect(ctx, sx, sy + 1, 1, 1, streakCol);
+        if (sy + 2 < wy + wh) {
+          drawPixelRect(ctx, sx - 1, sy + 2, 1, 1, 'rgba(212, 232, 245, 0.55)');
+        }
+      }
+      ctx.restore();
+    }
+    // Window mullion & sill
+    drawPixelRect(ctx, wx + Math.floor(ww / 2), wy, 1, wh, COOL_OUTLINE);
+    drawPixelRect(ctx, wx, wy + Math.floor(wh / 2), ww, 1, COOL_OUTLINE);
+    drawPixelRect(ctx, wx - 2, wy + wh, ww + 4, 2, '#59344E');
   }
 
   // 2F Bar Decor Perk: Lounge Dartboard on right wall above dance floor
@@ -3521,9 +3737,15 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
     drawPixelRect(ctx, dx + 7, dy + 4, 2, 1, '#FFE169');
   }
 
+  const f2Guests = barCustomers.filter((bc) => bc.floor === 2);
+  const activeDancers = f2Guests.filter((bc) => bc.state === 'DANCING').length;
+  const showPastelCones = Boolean(
+    (state.rushActive && state.level >= HAPPY_HOUR_UNLOCK_LEVEL) || activeDancers >= 2
+  );
+
   // Sound System & Upgradable Dance Floor
   drawSoundSystem(ctx, layout, upgrades.soundSystemLevel, time);
-  drawDanceFloor(ctx, layout, upgrades.danceFloorLevel, time);
+  drawDanceFloor(ctx, layout, upgrades.danceFloorLevel, time, showPastelCones);
 
   // Bar Counter, Liquor Shelves, Bartenders & Served Cocktails
   drawBarCounterAndBartenders(ctx, state);
@@ -3561,7 +3783,6 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
   }
 
   // Stools and their seated patrons share the stool row depth so front-aisle walkers render cleanly in front
-  const f2Guests = barCustomers.filter((bc) => bc.floor === 2);
   layout.barSeatPositions.forEach((seatX, seatIdx) => {
     const seatedGuest = f2Guests.find(
       (bc) =>
@@ -3640,7 +3861,8 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
     }
   }
 
-  // Floor 2 Particles & Floating Texts (strictly clipped inside diner walls for ?overlay=1)
+  // Floor 2 Sparkle Arcs, Particles & Floating Texts (strictly clipped inside diner walls for ?overlay=1)
+  drawSparkleArcs(ctx, state.sparkleArcs, layout, 2, SECOND_FLOOR_LOGICAL_HEIGHT);
   drawParticles(
     ctx,
     state.particles.filter((p) => p.floor === 2),
@@ -4039,6 +4261,25 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
     }
   }
 
+  // Ultra-slow warm floating sunbeam dust/pollen motes on 3F during sunny Morning/Afternoon shifts
+  if ((tod === 'morning' || tod === 'afternoon') && weather === 'sunny') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(roomLeftX + 2, 2, Math.max(4, roomWidth - 4), deckY - 2);
+    ctx.clip();
+    const moteSpan = Math.max(24, roomWidth - 16);
+    for (let m = 0; m < 4; m++) {
+      const mx = Math.round(
+        roomLeftX + 8 + ((m * 47 + time * (1.8 + (m % 2) * 0.7)) % moteSpan)
+      );
+      const my = Math.round(12 + ((m * 7) % 18) + Math.sin(time * 0.75 + m * 2.1) * 2.5);
+      const alpha = 0.34 + 0.24 * Math.sin(time * 1.3 + m * 1.7);
+      ctx.globalAlpha = alpha;
+      drawPixelRect(ctx, mx, my, 1, 1, m % 2 === 0 ? '#FFF6D6' : '#FFE59E');
+    }
+    ctx.restore();
+  }
+
   // Floor 3 Particles & Floating Texts (strictly clipped inside diner walls for ?overlay=1)
   drawParticles(
     ctx,
@@ -4054,6 +4295,49 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
   );
 }
 
+function drawSparkleArcs(
+  ctx: CanvasRenderingContext2D,
+  arcs: SparkleArc[] | undefined,
+  layout: DinerLayout,
+  floor: 1 | 2,
+  floorHeight: number
+): void {
+  if (!arcs || arcs.length === 0) return;
+  const active = arcs.filter((a) => a.floor === floor);
+  if (active.length === 0) return;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(
+    Math.round(layout.roomLeftX + 2),
+    2,
+    Math.round(layout.roomWidth - 4),
+    Math.round(floorHeight - 2)
+  );
+  ctx.clip();
+
+  for (const arc of active) {
+    const progress = 1 - Math.max(0, Math.min(1, arc.life / Math.max(0.01, arc.maxLife)));
+    const fade = progress < 0.7 ? 1 : Math.max(0, (1 - progress) / 0.3);
+    ctx.globalAlpha = fade;
+    for (let i = 0; i < 5; i++) {
+      const t = (i / 4) * 2 - 1; // -1 .. +1 across arc
+      const spread = 5 + progress * 9;
+      const sx = Math.round(arc.x + t * spread);
+      const archLift = (1 - t * t) * 7 + progress * 6;
+      const sy = Math.round(arc.y - archLift);
+      const bright = (i + Math.floor(progress * 8)) % 2 === 0;
+      drawPixelRect(ctx, sx, sy, 1, 1, bright ? '#FFF7C4' : '#FFD24C');
+      if (i === 2 && progress < 0.65) {
+        drawPixelRect(ctx, sx - 1, sy, 1, 1, '#FFE680');
+        drawPixelRect(ctx, sx + 1, sy, 1, 1, '#FFE680');
+        drawPixelRect(ctx, sx, sy - 1, 1, 1, '#FFF7C4');
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function drawTimeOfDayLighting(
   ctx: CanvasRenderingContext2D,
   state: RenderState,
@@ -4063,17 +4347,20 @@ function drawTimeOfDayLighting(
 ): void {
   const { layout, chefs, upgrades, time } = state;
   const { roomLeftX, roomWidth, counterLeftX, doorLeftX } = layout;
+  const weather = state.resolvedWeather ?? 'sunny';
   ctx.save();
   // Strictly clip ambient lighting inside the diner walls so exterior stays 100% transparent!
   ctx.beginPath();
   ctx.rect(roomLeftX, 4, roomWidth, floorHeight - 4);
   ctx.clip();
 
-  if (timeOfDay === 'morning') {
-    // Soft warm morning sunbeams slanting across interior
-    ctx.globalAlpha = 0.1;
-    ctx.fillStyle = '#FFE4A3';
-    for (let x = roomLeftX + 12; x < roomLeftX + roomWidth; x += 64) {
+  if (timeOfDay === 'morning' || (timeOfDay === 'afternoon' && weather === 'sunny')) {
+    // Soft warm sunbeams slanting across interior (stronger in Morning, subtle in sunny Afternoon)
+    const isMorning = timeOfDay === 'morning';
+    ctx.globalAlpha = isMorning ? 0.1 : 0.055;
+    ctx.fillStyle = isMorning ? '#FFE4A3' : '#FFF1C2';
+    const beamStep = 64;
+    for (let x = roomLeftX + 12; x < roomLeftX + roomWidth; x += beamStep) {
       ctx.beginPath();
       ctx.moveTo(x, 4);
       ctx.lineTo(x + 22, 4);
@@ -4081,6 +4368,30 @@ function drawTimeOfDayLighting(
       ctx.lineTo(x - 18, floorHeight);
       ctx.closePath();
       ctx.fill();
+    }
+
+    // 4–5 ultra-slow floating warm dust motes drifting inside the diner window sunbeams
+    if (weather === 'sunny') {
+      const moteCount = Math.min(5, Math.max(3, Math.floor(roomWidth / 75) + 2));
+      for (let m = 0; m < moteCount; m++) {
+        const beamIndex = m % Math.max(1, Math.ceil(roomWidth / beamStep));
+        const beamBaseX = roomLeftX + 14 + beamIndex * beamStep;
+        const driftPhase = (time * (0.24 + (m % 3) * 0.06) + m * 0.37) % 1;
+        const my = Math.round(12 + driftPhase * (floorHeight - 24));
+        const slantX = (my - 4) * (-18 / Math.max(1, floorHeight - 4));
+        const mx = Math.round(
+          beamBaseX +
+            4 +
+            ((m * 5) % 13) +
+            slantX +
+            Math.sin(time * 0.65 + m * 1.9) * 2.2
+        );
+        if (mx > roomLeftX + 2 && mx < roomLeftX + roomWidth - 3) {
+          ctx.globalAlpha = 0.32 + 0.25 * Math.sin(time * 1.1 + m * 2.3);
+          drawPixelRect(ctx, mx, my, 1, 1, m % 2 === 0 ? '#FFF6D4' : '#FFE59E');
+        }
+      }
+      ctx.globalAlpha = 1;
     }
   } else if (timeOfDay === 'sunset') {
     // Warm orange-amber golden hour tint
@@ -4280,6 +4591,9 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
     const isMastered =
       servedDish !== null &&
       getDishMasteryStars(state.dishMastery?.[servedDish] ?? 0, servedDish) === 3;
+    const hasEmptyPlate =
+      servedDish === null &&
+      Boolean(state.emptyPlates?.some((p) => p.seatIndex === seatIdx));
 
     f1Drawables.push({
       sortY: tableFootY,
@@ -4294,7 +4608,9 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
           condition.tables < 40,
           time,
           isMastered,
-          layout.floor1TableY
+          layout.floor1TableY,
+          timeOfDay,
+          hasEmptyPlate
         ),
     });
     if (seatedCustomer) {
@@ -4381,7 +4697,8 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
   // 16. Ambient real-world time-of-day interior lighting (strictly clipped inside diner walls)
   drawTimeOfDayLighting(ctx, state, timeOfDay, LOGICAL_HEIGHT, true);
 
-  // 17. Floor 1 Particles (steam, coins, hearts, sparkles, musical notes, 8x8 emotes)
+  // 17. Floor 1 Golden Sparkle Arcs & Particles (steam, coins, hearts, sparkles, musical notes, 8x8 emotes)
+  drawSparkleArcs(ctx, state.sparkleArcs, layout, 1, LOGICAL_HEIGHT);
   drawParticles(
     ctx,
     state.particles.filter((p) => (p.floor ?? 1) === 1),

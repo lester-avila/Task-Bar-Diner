@@ -205,6 +205,7 @@ import type {
   DinerLayout,
   DishMasteryCounts,
   DishType,
+  EmptyPlate,
   Exterminator,
   FloatingText,
   FloorId,
@@ -227,6 +228,7 @@ import type {
   RooftopVisitor,
   SavedProgress,
   SoundMode,
+  SparkleArc,
   StaffMemberStyle,
   StaffRole,
   StorefrontThemeId,
@@ -328,6 +330,8 @@ export class DinerEngine {
   private sonicRepellerTimer = SONIC_REPELLER_ZAP_INTERVAL_SEC;
   private particles: Particle[] = [];
   private floatingTexts: FloatingText[] = [];
+  private sparkleArcs: SparkleArc[] = [];
+  private emptyPlates: EmptyPlate[] = [];
 
   private chefs: Chef[] = [];
   private waiters: Waiter[] = [];
@@ -351,6 +355,7 @@ export class DinerEngine {
   private steamTimer = 0;
   private jukeboxTimer = 0;
   private doorBellShake = 0;
+  private rightDoorBellShake = 0;
   private serviceBellPulse = 0;
 
   private listeners = new Set<HudListener>();
@@ -1808,6 +1813,8 @@ export class DinerEngine {
     this.lastEmittedBouncerSec = 0;
     this.particles = [];
     this.floatingTexts = [];
+    this.sparkleArcs = [];
+    this.emptyPlates = [];
     this.chefs = [];
     this.waiters = [];
     this.rushActive = false;
@@ -1906,6 +1913,8 @@ export class DinerEngine {
       this.repairman = null;
       this.bouncer = null;
       this.robots = [];
+      this.sparkleArcs = [];
+      this.emptyPlates = [];
       this.welcomeBackNotice = null;
       this.paused = false;
 
@@ -3565,6 +3574,8 @@ export class DinerEngine {
     this.lastEmittedBouncerSec = 0;
     this.particles = [];
     this.floatingTexts = [];
+    this.sparkleArcs = [];
+    this.emptyPlates = [];
     this.chefs = [];
     this.waiters = [];
     this.rushActive = false;
@@ -4187,9 +4198,19 @@ export class DinerEngine {
     if (this.doorBellShake > 0) {
       this.doorBellShake = Math.max(0, this.doorBellShake - dt);
     }
+    if (this.rightDoorBellShake > 0) {
+      this.rightDoorBellShake = Math.max(0, this.rightDoorBellShake - dt);
+    }
     if (this.serviceBellPulse > 0) {
       this.serviceBellPulse = Math.max(0, this.serviceBellPulse - dt);
     }
+    for (let i = this.sparkleArcs.length - 1; i >= 0; i--) {
+      this.sparkleArcs[i].life -= dt;
+      if (this.sparkleArcs[i].life <= 0) {
+        this.sparkleArcs.splice(i, 1);
+      }
+    }
+    this.updateEmptyPlates(dt);
 
     this.updateUnsatisfaction(dt);
     this.updateRushWave(dt);
@@ -4336,6 +4357,7 @@ export class DinerEngine {
       overlayMode,
       time: this.time,
       doorBellShake: this.doorBellShake,
+      rightDoorBellShake: this.rightDoorBellShake,
       serviceBellPulse: this.serviceBellPulse,
       chefs: this.chefs,
       waiters: this.waiters,
@@ -4359,6 +4381,8 @@ export class DinerEngine {
       condition: this.condition,
       particles: this.particles,
       floatingTexts: this.floatingTexts,
+      sparkleArcs: this.sparkleArcs,
+      emptyPlates: this.emptyPlates,
       upgrades: this.upgrades,
       level: this.level,
       paused: this.paused,
@@ -4637,7 +4661,7 @@ export class DinerEngine {
     };
 
     this.customers.push(customer);
-    this.doorBellShake = 0.65;
+    this.doorBellShake = 0.5;
     soundEngine.playDoorBell();
 
     // Arrival '♪' pixel emote when entering during Happy Hour or while the 3F Acoustic Guitarist is playing
@@ -4715,6 +4739,7 @@ export class DinerEngine {
           c.state = 'WAITING_FOR_ORDER';
           c.stateTimer = 0;
           c.facing = 'right';
+          this.emptyPlates = this.emptyPlates.filter((p) => p.seatIndex !== c.seatIndex);
           if (!c.orderPlaced) {
             c.orderPlaced = true;
             this.orderQueue.push({
@@ -4816,6 +4841,7 @@ export class DinerEngine {
             (c.stuckTimer ?? 0) > 4.0 ||
             c.stateTimer > maxTraversalSec
           ) {
+            this.doorBellShake = Math.max(this.doorBellShake, 0.5);
             this.customers.splice(i, 1);
           }
         } else {
@@ -4832,6 +4858,7 @@ export class DinerEngine {
             (c.stuckTimer ?? 0) > 4.0 ||
             c.stateTimer > maxTraversalSec
           ) {
+            this.rightDoorBellShake = 0.5;
             this.customers.splice(i, 1);
           }
         }
@@ -5040,6 +5067,7 @@ export class DinerEngine {
     );
     if (c.isVip || c.vipRegular) {
       this.spawnBurst(c.x + 4, c.y - 14, 'sparkle', '#FFF099', 5, 1);
+      this.spawnSparkleArc(c.x + 6, c.y - 12, 1);
     }
     // Floating golden '♥' or '★' pixel emote when finishing a 3★ Mastered dish
     if (getDishMasteryStars(this.dishMastery[c.dish] ?? 0, c.dish) === 3) {
@@ -5073,6 +5101,10 @@ export class DinerEngine {
     c.exitMode = 'happy';
     c.stateTimer = 0;
     c.y = this.layout.floor1WalkY - 1;
+
+    // Leave a brief empty plate visual on the table until a waiter or TidyBot clears it
+    this.emptyPlates = this.emptyPlates.filter((p) => p.seatIndex !== c.seatIndex);
+    this.emptyPlates.push({ seatIndex: c.seatIndex, age: 0, maxAge: 9.0 });
 
     this.saveProgress();
     this.emitHud();
@@ -5487,6 +5519,7 @@ export class DinerEngine {
             (bc.stuckTimer ?? 0) > 4.0 ||
             bc.stateTimer > maxTraversalSec
           ) {
+            this.doorBellShake = Math.max(this.doorBellShake, 0.5);
             this.barCustomers.splice(i, 1);
           }
         } else {
@@ -5502,6 +5535,7 @@ export class DinerEngine {
             (bc.stuckTimer ?? 0) > 4.0 ||
             bc.stateTimer > maxTraversalSec
           ) {
+            this.rightDoorBellShake = 0.5;
             this.barCustomers.splice(i, 1);
           }
         }
@@ -5614,6 +5648,7 @@ export class DinerEngine {
     this.spawnBurst(bc.x, bc.y - 10, 'coin', '#FFE169', bc.isVip ? 8 : 5, 2);
     if (bc.isVip) {
       this.spawnBurst(bc.x, bc.y - 14, 'sparkle', '#FFF099', 5, 2);
+      this.spawnSparkleArc(bc.x, bc.y - 12, 2);
     }
     if (getDishMasteryStars(this.dishMastery[bc.dish] ?? 0, bc.dish) === 3) {
       this.spawnEmote(
@@ -6011,6 +6046,9 @@ export class DinerEngine {
           target.state = 'ENJOYING';
           target.stateTimer = 0;
           this.spawnBurst(target.x, target.y - 10, 'sparkle', '#FFE07D', 4, 2);
+          if (getDishMasteryStars(this.dishMastery[target.dish] ?? 0, target.dish) === 3) {
+            this.spawnSparkleArc(target.x, target.y - 10, 2);
+          }
           soundEngine.playCocktailServe();
         }
       }
@@ -6278,9 +6316,20 @@ export class DinerEngine {
           targetCustomer.served = true;
           targetCustomer.state = 'EATING';
           targetCustomer.stateTimer = 0;
+          this.emptyPlates = this.emptyPlates.filter(
+            (p) => p.seatIndex !== targetCustomer.seatIndex
+          );
+          if (
+            getDishMasteryStars(
+              this.dishMastery[targetCustomer.dish] ?? 0,
+              targetCustomer.dish
+            ) === 3
+          ) {
+            this.spawnSparkleArc(seatX + 8, this.layout.floor1TableY - 4, 1);
+          }
           this.spawnBurst(
             seatX + 8,
-            targetCustomer.isRude ? 57 : 59,
+            targetCustomer.isRude ? this.layout.floor1TableY - 2 : this.layout.floor1TableY,
             'sparkle',
             targetCustomer.isRude ? '#8FF2A6' : '#FFF2B2',
             targetCustomer.isRude ? 4 : 3,
@@ -7907,6 +7956,42 @@ export class DinerEngine {
         size: 1,
         floor: 1,
       });
+    }
+  }
+
+  private spawnSparkleArc(x: number, y: number, floor: 1 | 2): void {
+    this.sparkleArcs.push({
+      x: this.clampToRoomX(x, 12),
+      y,
+      life: 0.65,
+      maxLife: 0.65,
+      floor,
+    });
+  }
+
+  private updateEmptyPlates(dt: number): void {
+    if (this.emptyPlates.length === 0) return;
+    for (let i = this.emptyPlates.length - 1; i >= 0; i--) {
+      const plate = this.emptyPlates[i];
+      plate.age += dt;
+      const seatX = this.layout.seatPositions[plate.seatIndex];
+      if (seatX === undefined || plate.age >= plate.maxAge) {
+        this.emptyPlates.splice(i, 1);
+        continue;
+      }
+      // Clear plate once a waiter or Floor-1 TidyBot passes near the table (after a brief visible pause)
+      if (plate.age >= 1.2) {
+        const clearedByWaiter = this.waiters.some(
+          (w) => w.state !== 'IDLE' && Math.abs(w.x - seatX) <= 14
+        );
+        const clearedByBot = this.robots.some(
+          (r) => r.floor === 1 && Math.abs(r.x - seatX) <= 18
+        );
+        if (clearedByWaiter || clearedByBot) {
+          this.spawnBurst(seatX + 8, this.layout.floor1TableY - 1, 'sparkle', '#FFF2D6', 2, 1);
+          this.emptyPlates.splice(i, 1);
+        }
+      }
     }
   }
 
