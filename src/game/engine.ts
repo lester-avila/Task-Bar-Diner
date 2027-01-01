@@ -1,4 +1,5 @@
 import {
+  AUTO_HARVESTER_COST,
   BAR_COUNTER_OPTIONS,
   BAR_DECOR_ITEMS,
   BAR_DISHES,
@@ -35,6 +36,9 @@ import {
   DANCE_FLOOR_TIERS,
   DECOR_ITEMS,
   DEFAULT_DINER_NAME,
+  DINER_CAT_COST,
+  DINER_CAT_MOOD_BOOST,
+  DINER_CAT_PET_COOLDOWN_SEC,
   EXTERMINATOR_HIRE_COST,
   EXTERMINATOR_MAX_SHIFT_SEC,
   EXTERMINATOR_TIERS,
@@ -69,7 +73,9 @@ import {
   getNextBartenderCost,
   getNextChefHireCost,
   getNextTableCost,
+  getNextTakeoutWindowCost,
   getNextWaiterHireCost,
+  getNextWaiterTrayCost,
   getPestUnlockStage,
   getPrepCost,
   getPrepSpeedBonusPct,
@@ -87,6 +93,7 @@ import {
   getStorefrontTheme,
   getStoveTier,
   getTableTier,
+  getTakeoutWindowTier,
   getTimeOfDay,
   getTipJarBonusPct,
   getTipJarCost,
@@ -94,6 +101,7 @@ import {
   getUnlockedDishes,
   getUnsatisfactionEffects,
   getWaiterSpeed,
+  getWaiterTrayTier,
   getWalkoutCoinPenalty,
   getWearMultiplier,
   getXpForNextLevel,
@@ -112,7 +120,9 @@ import {
   MAX_ROBOTS,
   MAX_SMALL_PERK_LEVEL,
   MAX_TABLES,
+  MAX_TAKEOUT_WINDOW_LEVEL,
   MAX_WAITERS,
+  MAX_WAITER_TRAY_LEVEL,
   MENU_TIERS,
   MIN_BAR_SEATS,
   MIN_TABLES,
@@ -202,6 +212,7 @@ import type {
   CrewCustomization,
   Customer,
   DecorId,
+  DinerCat,
   DinerLayout,
   DishMasteryCounts,
   DishType,
@@ -233,6 +244,7 @@ import type {
   StaffRole,
   StorefrontThemeId,
   TableDesignId,
+  TakeoutCourier,
   TimeOfDay,
   UniformId,
   UpgradeState,
@@ -332,6 +344,11 @@ export class DinerEngine {
   private floatingTexts: FloatingText[] = [];
   private sparkleArcs: SparkleArc[] = [];
   private emptyPlates: EmptyPlate[] = [];
+  private takeoutCourier: TakeoutCourier | null = null;
+  private nextCourierId = 1;
+  private takeoutSpawnTimer = 5.5;
+  private takeoutOrdersServed = 0;
+  private dinerCat: DinerCat | null = null;
 
   private chefs: Chef[] = [];
   private waiters: Waiter[] = [];
@@ -384,6 +401,7 @@ export class DinerEngine {
     this.syncRepairman();
     this.syncExterminators();
     this.syncBouncer();
+    this.syncDinerCat();
     this.trimBloatedGuestQueues();
     this.clampAllEntitiesToRoomBounds();
 
@@ -665,6 +683,7 @@ export class DinerEngine {
         state: 'IDLE',
         targetOrderId: null,
         carryingDish: null,
+        carryingDishes: [],
         targetX: homeX,
         walkPhase: idx * 0.8,
         facing: idx % 2 === 0 ? 'left' : 'right',
@@ -673,6 +692,40 @@ export class DinerEngine {
     }
     if (this.waiters.length > this.upgrades.waiterCount) {
       this.waiters.length = this.upgrades.waiterCount;
+    }
+  }
+
+  private syncDinerCat(): void {
+    if (!this.upgrades.hasDinerCat) {
+      this.dinerCat = null;
+      return;
+    }
+    const targetFloor: 1 | 3 = this.upgrades.rooftopUnlocked ? 3 : 1;
+    const cushionX =
+      targetFloor === 3
+        ? this.clampToRoomX(this.layout.roomLeftX + 18, 12)
+        : this.clampToRoomX(this.layout.roomLeftX + 16, 12);
+    const catY = targetFloor === 3 ? ROOFTOP_LOGICAL_HEIGHT - 8 : this.layout.floor1TableY - 4;
+    if (!this.dinerCat || this.dinerCat.floor !== targetFloor) {
+      this.dinerCat = {
+        floor: targetFloor,
+        x: cushionX,
+        y: catY,
+        cushionX,
+        targetX: cushionX,
+        state: 'SLEEPING',
+        stateTimer: 0,
+        nextActionSec: 11 + Math.random() * 6,
+        walkPhase: 0,
+        facing: 'right',
+        hopTimer: 0,
+        petCooldownSec: this.dinerCat?.petCooldownSec ?? 0,
+      };
+    } else {
+      this.dinerCat.cushionX = cushionX;
+      this.dinerCat.y = catY;
+      this.dinerCat.x = this.clampToRoomX(this.dinerCat.x, 10);
+      this.dinerCat.targetX = this.clampToRoomX(this.dinerCat.targetX, 10);
     }
   }
 
@@ -803,6 +856,12 @@ export class DinerEngine {
     for (const robot of this.robots) {
       robot.x = this.clampToRoomX(robot.x, 12);
       robot.targetX = this.clampToRoomX(robot.targetX, 12);
+    }
+    if (this.dinerCat) {
+      this.syncDinerCat();
+    }
+    if (this.takeoutCourier) {
+      this.takeoutCourier.x = this.clampToRoomX(this.takeoutCourier.x, 8);
     }
     if (this.cleaner && this.cleaner.state !== 'ENTERING' && this.cleaner.state !== 'EXITING') {
       this.cleaner.x = this.clampToRoomX(this.cleaner.x, 12);
@@ -1138,6 +1197,25 @@ export class DinerEngine {
       !tableCapacityFull && nextTableCost !== null && this.coins >= nextTableCost;
     const canAffordHireChef = nextChefHireCost !== null && this.coins >= nextChefHireCost;
     const canAffordHireWaiter = nextWaiterHireCost !== null && this.coins >= nextWaiterHireCost;
+    const waiterTrayLevel = Math.max(
+      0,
+      Math.min(MAX_WAITER_TRAY_LEVEL, this.upgrades.waiterTrayLevel ?? 0)
+    );
+    const waiterTrayCapacity = getWaiterTrayTier(waiterTrayLevel).capacity;
+    const nextWaiterTrayCost = getNextWaiterTrayCost(waiterTrayLevel);
+    const canAffordWaiterTray = nextWaiterTrayCost !== null && this.coins >= nextWaiterTrayCost;
+    const takeoutWindowLevel = Math.max(
+      0,
+      Math.min(MAX_TAKEOUT_WINDOW_LEVEL, this.upgrades.takeoutWindowLevel ?? 0)
+    );
+    const takeoutFeeBonusPct = getTakeoutWindowTier(takeoutWindowLevel).feeBonusPct;
+    const nextTakeoutWindowCost = getNextTakeoutWindowCost(takeoutWindowLevel);
+    const canAffordTakeout = nextTakeoutWindowCost !== null && this.coins >= nextTakeoutWindowCost;
+    const hasAutoHarvester = Boolean(this.upgrades.hasAutoHarvester);
+    const canBuyAutoHarvester =
+      this.upgrades.rooftopUnlocked && !hasAutoHarvester && this.coins >= AUTO_HARVESTER_COST;
+    const hasDinerCat = Boolean(this.upgrades.hasDinerCat);
+    const canBuyDinerCat = !hasDinerCat && this.coins >= DINER_CAT_COST;
     const canAffordCleaner =
       this.coins >= CLEANER_HIRE_COST &&
       (!this.cleaner || this.cleaner.shiftRemainingSec < CLEANER_MAX_SHIFT_SEC);
@@ -1347,6 +1425,18 @@ export class DinerEngine {
       nextTableCost,
       nextChefHireCost,
       nextWaiterHireCost,
+      waiterTrayLevel,
+      waiterTrayCapacity,
+      nextWaiterTrayCost,
+      takeoutWindowLevel,
+      takeoutFeeBonusPct,
+      nextTakeoutWindowCost,
+      takeoutOrdersServed: this.takeoutOrdersServed,
+      hasAutoHarvester,
+      canBuyAutoHarvester,
+      hasDinerCat,
+      canBuyDinerCat,
+      catPetReady: Boolean(this.dinerCat && this.dinerCat.petCooldownSec <= 0),
       cleanerActive: this.cleaner !== null && this.cleaner.state !== 'EXITING',
       cleanerRemainingSec:
         this.cleaner && this.cleaner.state !== 'EXITING'
@@ -1416,6 +1506,10 @@ export class DinerEngine {
         canAffordTable ||
         canAffordHireChef ||
         canAffordHireWaiter ||
+        canAffordWaiterTray ||
+        canAffordTakeout ||
+        canBuyAutoHarvester ||
+        canBuyDinerCat ||
         canAffordCleaner ||
         canAffordRepairman ||
         canAffordRobot ||
@@ -1707,6 +1801,7 @@ export class DinerEngine {
     this.herbCooldownSec = 0;
     this.seenUnlocks.add('floor_3f');
     this.recomputeLayout();
+    this.syncDinerCat();
     soundEngine.playLoungeChord();
     this.spawnBurst(Math.round(this.layout.width / 2), 24, 'sparkle', '#8FF2A6', 14, 3);
     this.floatingTexts.push({
@@ -1827,6 +1922,10 @@ export class DinerEngine {
     this.floatingTexts = [];
     this.sparkleArcs = [];
     this.emptyPlates = [];
+    this.takeoutCourier = null;
+    this.takeoutSpawnTimer = 5.5;
+    this.takeoutOrdersServed = 0;
+    this.dinerCat = null;
     this.chefs = [];
     this.waiters = [];
     this.rushActive = false;
@@ -1927,6 +2026,9 @@ export class DinerEngine {
       this.robots = [];
       this.sparkleArcs = [];
       this.emptyPlates = [];
+      this.takeoutCourier = null;
+      this.takeoutSpawnTimer = 5.5;
+      this.dinerCat = null;
       this.welcomeBackNotice = null;
       this.paused = false;
 
@@ -1951,6 +2053,7 @@ export class DinerEngine {
       this.syncRepairman();
       this.syncExterminators();
       this.syncBouncer();
+      this.syncDinerCat();
       this.trimBloatedGuestQueues();
       this.clampAllEntitiesToRoomBounds();
       this.spawnCustomer(this.layout.doorLeftX + 10);
@@ -2255,6 +2358,134 @@ export class DinerEngine {
       life: 1.25,
       maxLife: 1.25,
       floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyWaiterTrayUpgrade(): boolean {
+    soundEngine.unlock();
+    const cur = Math.max(0, Math.min(MAX_WAITER_TRAY_LEVEL, this.upgrades.waiterTrayLevel ?? 0));
+    const cost = getNextWaiterTrayCost(cur);
+    if (cost === null || this.coins < cost || cur >= MAX_WAITER_TRAY_LEVEL) return false;
+
+    this.coins -= cost;
+    this.upgrades.waiterTrayLevel = cur + 1;
+    const tier = getWaiterTrayTier(this.upgrades.waiterTrayLevel);
+    soundEngine.playUpgradeChime();
+
+    const anchorX = this.waiters[0]?.x ?? this.layout.pickupX;
+    this.spawnBurst(anchorX, 46, 'sparkle', '#FFE07D', 9, 1);
+    this.floatingTexts.push({
+      x: anchorX,
+      y: 34,
+      vy: -11,
+      text: `${tier.label.toUpperCase()}!`,
+      color: '#FFE07D',
+      life: 1.4,
+      maxLife: 1.4,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyTakeoutWindowUpgrade(): boolean {
+    soundEngine.unlock();
+    const cur = Math.max(
+      0,
+      Math.min(MAX_TAKEOUT_WINDOW_LEVEL, this.upgrades.takeoutWindowLevel ?? 0)
+    );
+    const cost = getNextTakeoutWindowCost(cur);
+    if (cost === null || this.coins < cost || cur >= MAX_TAKEOUT_WINDOW_LEVEL) return false;
+
+    this.coins -= cost;
+    this.upgrades.takeoutWindowLevel = cur + 1;
+    const tier = getTakeoutWindowTier(this.upgrades.takeoutWindowLevel);
+    this.takeoutSpawnTimer = Math.min(this.takeoutSpawnTimer, 2.5);
+    soundEngine.playDecorPlace();
+
+    const hatchX = this.clampToRoomX(this.layout.doorRightX - 10, 14);
+    this.spawnBurst(hatchX, 34, 'sparkle', '#7CE8FF', 10, 1);
+    this.floatingTexts.push({
+      x: hatchX,
+      y: 22,
+      vy: -10,
+      text: `${tier.label.toUpperCase()}!`,
+      color: '#7CE8FF',
+      life: 1.5,
+      maxLife: 1.5,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyAutoHarvester(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.rooftopUnlocked ||
+      this.upgrades.hasAutoHarvester ||
+      this.coins < AUTO_HARVESTER_COST
+    ) {
+      return false;
+    }
+
+    this.coins -= AUTO_HARVESTER_COST;
+    this.upgrades.hasAutoHarvester = true;
+    soundEngine.playUpgradeChime();
+
+    const sx = this.clampToRoomX(this.layout.roomLeftX + 34, 14);
+    this.spawnBurst(sx, 26, 'bubble', '#9CF0FF', 9, 3);
+    this.floatingTexts.push({
+      x: Math.max(this.layout.roomLeftX + 48, sx),
+      y: 18,
+      vy: -7,
+      text: '3F AUTO-SPRINKLER INSTALLED!',
+      color: '#8FF2E1',
+      life: 1.9,
+      maxLife: 1.9,
+      floor: 3,
+    });
+
+    if (this.herbSparkleReady && this.freshHarvestRemainingSec <= 0) {
+      this.triggerAutoHarvest();
+    }
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyDinerCat(): boolean {
+    soundEngine.unlock();
+    if (this.upgrades.hasDinerCat || this.coins < DINER_CAT_COST) return false;
+
+    this.coins -= DINER_CAT_COST;
+    this.upgrades.hasDinerCat = true;
+    this.syncDinerCat();
+    soundEngine.playDecorPlace();
+
+    const cat = this.dinerCat;
+    const fx = cat ? cat.x : this.layout.roomLeftX + 20;
+    const fy = cat ? cat.y - 10 : 44;
+    const floor = cat ? cat.floor : 1;
+    this.spawnBurst(fx, fy, 'heart', '#FF8CA0', 7, floor);
+    this.floatingTexts.push({
+      x: Math.max(this.layout.roomLeftX + 36, fx),
+      y: Math.max(14, fy - 6),
+      vy: -8,
+      text: 'DINER CAT ADOPTED! ♥',
+      color: '#FFD6A5',
+      life: 1.7,
+      maxLife: 1.7,
+      floor,
     });
 
     this.saveProgress();
@@ -3588,6 +3819,10 @@ export class DinerEngine {
     this.floatingTexts = [];
     this.sparkleArcs = [];
     this.emptyPlates = [];
+    this.takeoutCourier = null;
+    this.takeoutSpawnTimer = 5.5;
+    this.takeoutOrdersServed = 0;
+    this.dinerCat = null;
     this.chefs = [];
     this.waiters = [];
     this.rushActive = false;
@@ -3656,6 +3891,17 @@ export class DinerEngine {
 
     // 3rd Floor Rooftop Patio click zone (strictly bounded inside diner footprint so Overlay Mode stays clean)
     if (this.layout.rooftopActive && logicalY < this.layout.floor2OffsetY) {
+      // 0. Tap sleepy pixel Diner Cat when lounging on the 3F terrace
+      if (
+        this.dinerCat &&
+        this.dinerCat.floor === 3 &&
+        Math.abs(logicalX - this.dinerCat.x) <= 11 &&
+        logicalY >= 14 &&
+        logicalY <= ROOFTOP_LOGICAL_HEIGHT
+      ) {
+        this.petDinerCat();
+        return;
+      }
       // 1. Tap visiting rooftop patron for cozy hop & emote
       for (const v of this.rooftopVisitors) {
         if (Math.abs(logicalX - v.x) <= 10 && logicalY >= 12 && logicalY <= ROOFTOP_LOGICAL_HEIGHT) {
@@ -3938,6 +4184,35 @@ export class DinerEngine {
     ) {
       soundEngine.playJukeboxNote();
       this.spawnJukeboxNote();
+      return;
+    }
+
+    // Tap sleepy pixel Diner Cat on 1F corner
+    if (
+      this.dinerCat &&
+      this.dinerCat.floor === 1 &&
+      Math.abs(logicalX - this.dinerCat.x) <= 11 &&
+      Math.abs(f1Y - (this.dinerCat.y - 4)) <= 10
+    ) {
+      this.petDinerCat();
+      return;
+    }
+
+    // Tap Takeout Courier on 1F for a cheerful hop & quick bag handoff
+    if (
+      this.takeoutCourier &&
+      Math.abs(logicalX - this.takeoutCourier.x) <= 11 &&
+      Math.abs(f1Y - (this.takeoutCourier.y - 8)) <= 12
+    ) {
+      this.takeoutCourier.hopTimer = 0.24;
+      if (this.takeoutCourier.state === 'WAITING_AT_WINDOW') {
+        this.takeoutCourier.waitElapsed = Math.min(
+          this.takeoutCourier.waitDuration,
+          this.takeoutCourier.waitElapsed + 0.55
+        );
+      }
+      this.spawnEmote(this.takeoutCourier.x, this.takeoutCourier.y - 20, 'emote_happy', 1);
+      soundEngine.playServeTick();
       return;
     }
 
@@ -4228,6 +4503,7 @@ export class DinerEngine {
     this.updateRushWave(dt);
     this.updateSpawner(dt);
     this.updateCustomers(dt);
+    this.updateTakeoutCourier(dt);
     this.updateChefs(dt);
     this.updateWaiters(dt);
     this.updateRobot(dt);
@@ -4236,6 +4512,7 @@ export class DinerEngine {
     this.updateTraps(dt);
     this.updatePests(dt);
     this.updateExterminators(dt);
+    this.updateDinerCat(dt);
 
     if (this.upgrades.secondFloorUnlocked) {
       this.updateBarSpawner(dt);
@@ -4254,6 +4531,13 @@ export class DinerEngine {
           this.herbSparkleReady = true;
           this.emitHud();
         }
+      }
+      if (
+        this.upgrades.hasAutoHarvester &&
+        this.herbSparkleReady &&
+        this.freshHarvestRemainingSec <= 0
+      ) {
+        this.triggerAutoHarvest();
       }
       this.updateRooftopVisitors(dt);
     }
@@ -4397,6 +4681,8 @@ export class DinerEngine {
       floatingTexts: this.floatingTexts,
       sparkleArcs: this.sparkleArcs,
       emptyPlates: this.emptyPlates,
+      takeoutCourier: this.takeoutCourier,
+      dinerCat: this.dinerCat,
       upgrades: this.upgrades,
       level: this.level,
       paused: this.paused,
@@ -6109,7 +6395,7 @@ export class DinerEngine {
   }
 
   private updateChefs(dt: number): void {
-    const maxPassCapacity = Math.max(3, this.upgrades.chefCount + 2);
+    const maxPassCapacity = Math.max(4, this.upgrades.chefCount + 3);
     this.steamTimer -= dt;
     const emitSteamNow = this.steamTimer <= 0;
     if (emitSteamNow) {
@@ -6261,8 +6547,12 @@ export class DinerEngine {
 
   private updateWaiters(dt: number): void {
     const baseSpeed = getWaiterSpeed(this.upgrades.chefSpeedLevel);
+    const maxTrayCapacity = getWaiterTrayTier(this.upgrades.waiterTrayLevel ?? 0).capacity;
 
     for (const waiter of this.waiters) {
+      if (!waiter.carryingDishes) {
+        waiter.carryingDishes = waiter.carryingDish ? [waiter.carryingDish] : [];
+      }
       if (waiter.hopTimer && waiter.hopTimer > 0) {
         waiter.hopTimer = Math.max(0, waiter.hopTimer - dt);
       }
@@ -6305,6 +6595,7 @@ export class DinerEngine {
         const pickupTargetX = this.getReadyDishPickupX(waiter.targetOrderId);
         waiter.targetX = pickupTargetX;
         if (this.moveWaiterToward(waiter, pickupTargetX, speed, dt)) {
+          const picked: ReadyDish[] = [];
           let dishIndex = this.readyDishes.findIndex(
             (d) => d.orderId === waiter.targetOrderId
           );
@@ -6313,13 +6604,32 @@ export class DinerEngine {
           }
 
           if (dishIndex !== -1) {
-            const [dish] = this.readyDishes.splice(dishIndex, 1);
-            waiter.carryingDish = dish;
+            const [first] = this.readyDishes.splice(dishIndex, 1);
+            picked.push(first);
+            // Express Tray: stack additional unclaimed ready dishes up to maxTrayCapacity
+            while (picked.length < maxTrayCapacity) {
+              const extraIdx = this.readyDishes.findIndex(
+                (d) => d.claimedByWaiterId === null || d.claimedByWaiterId === waiter.id
+              );
+              if (extraIdx === -1) break;
+              const [extra] = this.readyDishes.splice(extraIdx, 1);
+              picked.push(extra);
+            }
+            // Sort tray stops from nearest seat to farthest so multi-plate runs flow smoothly
+            if (picked.length > 1) {
+              picked.sort((a, b) => {
+                const ax = this.layout.seatPositions[a.seatIndex] ?? this.layout.pickupX;
+                const bx = this.layout.seatPositions[b.seatIndex] ?? this.layout.pickupX;
+                return Math.abs(ax - waiter.x) - Math.abs(bx - waiter.x);
+              });
+            }
+            waiter.carryingDishes = picked;
+            waiter.carryingDish = picked[0] ?? null;
             waiter.targetOrderId = null;
-            const seatX = this.layout.seatPositions[dish.seatIndex] ?? this.layout.pickupX;
+            const seatX = this.layout.seatPositions[picked[0].seatIndex] ?? this.layout.pickupX;
             waiter.targetX = seatX;
             waiter.state = 'DELIVERING';
-            waiter.pauseTimer = 0.1;
+            waiter.pauseTimer = 0.09;
           } else {
             waiter.targetOrderId = null;
             waiter.targetX = homeX;
@@ -6330,8 +6640,11 @@ export class DinerEngine {
       }
 
       if (waiter.state === 'DELIVERING') {
-        const carried = waiter.carryingDish;
+        const tray = waiter.carryingDishes;
+        const carried = tray[0] ?? waiter.carryingDish;
         if (!carried) {
+          waiter.carryingDish = null;
+          waiter.carryingDishes = [];
           waiter.targetX = homeX;
           waiter.state = 'RETURNING';
           continue;
@@ -6351,9 +6664,13 @@ export class DinerEngine {
             targetCustomer = fallback;
           } else {
             this.spawnBurst(waiter.x, waiter.y - 10, 'steam', '#D9CFC1', 3, 1);
-            waiter.carryingDish = null;
-            waiter.pauseTimer = 0.08;
-            if (!this.claimNextDishForWaiter(waiter)) {
+            tray.shift();
+            waiter.carryingDish = tray[0] ?? null;
+            waiter.pauseTimer = 0.07;
+            if (tray.length > 0) {
+              waiter.targetX =
+                this.layout.seatPositions[tray[0].seatIndex] ?? this.layout.pickupX;
+            } else if (!this.claimNextDishForWaiter(waiter)) {
               waiter.targetX = homeX;
               waiter.state = 'RETURNING';
             }
@@ -6386,9 +6703,13 @@ export class DinerEngine {
             1
           );
           soundEngine.playServeTick();
-          waiter.carryingDish = null;
-          waiter.pauseTimer = 0.12;
-          if (!this.claimNextDishForWaiter(waiter)) {
+          tray.shift();
+          waiter.carryingDish = tray[0] ?? null;
+          waiter.pauseTimer = tray.length > 0 ? 0.08 : 0.12;
+          if (tray.length > 0) {
+            waiter.targetX =
+              this.layout.seatPositions[tray[0].seatIndex] ?? this.layout.pickupX;
+          } else if (!this.claimNextDishForWaiter(waiter)) {
             waiter.targetX = homeX;
             waiter.state = 'RETURNING';
           }
@@ -6404,6 +6725,296 @@ export class DinerEngine {
           waiter.state = 'IDLE';
         }
       }
+    }
+  }
+
+  private triggerAutoHarvest(): void {
+    this.herbSparkleReady = false;
+    this.herbCooldownSec = HERB_HARVEST_COOLDOWN_SEC;
+    this.freshHarvestRemainingSec = FRESH_HARVEST_DURATION_SEC;
+    this.lastEmittedHarvestSec = FRESH_HARVEST_DURATION_SEC;
+    const sx = this.clampToRoomX(this.layout.roomLeftX + 34, 14);
+    this.spawnBurst(sx, 26, 'bubble', '#9CF0FF', 7, 3);
+    this.spawnBurst(sx + 6, 24, 'sparkle', '#8FF2A6', 7, 3);
+    this.floatingTexts.push({
+      x: Math.max(this.layout.roomLeftX + 48, sx + 4),
+      y: 19,
+      vy: -6,
+      text: `AUTO-HARVEST! +${FRESH_HARVEST_BONUS_PCT}% (${FRESH_HARVEST_DURATION_SEC}s)`,
+      color: '#8FF2A6',
+      life: 2.0,
+      maxLife: 2.0,
+      floor: 3,
+    });
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  private updateTakeoutCourier(dt: number): void {
+    const level = Math.max(
+      0,
+      Math.min(MAX_TAKEOUT_WINDOW_LEVEL, this.upgrades.takeoutWindowLevel ?? 0)
+    );
+    if (level <= 0) {
+      this.takeoutCourier = null;
+      return;
+    }
+    const tier = getTakeoutWindowTier(level);
+
+    if (!this.takeoutCourier) {
+      this.takeoutSpawnTimer -= dt * (this.rushActive ? 1.35 : 1);
+      if (this.takeoutSpawnTimer <= 0) {
+        const cookSec = getCookTimeSec(
+          this.upgrades.chefSpeedLevel,
+          this.upgrades.stoveLevel,
+          this.condition.stoves,
+          this.upgrades.prepLevel,
+          this.upgrades.decor.espresso,
+          this.isRepairmanOnDuty()
+        );
+        const startX = this.clampToRoomX(this.layout.doorRightX - 2, 10);
+        this.takeoutCourier = {
+          id: this.nextCourierId++,
+          x: startX,
+          y: this.layout.floor1WalkY + 1,
+          dish: this.pickRandomDish(),
+          state: 'ENTERING',
+          stateTimer: 0,
+          waitElapsed: 0,
+          waitDuration: Math.max(1.2, cookSec * 0.75),
+          walkPhase: 0,
+          facing: 'left',
+          carryingBox: false,
+          stuckTimer: 0,
+          hopTimer: 0,
+        };
+        this.rightDoorBellShake = 0.5;
+        soundEngine.playDoorBell();
+        this.takeoutSpawnTimer = tier.spawnIntervalSec * (0.85 + Math.random() * 0.3);
+      }
+      return;
+    }
+
+    const c = this.takeoutCourier;
+    if (c.hopTimer && c.hopTimer > 0) {
+      c.hopTimer = Math.max(0, c.hopTimer - dt);
+    }
+    c.stateTimer += dt;
+    const windowStopX = this.clampToRoomX(
+      Math.max(this.layout.counterRightX - 4, this.layout.doorRightX - 18),
+      12
+    );
+
+    if (c.state === 'ENTERING') {
+      c.y = this.layout.floor1WalkY + 1;
+      c.walkPhase += dt;
+      c.facing = 'left';
+      const speed = 36;
+      const prevX = c.x;
+      const dx = windowStopX - c.x;
+      if (Math.abs(dx) <= speed * dt + 1) {
+        c.x = windowStopX;
+        c.state = 'WAITING_AT_WINDOW';
+        c.stateTimer = 0;
+        c.stuckTimer = 0;
+      } else {
+        c.x += Math.sign(dx) * speed * dt;
+        if (Math.abs(c.x - prevX) < 0.05) {
+          c.stuckTimer += dt;
+        } else {
+          c.stuckTimer = 0;
+        }
+        if (c.stuckTimer > 4.0) {
+          c.x = windowStopX;
+          c.state = 'WAITING_AT_WINDOW';
+          c.stateTimer = 0;
+          c.stuckTimer = 0;
+        }
+      }
+    } else if (c.state === 'WAITING_AT_WINDOW') {
+      c.x = windowStopX;
+      c.y = this.layout.floor1WalkY;
+      c.facing = 'left';
+      c.waitElapsed += dt;
+      if (c.waitElapsed >= c.waitDuration) {
+        const breakRushActive = this.breakRushRemainingSec > 0;
+        const breakRushDeep = breakRushActive && this.breakRushTier === 'deep';
+        const rawBase = getDishValueRaw(
+          c.dish,
+          this.upgrades,
+          this.getFloor1Cleanliness(),
+          this.condition.tables,
+          this.pests.length,
+          this.unsatisfaction,
+          this.level,
+          this.dishMastery[c.dish] ?? 0,
+          this.prestigeLevel,
+          breakRushActive,
+          this.freshHarvestRemainingSec > 0,
+          breakRushDeep
+        );
+        const feeMult = 1 + tier.feeBonusPct / 100;
+        const rushMult = this.rushActive ? RUSH_TIP_MULTIPLIER : 1;
+        const goldenMult = this.goldenReviewRemainingSec > 0 ? GOLDEN_REVIEW_MULTIPLIER : 1;
+        const payout = this.addCoinsWithCarry(rawBase * feeMult * rushMult * goldenMult);
+
+        this.dishesServed += 1;
+        this.takeoutOrdersServed += 1;
+        this.lifetimeCustomersServed += 1;
+        this.recordRecipeServed(c.dish, c.x, c.y - 4, 1);
+        const leveledUp = this.grantXpAndCheckLevel(
+          getDishXp(c.dish, this.upgrades.decor.bookshelf)
+        );
+        if (leveledUp) {
+          soundEngine.playLevelUp();
+        } else {
+          soundEngine.playCoinChime();
+        }
+        this.spawnBurst(c.x, c.y - 12, 'coin', '#FFE169', 5, 1);
+        this.floatingTexts.push({
+          x: Math.min(this.layout.roomRightX - 28, c.x),
+          y: c.y - 20,
+          vy: -13,
+          text: `TAKEOUT +$${payout}!`,
+          color: '#7CE8FF',
+          life: 1.35,
+          maxLife: 1.35,
+          floor: 1,
+        });
+
+        c.carryingBox = true;
+        c.state = 'EXITING';
+        c.stateTimer = 0;
+        c.stuckTimer = 0;
+        c.facing = 'right';
+        this.saveProgress();
+        this.emitHud();
+      }
+    } else if (c.state === 'EXITING') {
+      c.y = this.layout.floor1WalkY - 1;
+      c.walkPhase += dt;
+      c.facing = 'right';
+      const speed = 40;
+      const prevX = c.x;
+      c.x += speed * dt;
+      if (Math.abs(c.x - prevX) < 0.05) {
+        c.stuckTimer += dt;
+      } else {
+        c.stuckTimer = 0;
+      }
+      const maxTraversalSec = Math.max(6, this.layout.roomWidth / speed + 4.0);
+      if (
+        c.x >= this.layout.doorRightX + 2 ||
+        c.stuckTimer > 4.0 ||
+        c.stateTimer > maxTraversalSec
+      ) {
+        this.rightDoorBellShake = 0.5;
+        this.takeoutCourier = null;
+      }
+    }
+  }
+
+  private updateDinerCat(dt: number): void {
+    if (!this.upgrades.hasDinerCat) {
+      this.dinerCat = null;
+      return;
+    }
+    if (!this.dinerCat) {
+      this.syncDinerCat();
+    }
+    const cat = this.dinerCat;
+    if (!cat) return;
+
+    if (cat.hopTimer > 0) {
+      cat.hopTimer = Math.max(0, cat.hopTimer - dt);
+    }
+    if (cat.petCooldownSec > 0) {
+      const prevReady = cat.petCooldownSec <= 0;
+      cat.petCooldownSec = Math.max(0, cat.petCooldownSec - dt);
+      if (!prevReady && cat.petCooldownSec <= 0) {
+        this.emitHud();
+      }
+    }
+
+    cat.stateTimer += dt;
+    const minX = this.layout.roomLeftX + 10;
+    const maxX = Math.min(
+      this.layout.roomRightX - 12,
+      cat.floor === 3
+        ? Math.max(minX + 18, this.layout.rooftopGuitaristX - 18)
+        : Math.max(minX + 18, cat.cushionX + 26)
+    );
+
+    if (cat.state === 'SLEEPING') {
+      cat.x = cat.cushionX;
+      if (cat.stateTimer >= cat.nextActionSec) {
+        cat.state = 'STROLLING';
+        cat.stateTimer = 0;
+        cat.nextActionSec = 4.5 + Math.random() * 3.5;
+        cat.targetX = Math.round(
+          Math.max(minX, Math.min(maxX, cat.cushionX + 8 + Math.random() * 18))
+        );
+      }
+    } else {
+      cat.walkPhase += dt;
+      const walkTarget = cat.stateTimer >= cat.nextActionSec ? cat.cushionX : cat.targetX;
+      const dx = walkTarget - cat.x;
+      const speed = 10;
+      if (Math.abs(dx) <= speed * dt + 0.5) {
+        cat.x = walkTarget;
+        if (cat.stateTimer >= cat.nextActionSec) {
+          cat.state = 'SLEEPING';
+          cat.stateTimer = 0;
+          cat.nextActionSec = 10 + Math.random() * 8;
+          cat.facing = 'right';
+        } else {
+          cat.targetX = Math.round(
+            Math.max(minX, Math.min(maxX, cat.cushionX + Math.random() * 22))
+          );
+        }
+      } else {
+        cat.facing = dx >= 0 ? 'right' : 'left';
+        cat.x += Math.sign(dx) * speed * dt;
+      }
+    }
+  }
+
+  private petDinerCat(): void {
+    const cat = this.dinerCat;
+    if (!cat) return;
+    cat.hopTimer = 0.34;
+    soundEngine.playServeTick();
+    this.spawnEmote(cat.x, cat.y - 12, 'emote_gold_heart', cat.floor);
+    this.spawnBurst(cat.x, cat.y - 6, 'heart', '#FF8CA0', 4, cat.floor);
+
+    if (cat.petCooldownSec <= 0) {
+      cat.petCooldownSec = DINER_CAT_PET_COOLDOWN_SEC;
+      const hadUnsat = this.unsatisfaction > 0;
+      this.unsatisfaction = Math.max(0, this.unsatisfaction - DINER_CAT_MOOD_BOOST);
+      this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+      this.floatingTexts.push({
+        x: Math.max(this.layout.roomLeftX + 28, Math.min(this.layout.roomRightX - 28, cat.x)),
+        y: Math.max(12, cat.y - 14),
+        vy: -8,
+        text: hadUnsat ? `PURR! MOOD +${DINER_CAT_MOOD_BOOST} ♥` : 'PURR! HAPPY MOOD ♥',
+        color: '#FFD6A5',
+        life: 1.4,
+        maxLife: 1.4,
+        floor: cat.floor,
+      });
+      this.saveProgress();
+      this.emitHud();
+    } else {
+      this.floatingTexts.push({
+        x: Math.max(this.layout.roomLeftX + 24, Math.min(this.layout.roomRightX - 24, cat.x)),
+        y: Math.max(12, cat.y - 14),
+        vy: -8,
+        text: 'PURR! ♥',
+        color: '#FFD6A5',
+        life: 1.0,
+        maxLife: 1.0,
+        floor: cat.floor,
+      });
     }
   }
 
@@ -8185,6 +8796,17 @@ export class DinerEngine {
       tidyBotCount: this.upgrades.robotHired
         ? Math.max(1, Math.min(MAX_ROBOTS, this.upgrades.tidyBotCount || 1))
         : 0,
+      waiterTrayLevel: Math.max(
+        0,
+        Math.min(MAX_WAITER_TRAY_LEVEL, this.upgrades.waiterTrayLevel ?? 0)
+      ),
+      takeoutWindowLevel: Math.max(
+        0,
+        Math.min(MAX_TAKEOUT_WINDOW_LEVEL, this.upgrades.takeoutWindowLevel ?? 0)
+      ),
+      hasAutoHarvester: Boolean(this.upgrades.hasAutoHarvester),
+      hasDinerCat: Boolean(this.upgrades.hasDinerCat),
+      takeoutOrdersServed: this.takeoutOrdersServed,
     };
   }
 
@@ -8439,6 +9061,10 @@ export class DinerEngine {
           ? parsed.seenUnlocks.filter((v): v is string => typeof v === 'string')
           : []
       );
+      this.takeoutOrdersServed =
+        typeof parsed.takeoutOrdersServed === 'number' && parsed.takeoutOrdersServed >= 0
+          ? Math.floor(parsed.takeoutOrdersServed)
+          : 0;
 
       if (parsed.condition) {
         this.condition = {
@@ -8659,6 +9285,33 @@ export class DinerEngine {
                 ? parsed.upgrades.rooftopStyle.greenery
                 : 'herbs',
           },
+          waiterTrayLevel: Math.max(
+            0,
+            Math.min(
+              MAX_WAITER_TRAY_LEVEL,
+              Math.floor(
+                typeof parsed.waiterTrayLevel === 'number'
+                  ? parsed.waiterTrayLevel
+                  : parsed.upgrades.waiterTrayLevel ?? 0
+              )
+            )
+          ),
+          takeoutWindowLevel: Math.max(
+            0,
+            Math.min(
+              MAX_TAKEOUT_WINDOW_LEVEL,
+              Math.floor(
+                typeof parsed.takeoutWindowLevel === 'number'
+                  ? parsed.takeoutWindowLevel
+                  : parsed.upgrades.takeoutWindowLevel ?? 0
+              )
+            )
+          ),
+          hasAutoHarvester:
+            secondFloorUnlocked &&
+            Boolean(parsed.upgrades.rooftopUnlocked) &&
+            Boolean(parsed.hasAutoHarvester ?? parsed.upgrades.hasAutoHarvester),
+          hasDinerCat: Boolean(parsed.hasDinerCat ?? parsed.upgrades.hasDinerCat),
         };
       }
 

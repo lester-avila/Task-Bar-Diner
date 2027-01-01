@@ -54,7 +54,7 @@ export const FLOOR2_WALK_Y = 66;
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.3.2';
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.4.0';
 
 export const STORAGE_KEY = 'cozy_strip_diner_save_v1';
 export const DEFAULT_DINER_NAME = 'Cozy Strip Diner';
@@ -208,6 +208,69 @@ export const ROOFTOP_HERB_BONUS_PCT = 10; // x1.10 passive multiplicative recipe
 export const FRESH_HARVEST_BONUS_PCT = 15; // x1.15 active multiplicative recipe payout on herb harvest
 export const FRESH_HARVEST_DURATION_SEC = 40;
 export const HERB_HARVEST_COOLDOWN_SEC = 55;
+export const AUTO_HARVESTER_COST = 980;
+
+// ---------------------------------------------------------------------------
+// v1.4.0: WAITER EXPRESS TRAY, TAKEOUT WINDOW & SLEEPY DINER CAT
+// ---------------------------------------------------------------------------
+
+export interface WaiterTrayTier {
+  level: number;
+  cost: number;
+  capacity: number;
+  label: string;
+}
+
+export const WAITER_TRAY_TIERS: WaiterTrayTier[] = [
+  { level: 0, cost: 0, capacity: 1, label: 'Single Plate' },
+  { level: 1, cost: 280, capacity: 2, label: 'Express Tray (2×)' },
+  { level: 2, cost: 680, capacity: 3, label: 'Master Tray (3×)' },
+];
+
+export const MAX_WAITER_TRAY_LEVEL = 2;
+
+export function getWaiterTrayTier(level: number): WaiterTrayTier {
+  return (
+    WAITER_TRAY_TIERS[Math.min(Math.max(0, level), WAITER_TRAY_TIERS.length - 1)] ??
+    WAITER_TRAY_TIERS[0]
+  );
+}
+
+export function getNextWaiterTrayCost(level: number): number | null {
+  return WAITER_TRAY_TIERS[level + 1]?.cost ?? null;
+}
+
+export interface TakeoutWindowTier {
+  level: number;
+  cost: number;
+  feeBonusPct: number;
+  spawnIntervalSec: number;
+  label: string;
+}
+
+export const TAKEOUT_WINDOW_TIERS: TakeoutWindowTier[] = [
+  { level: 0, cost: 0, feeBonusPct: 0, spawnIntervalSec: 0, label: 'Closed' },
+  { level: 1, cost: 340, feeBonusPct: 15, spawnIntervalSec: 17, label: 'Takeout Hatch (+15%)' },
+  { level: 2, cost: 690, feeBonusPct: 18, spawnIntervalSec: 13.5, label: 'Express Pickup (+18%)' },
+  { level: 3, cost: 1240, feeBonusPct: 22, spawnIntervalSec: 10.5, label: 'Courier Hub (+22%)' },
+];
+
+export const MAX_TAKEOUT_WINDOW_LEVEL = 3;
+
+export function getTakeoutWindowTier(level: number): TakeoutWindowTier {
+  return (
+    TAKEOUT_WINDOW_TIERS[Math.min(Math.max(0, level), TAKEOUT_WINDOW_TIERS.length - 1)] ??
+    TAKEOUT_WINDOW_TIERS[0]
+  );
+}
+
+export function getNextTakeoutWindowCost(level: number): number | null {
+  return TAKEOUT_WINDOW_TIERS[level + 1]?.cost ?? null;
+}
+
+export const DINER_CAT_COST = 380;
+export const DINER_CAT_PET_COOLDOWN_SEC = 18;
+export const DINER_CAT_MOOD_BOOST = 14;
 
 export interface RooftopDecorOption<T extends string> {
   id: T;
@@ -1636,6 +1699,10 @@ export function createInitialUpgrades(): UpgradeState {
     rooftopUnlocked: false,
     rooftopGuitarist: true,
     rooftopStyle: createInitialRooftopStyle(),
+    waiterTrayLevel: 0,
+    takeoutWindowLevel: 0,
+    hasAutoHarvester: false,
+    hasDinerCat: false,
   };
 }
 

@@ -2038,5 +2038,141 @@ export function getEmoteSprite(kind: PixelEmoteKind): HTMLCanvasElement {
   });
 }
 
+// ---------------------------------------------------------------------------
+// TAKEOUT COURIER SPRITES (12x16 logical pixels, teal delivery cap & vest)
+// ---------------------------------------------------------------------------
+
+const COURIER_WALK_A_GRID: PixelGrid = [
+  '...oooooo...',
+  '..oTTTTTTo..',
+  '.oTTttTTTToo',
+  '..osssssso..',
+  '..osekkeso..',
+  '..ossppsso..',
+  '..oTTYYTTo..',
+  '.oTTTYYTTTo.',
+  '.osTTTTTTso.',
+  '..oTTTTTTo..',
+  '..oddddddo..',
+  '..oddo.ddo..',
+  '..odo..odo..',
+  '..odo..odo..',
+  '..ooo..ooo..',
+  '............',
+];
+
+const COURIER_WALK_B_GRID: PixelGrid = [
+  '...oooooo...',
+  '..oTTTTTTo..',
+  '.oTTttTTTToo',
+  '..osssssso..',
+  '..osekkeso..',
+  '..ossppsso..',
+  '..oTTYYTTo..',
+  '.oTTTYYTTTo.',
+  '.osTTTTTTso.',
+  '..oTTTTTTo..',
+  '..oddddddo..',
+  '...oddddo...',
+  '...odoodo...',
+  '..oddo.odo..',
+  '..ooo...oo..',
+  '............',
+];
+
+const COURIER_PALETTE: Palette = {
+  o: WARM_OUTLINE,
+  T: '#2D8B8B',
+  t: '#5FD1C8',
+  Y: '#F2C14E',
+  s: '#F5C49E',
+  e: WARM_OUTLINE,
+  k: '#F5C49E',
+  p: '#E89286',
+  d: '#3B4252',
+};
+
+export function getCourierSprite(frame: number): HTMLCanvasElement {
+  const f = frame % 2;
+  return buildSpriteCanvas(
+    `courier_${f}`,
+    f === 0 ? COURIER_WALK_A_GRID : COURIER_WALK_B_GRID,
+    COURIER_PALETTE
+  );
+}
+
+// ---------------------------------------------------------------------------
+// SLEEPY DINER CAT SPRITES (10x8 sleeping / 10x9 strolling, #2C1D18 outline)
+// ---------------------------------------------------------------------------
+
+const CAT_SLEEP_A_GRID: PixelGrid = [
+  '..........',
+  '..........',
+  '..oo..oo..',
+  '.oGooooGo.',
+  '.oGggggGo.',
+  'oGgGggGggo',
+  'oGggggggco',
+  '.oooooooo.',
+];
+
+const CAT_SLEEP_B_GRID: PixelGrid = [
+  '..........',
+  '..oo..oo..',
+  '.oGooooGo.',
+  '.oGggggGo.',
+  'oGgGggGggo',
+  'oGggggggco',
+  'oGggccggco',
+  '.oooooooo.',
+];
+
+const CAT_WALK_A_GRID: PixelGrid = [
+  '.......oo.',
+  '.oo..o.oGo',
+  '.oGooGooGo',
+  '.oGegGggo.',
+  '.oGggggGo.',
+  '..oGgGggo.',
+  '..oGggGgo.',
+  '..oo..oo..',
+  '..........',
+];
+
+const CAT_WALK_B_GRID: PixelGrid = [
+  '......oo..',
+  '.oo..ooGo.',
+  '.oGooGoo..',
+  '.oGegGggo.',
+  '.oGggggGo.',
+  '..oGgGggo.',
+  '...oGgGo..',
+  '...oo.oo..',
+  '..........',
+];
+
+const CAT_PALETTE: Palette = {
+  o: WARM_OUTLINE,
+  G: '#D9803B',
+  g: '#F2AE63',
+  c: '#FFF2DC',
+  e: WARM_OUTLINE,
+};
+
+export function getCatSprite(
+  pose: 'sleepA' | 'sleepB' | 'walkA' | 'walkB'
+): HTMLCanvasElement {
+  const grid =
+    pose === 'sleepA'
+      ? CAT_SLEEP_A_GRID
+      : pose === 'sleepB'
+        ? CAT_SLEEP_B_GRID
+        : pose === 'walkA'
+          ? CAT_WALK_A_GRID
+          : CAT_WALK_B_GRID;
+  return buildSpriteCanvas(`diner_cat_${pose}`, grid, CAT_PALETTE);
+}
+
+
 
 

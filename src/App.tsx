@@ -211,6 +211,10 @@ export default function App() {
             onBuyTable={() => engine.buyExtraTable()}
             onHireChef={() => engine.hireExtraChef()}
             onHireWaiter={() => engine.hireExtraWaiter()}
+            onBuyWaiterTray={() => engine.buyWaiterTrayUpgrade()}
+            onBuyTakeoutWindow={() => engine.buyTakeoutWindowUpgrade()}
+            onBuyAutoHarvester={() => engine.buyAutoHarvester()}
+            onBuyDinerCat={() => engine.buyDinerCat()}
             onBuyDecor={handleBuyDecor}
             onHireCleaner={() => engine.hireTempCleaner()}
             onHireRepairman={() => engine.hireTempRepairman()}

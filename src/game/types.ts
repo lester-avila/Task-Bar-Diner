@@ -259,6 +259,7 @@ export interface Waiter {
   state: WaiterState;
   targetOrderId: number | null;
   carryingDish: ReadyDish | null;
+  carryingDishes?: ReadyDish[];
   targetX: number;
   walkPhase: number;
   facing: 'left' | 'right';
@@ -267,6 +268,39 @@ export interface Waiter {
   boostTimer?: number;
   idleEmoteTimer?: number;
   wipeTimer?: number;
+}
+
+export type TakeoutCourierState = 'ENTERING' | 'WAITING_AT_WINDOW' | 'EXITING';
+
+export interface TakeoutCourier {
+  id: number;
+  x: number;
+  y: number;
+  dish: DishType;
+  state: TakeoutCourierState;
+  stateTimer: number;
+  waitElapsed: number;
+  waitDuration: number;
+  walkPhase: number;
+  facing: 'left' | 'right';
+  carryingBox: boolean;
+  stuckTimer: number;
+  hopTimer?: number;
+}
+
+export interface DinerCat {
+  floor: 1 | 3;
+  x: number;
+  y: number;
+  cushionX: number;
+  targetX: number;
+  state: 'SLEEPING' | 'STROLLING';
+  stateTimer: number;
+  nextActionSec: number;
+  walkPhase: number;
+  facing: 'left' | 'right';
+  hopTimer: number;
+  petCooldownSec: number;
 }
 
 export interface MessSpot {
@@ -546,6 +580,11 @@ export interface UpgradeState {
   rooftopUnlocked: boolean;
   rooftopGuitarist: boolean;
   rooftopStyle?: RooftopStyleState;
+  // v1.4.0 Upgrades
+  waiterTrayLevel?: number;
+  takeoutWindowLevel?: number;
+  hasAutoHarvester?: boolean;
+  hasDinerCat?: boolean;
 }
 
 export interface SavedProgress {
@@ -579,6 +618,12 @@ export interface SavedProgress {
   seenUnlocks?: string[];
   barStools?: number;
   tidyBotCount?: number;
+  // v1.4.0 Upgrades (backward-compatible optional fields)
+  waiterTrayLevel?: number;
+  takeoutWindowLevel?: number;
+  hasAutoHarvester?: boolean;
+  hasDinerCat?: boolean;
+  takeoutOrdersServed?: number;
 }
 
 export interface HudSnapshot {
@@ -634,6 +679,18 @@ export interface HudSnapshot {
   nextTableCost: number | null;
   nextChefHireCost: number | null;
   nextWaiterHireCost: number | null;
+  waiterTrayLevel: number;
+  waiterTrayCapacity: number;
+  nextWaiterTrayCost: number | null;
+  takeoutWindowLevel: number;
+  takeoutFeeBonusPct: number;
+  nextTakeoutWindowCost: number | null;
+  takeoutOrdersServed: number;
+  hasAutoHarvester: boolean;
+  canBuyAutoHarvester: boolean;
+  hasDinerCat: boolean;
+  canBuyDinerCat: boolean;
+  catPetReady: boolean;
   cleanerActive: boolean;
   cleanerRemainingSec: number;
   repairmanActive: boolean;

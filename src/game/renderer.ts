@@ -25,8 +25,10 @@ import {
   getBartenderSprite,
   getBookshelfSprite,
   getBouncerSprite,
+  getCatSprite,
   getChefSprite,
   getCleanerSprite,
+  getCourierSprite,
   getCustomerSprite,
   getDishSprite,
   getEmoteSprite,
@@ -55,6 +57,7 @@ import type {
   ConditionState,
   CrewCustomization,
   Customer,
+  DinerCat,
   DinerLayout,
   DishMasteryCounts,
   DishType,
@@ -76,6 +79,7 @@ import type {
   StaffHatId,
   StorefrontThemeId,
   TableDesignId,
+  TakeoutCourier,
   TimeOfDay,
   UniformId,
   UpgradeState,
@@ -113,6 +117,8 @@ export interface RenderState {
   floatingTexts: FloatingText[];
   sparkleArcs?: SparkleArc[];
   emptyPlates?: EmptyPlate[];
+  takeoutCourier?: TakeoutCourier | null;
+  dinerCat?: DinerCat | null;
   upgrades: UpgradeState;
   level: number;
   paused?: boolean;
@@ -1041,6 +1047,56 @@ function drawBackWall(ctx: CanvasRenderingContext2D, state: RenderState): void {
   if (state.upgrades.decor.bookshelf && doorRightX - counterRightX > 22) {
     const bsSprite = getBookshelfSprite();
     ctx.drawImage(bsSprite, Math.round(layout.bookshelfX), 31);
+  }
+
+  // Compact cozy Takeout / Delivery Pickup Hatch just inside the right-side entrance
+  if ((state.upgrades.takeoutWindowLevel ?? 0) > 0) {
+    const hatchW = 14;
+    const hatchX = Math.round(
+      Math.max(
+        roomLeftX + 6,
+        Math.min(doorRightX - hatchW - 1, roomRightX - hatchW - 18)
+      )
+    );
+    const hatchY = 17;
+    const theme = getStorefrontTheme(state.storefrontTheme ?? 'retro_diner');
+    const glow = 0.72 + 0.28 * Math.sin(time * 2.4);
+
+    // Warm dark wood pass-through frame + interior glow
+    drawPixelRect(ctx, hatchX, hatchY, hatchW, 16, WARM_OUTLINE);
+    drawPixelRect(ctx, hatchX + 1, hatchY + 1, hatchW - 2, 13, '#3B2418');
+    drawPixelRect(ctx, hatchX + 2, hatchY + 4, hatchW - 4, 9, '#F7D8A0');
+    drawPixelRect(ctx, hatchX + 2, hatchY + 4, hatchW - 4, 3, '#E8B872');
+    // Striped mini awning across top of hatch
+    for (let sx = 0; sx < hatchW - 2; sx += 2) {
+      drawPixelRect(
+        ctx,
+        hatchX + 1 + sx,
+        hatchY + 1,
+        2,
+        3,
+        (sx / 2) % 2 === 0 ? theme.awningA : theme.awningB
+      );
+    }
+    // Glowing cyan/gold TO-GO indicator LED dot above hatch
+    ctx.save();
+    ctx.globalAlpha = glow;
+    drawPixelRect(ctx, hatchX + 3, hatchY - 2, hatchW - 6, 2, WARM_OUTLINE);
+    drawPixelRect(ctx, hatchX + 4, hatchY - 2, hatchW - 8, 1, '#7CE8FF');
+    ctx.restore();
+    // Wooden pickup shelf lip
+    drawPixelRect(ctx, hatchX - 1, hatchY + 14, hatchW + 2, 2, WARM_OUTLINE);
+    drawPixelRect(ctx, hatchX, hatchY + 14, hatchW, 1, '#C48448');
+
+    // Kraft takeout box resting on shelf while courier is picking up
+    if (state.takeoutCourier?.state === 'WAITING_AT_WINDOW') {
+      const bx = hatchX + 4;
+      const by = hatchY + 9;
+      drawPixelRect(ctx, bx, by, 6, 5, WARM_OUTLINE);
+      drawPixelRect(ctx, bx + 1, by + 1, 4, 3, '#D8A26A');
+      drawPixelRect(ctx, bx + 1, by + 1, 4, 1, '#F0C794');
+      drawPixelRect(ctx, bx + 2, by - 1, 2, 1, WARM_OUTLINE);
+    }
   }
 
   // Warm Wooden Staircase leading up to 2nd Floor Bar & Lounge
@@ -2363,15 +2419,137 @@ function drawWaiter(
     drawStaffHat(ctx, waiter.x, wy + 1, crewWaiter.hat, crewWaiter.color);
   }
 
-  // Raised silver serving tray + actual miniature dish sprite when delivering
-  if (waiter.carryingDish) {
-    const trayX = waiter.facing === 'right' ? Math.round(waiter.x + 2) : Math.round(waiter.x - 12);
-    const trayY = wy + 4;
-    drawPixelRect(ctx, trayX, trayY, 10, 2, WARM_OUTLINE);
-    drawPixelRect(ctx, trayX, trayY, 10, 1, '#E6EEF2');
-    drawPixelRect(ctx, trayX + 1, trayY + 1, 8, 1, '#9BA6AD');
-    const dishSprite = getDishSprite(waiter.carryingDish.dish);
-    ctx.drawImage(dishSprite, trayX, trayY - dishSprite.height + 1);
+  // Raised silver serving tray + stacked miniature dish sprites when delivering (1..3 dishes with Express Tray)
+  const carriedList =
+    waiter.carryingDishes && waiter.carryingDishes.length > 0
+      ? waiter.carryingDishes
+      : waiter.carryingDish
+        ? [waiter.carryingDish]
+        : [];
+  if (carriedList.length > 0) {
+    const multiPlate = carriedList.length > 1;
+    const trayW = multiPlate ? 12 : 10;
+    const trayX =
+      waiter.facing === 'right'
+        ? Math.round(waiter.x + 2)
+        : Math.round(waiter.x - trayW - 2);
+    const trayY = Math.round(wy + 4);
+    drawPixelRect(ctx, trayX, trayY, trayW, 2, WARM_OUTLINE);
+    drawPixelRect(ctx, trayX, trayY, trayW, 1, multiPlate ? '#FFF2B2' : '#E6EEF2');
+    drawPixelRect(ctx, trayX + 1, trayY + 1, trayW - 2, 1, multiPlate ? '#D4A13B' : '#9BA6AD');
+    carriedList.forEach((dishItem, idx) => {
+      const dishSprite = getDishSprite(dishItem.dish);
+      const staggerX = multiPlate ? (idx % 2 === 0 ? 0 : 2) : 0;
+      const plateY = Math.round(trayY - dishSprite.height + 1 - idx * 4);
+      if (idx > 0) {
+        drawPixelRect(ctx, trayX + staggerX, plateY + dishSprite.height - 2, 10, 1, '#FAF2E3');
+      }
+      ctx.drawImage(dishSprite, Math.round(trayX + staggerX), plateY);
+    });
+  }
+}
+
+function drawTakeoutCourier(
+  ctx: CanvasRenderingContext2D,
+  courier: TakeoutCourier,
+  time: number
+): void {
+  const isMoving = courier.state === 'ENTERING' || courier.state === 'EXITING';
+  const frame = isMoving ? Math.floor(courier.walkPhase * 8) % 2 : 0;
+  const walkBob = isMoving ? (frame === 1 ? -1 : 0) : idleBreathBob(time, courier.id + 7);
+  const hopY = computeHopOffset(courier.hopTimer);
+  const sprite = getCourierSprite(frame);
+  const cx = Math.round(courier.x - 6);
+  const cy = Math.round(courier.y - 15 + walkBob + hopY);
+
+  drawContactShadow(ctx, courier.x, courier.y + 1, 4.5, 1.5);
+
+  ctx.save();
+  if (courier.facing === 'left') {
+    ctx.translate(Math.round(courier.x), 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sprite, -6, cy);
+  } else {
+    ctx.drawImage(sprite, cx, cy);
+  }
+  ctx.restore();
+
+  // Held kraft takeout bag/box when carrying order out the door
+  if (courier.carryingBox) {
+    const bx = courier.facing === 'right' ? Math.round(courier.x + 2) : Math.round(courier.x - 8);
+    const by = Math.round(cy + 6);
+    drawPixelRect(ctx, bx, by, 6, 6, WARM_OUTLINE);
+    drawPixelRect(ctx, bx + 1, by + 1, 4, 4, '#D8A26A');
+    drawPixelRect(ctx, bx + 1, by + 1, 4, 1, '#F2CE9B');
+    drawPixelRect(ctx, bx + 2, by - 1, 2, 1, WARM_OUTLINE);
+  } else if (courier.state === 'WAITING_AT_WINDOW') {
+    // Tiny packing progress bar above courier while order is boxed
+    const barW = 12;
+    const bx = Math.round(courier.x - barW / 2);
+    const by = Math.round(cy - 4);
+    const ratio = Math.max(0, Math.min(1, courier.waitElapsed / Math.max(0.1, courier.waitDuration)));
+    drawPixelRect(ctx, bx, by, barW, 3, WARM_OUTLINE);
+    drawPixelRect(ctx, bx + 1, by + 1, barW - 2, 1, '#3A2A22');
+    const fill = Math.round((barW - 2) * ratio);
+    if (fill > 0) {
+      drawPixelRect(ctx, bx + 1, by + 1, fill, 1, '#7CE8FF');
+    }
+  }
+}
+
+function drawDinerCat(
+  ctx: CanvasRenderingContext2D,
+  cat: DinerCat,
+  time: number
+): void {
+  const cushX = Math.round(cat.cushionX);
+  const cushY = Math.round(cat.y);
+  // Cozy tufted round cushion with warm #2C1D18 outline & grounded shadow
+  drawContactShadow(ctx, cushX, cushY + 1, 6.2, 1.8, 'rgba(44, 29, 24, 0.28)');
+  drawPixelRect(ctx, cushX - 6, cushY - 2, 12, 4, WARM_OUTLINE);
+  drawPixelRect(ctx, cushX - 5, cushY - 1, 10, 2, '#C84B3B');
+  drawPixelRect(ctx, cushX - 4, cushY - 1, 8, 1, '#E06B58');
+  drawPixelRect(ctx, cushX - 1, cushY, 2, 1, '#F2C75C');
+
+  const isSleeping = cat.state === 'SLEEPING';
+  const hopY = computeHopOffset(cat.hopTimer);
+  const pose = isSleeping
+    ? Math.floor(time * 1.4) % 2 === 0
+      ? 'sleepA'
+      : 'sleepB'
+    : Math.floor(cat.walkPhase * 5) % 2 === 0
+      ? 'walkA'
+      : 'walkB';
+  const sprite = getCatSprite(pose);
+  const drawX = Math.round(cat.x - sprite.width / 2);
+  const drawY = Math.round(cat.y - sprite.height + (isSleeping ? 1 : 0) + hopY);
+
+  if (!isSleeping) {
+    drawContactShadow(ctx, cat.x, cat.y + 1, 4, 1.3, 'rgba(44, 29, 24, 0.26)');
+  }
+
+  ctx.save();
+  if (cat.facing === 'left' && !isSleeping) {
+    ctx.translate(Math.round(cat.x), 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sprite, Math.round(-sprite.width / 2), drawY);
+  } else {
+    ctx.drawImage(sprite, drawX, drawY);
+  }
+  ctx.restore();
+
+  // Gentle floating tiny pixel 'z' while cat naps
+  if (isSleeping) {
+    const zPhase = Math.floor(time * 1.6) % 3;
+    if (zPhase < 2) {
+      const zx = Math.round(cat.x + 4 + zPhase);
+      const zy = Math.round(drawY - 1 - zPhase * 2);
+      ctx.save();
+      ctx.globalAlpha = zPhase === 0 ? 0.85 : 0.45;
+      drawPixelRect(ctx, zx, zy, 2, 1, '#FFF5D6');
+      drawPixelRect(ctx, zx, zy + 1, 2, 1, '#FFE299');
+      ctx.restore();
+    }
   }
 }
 
@@ -4125,6 +4303,60 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
     potIdx += 1;
   }
 
+  // 3F Auto-Harvester Brass & Teal Mini-Sprinkler with gentle arched water-mist pixels
+  if (upgrades.hasAutoHarvester) {
+    const sx = Math.round(
+      Math.max(roomLeftX + 20, Math.min(rooftopGuitaristX - 24, roomLeftX + 34))
+    );
+    const sy = deckY - 6;
+    drawContactShadow(ctx, sx + 2, deckY, 3.2, 1.0);
+    // Brass base & teal riser
+    drawPixelRect(ctx, sx, sy + 3, 5, 3, WARM_OUTLINE);
+    drawPixelRect(ctx, sx + 1, sy + 4, 3, 1, '#E0B44A');
+    drawPixelRect(ctx, sx + 2, sy + 1, 1, 3, '#3B9E96');
+    // Rotating brass T-nozzle
+    const spinFrame = Math.floor(time * (state.freshHarvestActive ? 7 : 3.5)) % 2;
+    drawPixelRect(ctx, sx + (spinFrame === 0 ? 1 : 2), sy, spinFrame === 0 ? 3 : 1, 1, '#FFE07D');
+
+    // Occasional soft water-mist arc pixels (strictly clipped inside 3F terrace bounds)
+    const mistActive = state.freshHarvestActive || Math.floor(time * 0.7) % 2 === 0;
+    if (mistActive) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(roomLeftX + 2, 2, Math.max(4, roomWidth - 4), deckY - 2);
+      ctx.clip();
+      const dropPhase = Math.floor(time * 6) % 3;
+      const drops = [
+        { dx: -3 - dropPhase * 2, dy: -2 + dropPhase },
+        { dx: 5 + dropPhase * 2, dy: -2 + dropPhase },
+        { dx: -1 - dropPhase, dy: -4 + dropPhase },
+        { dx: 3 + dropPhase, dy: -4 + dropPhase },
+      ];
+      ctx.globalAlpha = state.freshHarvestActive ? 0.8 : 0.52;
+      for (const d of drops) {
+        drawPixelRect(
+          ctx,
+          Math.round(sx + 2 + d.dx),
+          Math.round(sy + d.dy),
+          1,
+          1,
+          dropPhase === 0 ? '#E8FCFF' : '#9CF0FF'
+        );
+      }
+      ctx.restore();
+    }
+  }
+
+  // Sleepy Pixel Diner Cat lounging on 3F terrace when both Cat & Rooftop are unlocked
+  if (state.dinerCat && state.dinerCat.floor === 3) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(roomLeftX + 2, 2, Math.max(4, roomWidth - 4), deckY + 2);
+    ctx.clip();
+    drawDinerCat(ctx, state.dinerCat, time);
+    ctx.restore();
+  }
+
   // Cozy rooftop café table & lantern
   const tableX = Math.max(roomLeftX + 18, Math.round(rooftopGuitaristX - 30));
   if (tableX > herbAnchorStart + 16) {
@@ -4661,6 +4893,22 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
       sortY: ext.y,
       subOrder: 2,
       draw: () => drawExterminators(ctx, [ext], false, time),
+    });
+  }
+  if (state.dinerCat && state.dinerCat.floor === 1) {
+    const catRef = state.dinerCat;
+    f1Drawables.push({
+      sortY: catRef.y,
+      subOrder: 1,
+      draw: () => drawDinerCat(ctx, catRef, time),
+    });
+  }
+  if (state.takeoutCourier) {
+    const courierRef = state.takeoutCourier;
+    f1Drawables.push({
+      sortY: courierRef.y,
+      subOrder: 3,
+      draw: () => drawTakeoutCourier(ctx, courierRef, time),
     });
   }
 

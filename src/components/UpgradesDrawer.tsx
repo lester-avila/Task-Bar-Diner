@@ -6,6 +6,7 @@ import {
   Bot,
   Bug,
   Camera,
+  Cat,
   Check,
   ChefHat,
   Clock,
@@ -15,11 +16,13 @@ import {
   Coins,
   Copy,
   Disc3,
+  Droplets,
   Flame,
   HardDrive,
   Lock,
   Maximize2,
   Music2,
+  Package,
   Paintbrush,
   Pencil,
   Radio,
@@ -32,12 +35,14 @@ import {
   Sun,
   Timer,
   Users,
+  Utensils,
   Wine,
   Wrench,
   X,
 } from 'lucide-react';
 import {
   APP_VERSION,
+  AUTO_HARVESTER_COST,
   BAR_COUNTER_OPTIONS,
   BAR_DECOR_ITEMS,
   BAR_DISH_ORDER,
@@ -62,6 +67,7 @@ import {
   CLEANER_SHIFT_DURATION_SEC,
   DANCE_FLOOR_TIERS,
   DECOR_ITEMS,
+  DINER_CAT_COST,
   DISH_ORDER,
   DISHES,
   EXTERMINATOR_HIRE_COST,
@@ -79,12 +85,16 @@ import {
   getSoundSystemTier,
   getSpaceTier,
   getStorefrontTheme,
+  getTakeoutWindowTier,
+  getWaiterTrayTier,
   MASTERY_STAR_THRESHOLDS,
   MAX_BAR_SEATS,
   MAX_BARTENDERS,
   MAX_CHEFS,
   MAX_ROBOTS,
   MAX_SMALL_PERK_LEVEL,
+  MAX_TAKEOUT_WINDOW_LEVEL,
+  MAX_WAITER_TRAY_LEVEL,
   MAX_WAITERS,
   MENU_TIERS,
   PRESTIGE_MIN_LEVEL,
@@ -166,6 +176,10 @@ interface UpgradesDrawerProps {
   onBuyTable: () => void;
   onHireChef: () => void;
   onHireWaiter: () => void;
+  onBuyWaiterTray: () => void;
+  onBuyTakeoutWindow: () => void;
+  onBuyAutoHarvester: () => void;
+  onBuyDinerCat: () => void;
   onBuyDecor: (id: DecorId) => void;
   onHireCleaner: () => void;
   onHireRepairman: () => void;
@@ -309,6 +323,10 @@ export function UpgradesDrawer({
   onBuyTable,
   onHireChef,
   onHireWaiter,
+  onBuyWaiterTray,
+  onBuyTakeoutWindow,
+  onBuyAutoHarvester,
+  onBuyDinerCat,
   onBuyDecor,
   onHireCleaner,
   onHireRepairman,
@@ -1287,6 +1305,92 @@ export function UpgradesDrawer({
                 );
               })}
             </div>
+
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {(() => {
+                const nextTrayTier =
+                  hud.waiterTrayLevel < MAX_WAITER_TRAY_LEVEL
+                    ? getWaiterTrayTier(hud.waiterTrayLevel + 1)
+                    : null;
+                const nextTakeoutTier =
+                  hud.takeoutWindowLevel < MAX_TAKEOUT_WINDOW_LEVEL
+                    ? getTakeoutWindowTier(hud.takeoutWindowLevel + 1)
+                    : null;
+                const serviceUpgrades = [
+                  {
+                    key: 'waiter-tray',
+                    label: 'Express Tray',
+                    icon: Utensils,
+                    iconClass: 'text-[#B55422]',
+                    badge: `Lv.${hud.waiterTrayLevel}/${MAX_WAITER_TRAY_LEVEL}`,
+                    sub: nextTrayTier
+                      ? `Carry ${hud.waiterTrayCapacity} → ${nextTrayTier.capacity} plates`
+                      : `Carries ${hud.waiterTrayCapacity} stacked plates`,
+                    cost: hud.nextWaiterTrayCost,
+                    onClick: onBuyWaiterTray,
+                  },
+                  {
+                    key: 'takeout-window',
+                    label: 'Takeout Window',
+                    icon: Package,
+                    iconClass: 'text-[#237B96]',
+                    badge: `Lv.${hud.takeoutWindowLevel}/${MAX_TAKEOUT_WINDOW_LEVEL}`,
+                    sub: nextTakeoutTier
+                      ? hud.takeoutWindowLevel === 0
+                        ? `Courier hatch · +${nextTakeoutTier.feeBonusPct}% fee`
+                        : `+${hud.takeoutFeeBonusPct}% → +${nextTakeoutTier.feeBonusPct}% fee`
+                      : `+${hud.takeoutFeeBonusPct}% fee · ${hud.takeoutOrdersServed} orders`,
+                    cost: hud.nextTakeoutWindowCost,
+                    onClick: onBuyTakeoutWindow,
+                  },
+                ];
+
+                return serviceUpgrades.map((item) => {
+                  const Icon = item.icon;
+                  const maxed = item.cost === null;
+                  const affordable = item.cost !== null && hud.coins >= item.cost;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      disabled={maxed || !affordable}
+                      onClick={item.onClick}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors duration-150 ${
+                        maxed
+                          ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                          : affordable
+                            ? 'border-[#D5C0A7] bg-white text-[#2B1D17] hover:border-[#B78B5B] hover:bg-[#FFFBF4] cursor-pointer'
+                            : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <Icon size={12} className={`${item.iconClass} shrink-0`} aria-hidden="true" />
+                          <span className="text-xs font-semibold truncate">{item.label}</span>
+                          <span className="font-mono text-[10px] text-[#7D6655] whitespace-nowrap">
+                            {item.badge}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#7A6454] truncate">
+                          {item.sub}
+                        </div>
+                      </div>
+                      <span
+                        className={`font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 ${
+                          maxed
+                            ? 'text-[#3A8446]'
+                            : affordable
+                              ? 'text-[#B55422]'
+                              : 'text-[#9B8776]'
+                        }`}
+                      >
+                        {maxed ? 'Max' : `$${item.cost}`}
+                      </span>
+                    </button>
+                  );
+                });
+              })()}
+            </div>
           </div>
 
           <div className="py-3">
@@ -1358,30 +1462,67 @@ export function UpgradesDrawer({
 
           <div className="py-3 space-y-2">
             {hud.rooftopUnlocked ? (
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#BBD6B4] bg-[#EEF6EB] px-3 py-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Sprout size={15} className="text-[#3C8347] shrink-0" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#24452B] truncate">
-                      3F Rooftop Herb Garden Open
-                    </div>
-                    <div className="font-mono text-[10px] tabular-nums text-[#4E6E54] truncate">
-                      ×1.{ROOFTOP_HERB_BONUS_PCT} all recipe payouts · String lights active
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#BBD6B4] bg-[#EEF6EB] px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sprout size={15} className="text-[#3C8347] shrink-0" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#24452B] truncate">
+                        3F Rooftop Herb Garden Open
+                      </div>
+                      <div className="font-mono text-[10px] tabular-nums text-[#4E6E54] truncate">
+                        ×1.{ROOFTOP_HERB_BONUS_PCT} all recipe payouts · String lights active
+                      </div>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={onToggleRooftopGuitarist}
+                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-[10px] font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                      hud.rooftopGuitarist
+                        ? 'bg-[#3C8347] text-white hover:bg-[#2F6A38]'
+                        : 'bg-white border border-[#BFD2B9] text-[#4E6E54] hover:bg-[#F5FAF3]'
+                    }`}
+                  >
+                    <Music2 size={11} aria-hidden="true" />
+                    <span>{hud.rooftopGuitarist ? 'Guitarist On' : 'Guitarist Off'}</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={onToggleRooftopGuitarist}
-                  className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-[10px] font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
-                    hud.rooftopGuitarist
-                      ? 'bg-[#3C8347] text-white hover:bg-[#2F6A38]'
-                      : 'bg-white border border-[#BFD2B9] text-[#4E6E54] hover:bg-[#F5FAF3]'
-                  }`}
-                >
-                  <Music2 size={11} aria-hidden="true" />
-                  <span>{hud.rooftopGuitarist ? 'Guitarist On' : 'Guitarist Off'}</span>
-                </button>
+
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#BFE0E8] bg-[#F3FBFD] px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Droplets size={14} className="text-[#237B96] shrink-0" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-semibold text-[#2B1D17] truncate">
+                          3F Auto-Harvester Sprinkler
+                        </span>
+                        {hud.hasAutoHarvester && (
+                          <Check size={11} className="shrink-0 text-[#3A8446]" />
+                        )}
+                      </div>
+                      <div className="font-mono text-[10px] tabular-nums text-[#5A6C73] truncate">
+                        {hud.hasAutoHarvester
+                          ? 'Active · Auto-triggers Fresh Harvest (×1.15, 40s / 55s cd)'
+                          : 'Auto-triggers Fresh Harvest (×1.15, 40s) for hands-off play'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={hud.hasAutoHarvester || !hud.canBuyAutoHarvester}
+                    onClick={onBuyAutoHarvester}
+                    className={`min-w-[76px] rounded-md px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 transition-colors ${
+                      hud.hasAutoHarvester
+                        ? 'bg-[#EEF6EC] text-[#3A8446] cursor-default'
+                        : hud.canBuyAutoHarvester
+                          ? 'bg-[#2B1D17] text-[#89E7FF] hover:bg-[#3F2A20] cursor-pointer'
+                          : 'bg-[#EDE3D5] text-[#9E8875] cursor-not-allowed'
+                    }`}
+                  >
+                    {hud.hasAutoHarvester ? 'Active' : `$${AUTO_HARVESTER_COST}`}
+                  </button>
+                </div>
               </div>
             ) : (
               <button
@@ -2001,6 +2142,43 @@ export function UpgradesDrawer({
               coins={hud.coins}
               onSelect={onSelectUniform}
             />
+          </div>
+
+          <div className="py-3">
+            <div className="mb-2 flex items-center gap-1.5">
+              <Cat size={14} className="text-[#D07335] shrink-0" aria-hidden="true" />
+              <span className="text-sm font-semibold text-[#2B1D17]">Diner Mascot</span>
+              <span className="text-xs text-[#7D6655]">· Click to pet for a mood boost</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E5CFAF] bg-[#FFF8EC] px-3 py-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[#2B1D17] truncate">
+                    Sleepy Pixel Cat
+                  </span>
+                  {hud.hasDinerCat && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                </div>
+                <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#7A6454] truncate">
+                  {hud.hasDinerCat
+                    ? `${hud.rooftopUnlocked ? 'Napping on 3F Terrace' : 'Napping in 1F Corner'} · ${hud.catPetReady ? 'Ready to pet (Mood +14 ♥)' : 'Purring happily ♥'}`
+                    : 'Cozy cushion & sleepy cat · Tap anytime for a hop, ♥ & mood boost'}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={hud.hasDinerCat || !hud.canBuyDinerCat}
+                onClick={onBuyDinerCat}
+                className={`min-w-[82px] rounded-md px-2.5 py-1.5 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 transition-colors ${
+                  hud.hasDinerCat
+                    ? 'bg-[#EEF6EC] text-[#3A8446] cursor-default'
+                    : hud.canBuyDinerCat
+                      ? 'bg-[#2B1D17] text-[#FFE27A] hover:bg-[#3F2A20] cursor-pointer'
+                      : 'bg-[#EDE3D5] text-[#9E8875] cursor-not-allowed'
+                }`}
+              >
+                {hud.hasDinerCat ? 'Adopted' : `$${DINER_CAT_COST}`}
+              </button>
+            </div>
           </div>
 
           <div className="py-3">
@@ -2742,6 +2920,39 @@ export function UpgradesDrawer({
                 </div>
               );
             })()}
+
+            {hud.rooftopUnlocked && (
+              <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-[#BBD6B4] bg-[#EEF6EB] px-2.5 py-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <Droplets size={12} className="text-[#237B96] shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-semibold text-[#2B1D17] whitespace-nowrap">
+                      3F Auto-Harvester Sprinkler
+                    </span>
+                    {hud.hasAutoHarvester && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#4E6E54] truncate">
+                    {hud.hasAutoHarvester
+                      ? 'Active · Auto-triggers Fresh Harvest (×1.15, 40s / 55s cd)'
+                      : 'Auto-triggers 3F Fresh Harvest (×1.15) hands-free'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={hud.hasAutoHarvester || !hud.canBuyAutoHarvester}
+                  onClick={onBuyAutoHarvester}
+                  className={`min-w-[82px] rounded-md px-2.5 py-1.5 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                    hud.hasAutoHarvester
+                      ? 'bg-[#E2F0DE] text-[#3A8446] cursor-default'
+                      : hud.canBuyAutoHarvester
+                        ? 'bg-[#2B1D17] text-[#89E7FF] hover:bg-[#3F2A20] cursor-pointer'
+                        : 'bg-[#EDE3D5] text-[#9E8875] cursor-not-allowed'
+                  }`}
+                >
+                  {hud.hasAutoHarvester ? 'Active' : `$${AUTO_HARVESTER_COST}`}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="py-3">
