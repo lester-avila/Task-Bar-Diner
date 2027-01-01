@@ -1191,7 +1191,7 @@ export function UpgradesDrawer({
                     </div>
                     <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#6E594A] truncate">
                       {maxed
-                        ? `${hud.spaceWidthPx}px (1080p max) · Up to ${hud.spaceMaxTables} tables`
+                        ? `${hud.spaceWidthPx}px (max width) · Up to ${hud.spaceMaxTables} tables`
                         : `${hud.spaceWidthPx}px · Fits ${hud.spaceMaxTables} → Next: ${hud.nextSpaceLabel} (${hud.nextSpaceMaxTables} tables, ${hud.nextSpaceWidthPx}px)`}
                     </div>
                   </div>

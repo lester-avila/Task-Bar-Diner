@@ -732,12 +732,19 @@ export interface DinerLayout {
   bookshelfX: number;
   fireplaceX: number;
   chandelierX: number;
+  // Floor 1 vertical layout lanes (seating row shifted up, dedicated front walkway aisle)
+  floor1TableY: number;
+  floor1SeatY: number;
+  floor1WalkY: number;
   // 2nd Floor layout anchors
   stairsX: number;
   barCounterLeftX: number;
   barCounterRightX: number;
   bartenderPositions: number[];
   barSeatPositions: number[];
+  floor2StoolTopY: number;
+  floor2SeatY: number;
+  floor2WalkY: number;
   soundSystemX: number;
   danceFloorLeftX: number;
   danceFloorWidth: number;

@@ -1,5 +1,11 @@
 import {
   FIVE_STAR_UNLOCK_LEVEL,
+  FLOOR1_SEAT_Y,
+  FLOOR1_TABLE_Y,
+  FLOOR1_WALK_Y,
+  FLOOR2_SEAT_Y,
+  FLOOR2_STOOL_TOP_Y,
+  FLOOR2_WALK_Y,
   FLOOR_DIVIDER_HEIGHT,
   getDishMasteryStars,
   getSpaceTier,
@@ -7,6 +13,7 @@ import {
   getStorefrontTheme,
   LOGICAL_HEIGHT,
   MAX_BAR_SEATS,
+  MAX_ROOM_LOGICAL_WIDTH,
   MIN_BAR_SEATS,
   ROOFTOP_LOGICAL_HEIGHT,
   SECOND_FLOOR_LOGICAL_HEIGHT,
@@ -224,18 +231,18 @@ export function computeDinerLayout(
   const width = Math.max(220, Math.round(logicalWidth));
   const centerX = Math.round(width / 2);
 
-  // Physically size the diner room to the active Space tier (capped to fit current viewport)
+  // Physically size the diner room to the active Space tier (strictly capped at 480 logical px = 960px CSS)
   const tier = getSpaceTier(spaceLevel);
   const maxViewportRoom = Math.max(200, width - 8);
-  const roomWidth = Math.min(maxViewportRoom, tier.roomLogicalWidth);
+  const roomWidth = Math.min(maxViewportRoom, MAX_ROOM_LOGICAL_WIDTH, tier.roomLogicalWidth);
   const roomLeftX = Math.round(centerX - roomWidth / 2);
   const roomRightX = roomLeftX + roomWidth;
 
-  const doorInset = roomWidth <= 300 ? 6 : 10;
+  const doorInset = roomWidth <= 300 ? 6 : 8;
   const doorLeftX = roomLeftX + doorInset;
   const doorRightX = roomRightX - doorInset - 16;
 
-  // Counter scales warmly with room width while keeping room for doors and chefs
+  // Counter scales warmly with room width while keeping room for doors, chefs, and plated dishes beside chefs
   const innerSpan = Math.max(118, roomWidth - (doorInset + 20) * 2);
   const counterW = Math.min(
     innerSpan,
@@ -244,7 +251,7 @@ export function computeDinerLayout(
   const counterLeftX = Math.round(centerX - counterW / 2);
   const counterRightX = Math.round(centerX + counterW / 2);
 
-  const pickupReserve = Math.min(54, Math.max(28, Math.round(counterW * 0.24)));
+  const pickupReserve = Math.min(48, Math.max(28, Math.round(counterW * 0.22)));
   const pickupX = Math.round(counterRightX - pickupReserve);
 
   // Distribute chef stove stations cleanly across the kitchen portion of the counter
@@ -260,59 +267,90 @@ export function computeDinerLayout(
     }
   }
 
-  // Distribute 1..12 customer tables evenly inside the room between the two doors
-  const seatMinX = doorLeftX + 32;
-  const seatMaxX = doorRightX - 22;
+  // Evenly distribute 1..12 customer tables cleanly inside roomLeftX..roomRightX (<= 480 logical px)
+  // Chair+table pair spans [seatX - 13 .. seatX + 17] (30px), fitting up to 12 tables with ~10px open gaps at 480px
+  const seatMinX =
+    tableCount >= 8
+      ? roomLeftX + 20
+      : Math.max(roomLeftX + 24, doorLeftX + 24);
+  const seatMaxX =
+    tableCount >= 8
+      ? roomRightX - 22
+      : Math.min(roomRightX - 24, doorRightX - 18);
   const seatPositions: number[] = [];
   if (tableCount <= 1) {
     seatPositions.push(centerX);
-  } else if (tableCount === 2) {
-    const halfSpread = Math.max(20, Math.min(38, Math.round((seatMaxX - seatMinX) * 0.34)));
-    seatPositions.push(centerX - halfSpread, centerX + halfSpread);
   } else {
-    const safeMin = Math.min(seatMinX, centerX - 16);
-    const safeMax = Math.max(seatMaxX, centerX + 16);
+    const safeMin = Math.min(seatMinX, centerX - 18);
+    const safeMax = Math.max(seatMaxX, centerX + 18);
+    const availSpan = Math.max(36, safeMax - safeMin);
+    const edgeInset =
+      tableCount <= 2
+        ? Math.round(availSpan * 0.16)
+        : tableCount <= 4
+          ? Math.round(availSpan * 0.07)
+          : 0;
+    const leftX = safeMin + edgeInset;
+    const rightX = Math.max(leftX + 28, safeMax - edgeInset);
     for (let i = 0; i < tableCount; i++) {
       const t = i / (tableCount - 1);
-      seatPositions.push(Math.round(safeMin + t * (safeMax - safeMin)));
+      seatPositions.push(Math.round(leftX + t * (rightX - leftX)));
     }
   }
 
   // Decor anchor positions kept strictly inside the diner walls
-  const plantX = Math.max(doorLeftX + 16, Math.min(counterLeftX - 14, doorLeftX + 18));
-  const neonX = Math.min(counterRightX - 30, Math.max(counterLeftX + 6, counterRightX - 32));
-  const jukeboxX = Math.min(doorRightX - 18, Math.max(counterRightX + 2, doorRightX - 20));
-  const aquariumX = Math.max(
-    doorLeftX + 20,
-    Math.min(counterLeftX - 18, Math.round((doorLeftX + 18 + counterLeftX) / 2) - 8)
+  const clampDecorX = (x: number, w = 16) =>
+    Math.round(Math.max(roomLeftX + 4, Math.min(roomRightX - w - 4, x)));
+  const plantX = clampDecorX(
+    Math.max(doorLeftX + 16, Math.min(counterLeftX - 14, doorLeftX + 18)),
+    14
   );
-  const bookshelfX = Math.min(
-    doorRightX - 18,
-    Math.max(counterRightX + 4, Math.round((counterRightX + doorRightX) / 2) - 7)
+  const neonX = clampDecorX(
+    Math.min(counterRightX - 30, Math.max(counterLeftX + 6, counterRightX - 32)),
+    28
   );
-  const fireplaceX = Math.max(
-    roomLeftX + 26,
-    Math.min(counterLeftX - 20, counterLeftX - 22)
+  const jukeboxX = clampDecorX(
+    Math.min(doorRightX - 18, Math.max(counterRightX + 2, doorRightX - 20)),
+    16
+  );
+  const aquariumX = clampDecorX(
+    Math.max(
+      doorLeftX + 20,
+      Math.min(counterLeftX - 18, Math.round((doorLeftX + 18 + counterLeftX) / 2) - 8)
+    ),
+    14
+  );
+  const bookshelfX = clampDecorX(
+    Math.min(
+      doorRightX - 18,
+      Math.max(counterRightX + 4, Math.round((counterRightX + doorRightX) / 2) - 7)
+    ),
+    14
+  );
+  const fireplaceX = clampDecorX(
+    Math.max(roomLeftX + 24, Math.min(counterLeftX - 20, counterLeftX - 22)),
+    18
   );
   const chandelierX = Math.round((counterLeftX + counterRightX) / 2);
 
-  // 2nd Floor Bar & Lounge Layout Anchors (aligned cleanly inside roomLeftX..roomRightX)
+  // 2nd Floor Bar & Lounge Layout Anchors (refit cleanly inside 318..480 logical px)
   const stairsX = Math.min(
     roomRightX - 36,
-    Math.max(roomLeftX + 12, doorLeftX + 18)
+    Math.max(roomLeftX + 10, doorLeftX + 12)
   );
 
   const usableLeft2F = stairsX + 28;
-  const usableRight2F = roomRightX - 10;
+  const usableRight2F = roomRightX - 8;
   const usableSpan2F = Math.max(120, usableRight2F - usableLeft2F);
 
-  const danceFloorWidth = Math.max(46, Math.min(130, Math.round(usableSpan2F * 0.33)));
+  const danceFloorWidth = Math.max(46, Math.min(124, Math.round(usableSpan2F * 0.3)));
   const danceFloorLeftX = Math.max(usableLeft2F + 64, usableRight2F - danceFloorWidth);
 
-  const soundSystemX = Math.max(usableLeft2F + 48, danceFloorLeftX - 26);
+  const soundSystemGap = roomWidth >= 400 ? 26 : 24;
+  const soundSystemX = Math.max(usableLeft2F + 48, danceFloorLeftX - soundSystemGap);
 
   const barCounterLeftX = usableLeft2F + 2;
-  const barCounterRightX = Math.max(barCounterLeftX + 52, soundSystemX - 10);
+  const barCounterRightX = Math.max(barCounterLeftX + 52, soundSystemX - 12);
 
   const bartenderPositions: number[] = [];
   const barMidLeft = barCounterLeftX + 16;
@@ -327,8 +365,12 @@ export function computeDinerLayout(
   }
 
   const barSeatPositions: number[] = [];
-  const bSeatMin = Math.max(roomLeftX + 8, barCounterLeftX + 8);
-  const bSeatMax = Math.min(roomRightX - 8, Math.max(bSeatMin + 12, barCounterRightX - 8));
+  const stoolPad = barCounterRightX - barCounterLeftX >= 160 ? 12 : 10;
+  const bSeatMin = Math.max(roomLeftX + 10, barCounterLeftX + stoolPad);
+  const bSeatMax = Math.min(
+    roomRightX - 10,
+    Math.max(bSeatMin + 16, barCounterRightX - stoolPad)
+  );
   const maxFitBarStools = Math.min(
     MAX_BAR_SEATS,
     Math.max(MIN_BAR_SEATS, Math.floor((barCounterRightX - barCounterLeftX - 6) / 14) + 1)
@@ -337,9 +379,13 @@ export function computeDinerLayout(
   if (safeBarSeats === 1) {
     barSeatPositions.push(Math.round((bSeatMin + bSeatMax) / 2));
   } else {
+    const barSpan = Math.max(16, bSeatMax - bSeatMin);
+    const edgeInset = safeBarSeats <= 3 && barSpan > 90 ? Math.round(barSpan * 0.08) : 0;
+    const leftX = bSeatMin + edgeInset;
+    const rightX = Math.max(leftX + 14, bSeatMax - edgeInset);
     for (let i = 0; i < safeBarSeats; i++) {
       const t = i / (safeBarSeats - 1);
-      barSeatPositions.push(Math.round(bSeatMin + t * (bSeatMax - bSeatMin)));
+      barSeatPositions.push(Math.round(leftX + t * (rightX - leftX)));
     }
   }
 
@@ -375,11 +421,17 @@ export function computeDinerLayout(
     bookshelfX,
     fireplaceX,
     chandelierX,
+    floor1TableY: FLOOR1_TABLE_Y,
+    floor1SeatY: FLOOR1_SEAT_Y,
+    floor1WalkY: FLOOR1_WALK_Y,
     stairsX,
     barCounterLeftX,
     barCounterRightX,
     bartenderPositions,
     barSeatPositions,
+    floor2StoolTopY: FLOOR2_STOOL_TOP_Y,
+    floor2SeatY: FLOOR2_SEAT_Y,
+    floor2WalkY: FLOOR2_WALK_Y,
     soundSystemX,
     danceFloorLeftX,
     danceFloorWidth,
@@ -1851,11 +1903,12 @@ function drawTableAndChair(
   tableDesign: TableDesignId,
   needsRepair: boolean,
   time: number,
-  isMastered = false
+  isMastered = false,
+  tableTopY = FLOOR1_TABLE_Y
 ): void {
   // Chair on left side of table (themed by tableDesign & upgraded by tableLevel)
   const chairX = seatX - 13;
-  const chairY = 63;
+  const chairY = Math.round(tableTopY);
   drawContactShadow(ctx, chairX + 4.5, chairY + 11, 5, 1.8);
 
   const designTheme: Record<
@@ -1909,7 +1962,7 @@ function drawTableAndChair(
 
   // Table to the right of the seat
   const tableX = seatX + 1;
-  const tableY = 63;
+  const tableY = Math.round(tableTopY);
   drawContactShadow(ctx, tableX + 8, tableY + 12, 7.5, 2.1);
   drawPixelRect(ctx, tableX + 6, tableY + 4, 4, 7, tableLevel >= 5 ? '#B8893A' : dt.woodDark);
   drawPixelRect(ctx, tableX + 4, tableY + 10, 8, 2, tableLevel >= 5 ? '#6B491A' : '#351D11');
@@ -3100,7 +3153,8 @@ function drawBarCounterAndBartenders(ctx: CanvasRenderingContext2D, state: Rende
     ctx.restore();
   }
 
-  // Bar Stools & Served Drinks/Fingerfoods along the bar front
+  // Served Drinks/Fingerfoods resting on the bar counter directly in front of each seated guest
+  // (Stools themselves are drawn in the Y-sorted Painter's Order pass in drawSecondFloorScene!)
   layout.barSeatPositions.forEach((seatX, seatIdx) => {
     const seatedGuest = barCustomers.find(
       (bc) =>
@@ -3109,17 +3163,6 @@ function drawBarCounterAndBartenders(ctx: CanvasRenderingContext2D, state: Rende
         (bc.state === 'WAITING_FOR_DRINK' || bc.state === 'ENJOYING')
     );
 
-    // Grounded oval contact shadow under each bar stool
-    drawContactShadow(ctx, seatX + 0.5, 61, 4.5, 1.6, 'rgba(44, 29, 24, 0.34)');
-    // Tall plush cocktail stool with warm #2C1D18 outlines
-    drawPixelRect(ctx, seatX - 4, 52, 9, 3, WARM_OUTLINE);
-    drawPixelRect(ctx, seatX - 3, 53, 7, 1, counterPalette.stoolSeat);
-    drawPixelRect(ctx, seatX - 2, 55, 5, 5, WARM_OUTLINE);
-    drawPixelRect(ctx, seatX - 1, 55, 3, 5, counterPalette.stoolLeg);
-    drawPixelRect(ctx, seatX - 3, 60, 7, 2, WARM_OUTLINE);
-    drawPixelRect(ctx, seatX - 2, 60, 5, 1, '#5C3B24');
-
-    // Served drink or fingerfood resting right on the bar counter directly in front of guest
     if (seatedGuest && seatedGuest.state === 'ENJOYING') {
       const sprite = getBarDishSprite(seatedGuest.dish);
       const dx = Math.round(seatX - sprite.width / 2);
@@ -3142,6 +3185,42 @@ function drawBarCounterAndBartenders(ctx: CanvasRenderingContext2D, state: Rende
       }
     }
   });
+}
+
+function drawBarStool(
+  ctx: CanvasRenderingContext2D,
+  seatX: number,
+  stoolTopY: number,
+  counterStyle: BarCounterStyleId
+): void {
+  const stoolSeat =
+    counterStyle === 'brass_marble'
+      ? '#2E8B63'
+      : counterStyle === 'neon_glass'
+        ? '#4FD6F5'
+        : counterStyle === 'velvet_noir'
+          ? '#8B4589'
+          : '#C94E6D';
+  const stoolLeg =
+    counterStyle === 'brass_marble'
+      ? '#E0B54C'
+      : counterStyle === 'neon_glass'
+        ? '#A8B8CC'
+        : counterStyle === 'velvet_noir'
+          ? '#D4A544'
+          : '#B8893A';
+  const sy = Math.round(stoolTopY);
+  const sx = Math.round(seatX);
+
+  // Grounded oval contact shadow under each bar stool
+  drawContactShadow(ctx, sx + 0.5, sy + 9, 4.5, 1.6, 'rgba(44, 29, 24, 0.34)');
+  // Tall plush cocktail stool with warm #2C1D18 outlines
+  drawPixelRect(ctx, sx - 4, sy, 9, 3, WARM_OUTLINE);
+  drawPixelRect(ctx, sx - 3, sy + 1, 7, 1, stoolSeat);
+  drawPixelRect(ctx, sx - 2, sy + 3, 5, 5, WARM_OUTLINE);
+  drawPixelRect(ctx, sx - 1, sy + 3, 3, 5, stoolLeg);
+  drawPixelRect(ctx, sx - 3, sy + 8, 7, 2, WARM_OUTLINE);
+  drawPixelRect(ctx, sx - 2, sy + 8, 5, 1, '#5C3B24');
 }
 
 function drawFloorDivider(ctx: CanvasRenderingContext2D, layout: DinerLayout): void {
@@ -3444,19 +3523,8 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
   drawSoundSystem(ctx, layout, upgrades.soundSystemLevel, time);
   drawDanceFloor(ctx, layout, upgrades.danceFloorLevel, time);
 
-  // Bar Counter, Liquor Shelves, Bartenders, Stools & Served Cocktails
+  // Bar Counter, Liquor Shelves, Bartenders & Served Cocktails
   drawBarCounterAndBartenders(ctx, state);
-
-  // 2F Bar Decor Perk: VIP Velvet Rope stanchions beside stairwell landing
-  if (upgrades.barDecor?.velvet_rope) {
-    const rx = stX + 22;
-    drawPixelRect(ctx, rx, 45, 2, 9, '#E8B84B');
-    drawPixelRect(ctx, rx, 44, 2, 1, '#FFF2B2');
-    drawPixelRect(ctx, rx + 10, 45, 2, 9, '#E8B84B');
-    drawPixelRect(ctx, rx + 10, 44, 2, 1, '#FFF2B2');
-    drawPixelRect(ctx, rx + 2, 48, 8, 2, '#B8294A');
-    drawPixelRect(ctx, rx + 3, 49, 6, 1, '#E04368');
-  }
 
   // 2F Bar Trash (bottles, broken glass, spilled drinks, vomit)
   if (state.barTrash.length > 0) {
@@ -3469,33 +3537,97 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
   drawPixelRect(ctx, roomRightX - 2, 3, 2, h - 3, '#1E111B');
   drawPixelRect(ctx, roomRightX - 2, 4, 1, h - 4, '#59344E');
 
-  // Bar guests currently on Floor 2 (seated, walking, or dancing!)
-  const f2Guests = barCustomers
-    .filter((bc) => bc.floor === 2)
-    .sort((a, b) => a.y - b.y);
+  // Unified Painter's Order (Y-sorted by grounded foot Y) across stools, velvet rope, guests, bouncer & bots
+  const f2Drawables: Array<{ sortY: number; subOrder: number; draw: () => void }> = [];
+  const counterStyle: BarCounterStyleId = upgrades.activeStyles?.barCounter ?? 'mahogany';
+  const stoolFootY = layout.floor2StoolTopY + 9;
+
+  if (upgrades.barDecor?.velvet_rope) {
+    const rx = stX + 22;
+    f2Drawables.push({
+      sortY: 54,
+      subOrder: 0,
+      draw: () => {
+        drawPixelRect(ctx, rx, 45, 2, 9, '#E8B84B');
+        drawPixelRect(ctx, rx, 44, 2, 1, '#FFF2B2');
+        drawPixelRect(ctx, rx + 10, 45, 2, 9, '#E8B84B');
+        drawPixelRect(ctx, rx + 10, 44, 2, 1, '#FFF2B2');
+        drawPixelRect(ctx, rx + 2, 48, 8, 2, '#B8294A');
+        drawPixelRect(ctx, rx + 3, 49, 6, 1, '#E04368');
+      },
+    });
+  }
+
+  // Stools and their seated patrons share the stool row depth so front-aisle walkers render cleanly in front
+  const f2Guests = barCustomers.filter((bc) => bc.floor === 2);
+  layout.barSeatPositions.forEach((seatX, seatIdx) => {
+    const seatedGuest = f2Guests.find(
+      (bc) =>
+        bc.seatIndex === seatIdx &&
+        (bc.state === 'WAITING_FOR_DRINK' || bc.state === 'ENJOYING')
+    );
+    f2Drawables.push({
+      sortY: stoolFootY,
+      subOrder: 0,
+      draw: () => drawBarStool(ctx, seatX, layout.floor2StoolTopY, counterStyle),
+    });
+    if (seatedGuest) {
+      f2Drawables.push({
+        sortY: stoolFootY,
+        subOrder: 1,
+        draw: () => drawBarCustomer(ctx, seatedGuest, time),
+      });
+    }
+  });
+
   for (const bc of f2Guests) {
-    drawBarCustomer(ctx, bc, time);
+    if (bc.state === 'WAITING_FOR_DRINK' || bc.state === 'ENJOYING') continue;
+    f2Drawables.push({
+      sortY: bc.y,
+      subOrder: bc.state === 'DANCING' ? 2 : 3,
+      draw: () => drawBarCustomer(ctx, bc, time),
+    });
   }
 
-  // Bouncer patrolling Floor 2 Bar & Lounge
   if (state.bouncer && state.bouncer.floor === 2) {
-    drawBouncer(ctx, state.bouncer, time, state.crew?.bouncer);
+    const bouncerRef = state.bouncer;
+    f2Drawables.push({
+      sortY: bouncerRef.y,
+      subOrder: 2,
+      draw: () => drawBouncer(ctx, bouncerRef, time, state.crew?.bouncer),
+    });
   }
 
-  // TidyBots, Temp Cleaner & Temp Repairman visibly working on Floor 2!
   if (upgrades.robotHired && state.robots.length > 0) {
-    const f2Robots = state.robots
-      .filter((r) => r.floor === 2)
-      .sort((a, b) => a.y - b.y);
-    for (const bot of f2Robots) {
-      drawRobot(ctx, bot, upgrades.robotLevel ?? 1, state.condition.robot < 40, time);
+    for (const bot of state.robots) {
+      if (bot.floor !== 2) continue;
+      f2Drawables.push({
+        sortY: bot.y,
+        subOrder: 2,
+        draw: () => drawRobot(ctx, bot, upgrades.robotLevel ?? 1, state.condition.robot < 40, time),
+      });
     }
   }
   if (state.cleaner && state.cleaner.floor === 2) {
-    drawCleaner(ctx, state.cleaner, time);
+    const cleanerRef = state.cleaner;
+    f2Drawables.push({
+      sortY: cleanerRef.y,
+      subOrder: 2,
+      draw: () => drawCleaner(ctx, cleanerRef, time),
+    });
   }
   if (state.repairman && state.repairman.floor === 2) {
-    drawRepairman(ctx, state.repairman, time);
+    const repairmanRef = state.repairman;
+    f2Drawables.push({
+      sortY: repairmanRef.y,
+      subOrder: 2,
+      draw: () => drawRepairman(ctx, repairmanRef, time),
+    });
+  }
+
+  f2Drawables.sort((a, b) => a.sortY - b.sortY || a.subOrder - b.subOrder);
+  for (const item of f2Drawables) {
+    item.draw();
   }
 
   // Cocktail & Fingerfood order thought bubbles on Floor 2
@@ -4107,84 +4239,118 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
   drawRoomSideWalls(ctx, layout);
   drawCeilingAndStringLights(ctx, layout, time, upgrades.decor.chandelier);
 
-  // 8. Bar guests currently climbing or crossing Floor 1 toward stairs
+  // 8–14. Unified Painter's Order (Y-sorted by grounded foot Y) across waiters, tables, seated guests, bots & front-aisle walkers
+  const f1Drawables: Array<{ sortY: number; subOrder: number; draw: () => void }> = [];
   const f1BarGuests = barCustomers.filter((bc) => bc.floor === 1);
-  for (const bc of f1BarGuests) {
-    if (bc.state === 'CLIMBING_UP' || bc.state === 'CLIMBING_DOWN') {
-      drawBarCustomer(ctx, bc, time);
-    }
+  const tableFootY = layout.floor1TableY + 11;
+
+  for (const waiter of waiters) {
+    f1Drawables.push({
+      sortY: waiter.y,
+      subOrder: 1,
+      draw: () => drawWaiter(ctx, waiter, activeUniform, time, state.crew?.waiter),
+    });
   }
 
-  // 9. Waiters walking in the service lane (sorted by subtle Y baseline)
-  const sortedWaiters = [...waiters].sort((a, b) => a.y - b.y);
-  for (const waiter of sortedWaiters) {
-    drawWaiter(ctx, waiter, activeUniform, time, state.crew?.waiter);
-  }
-
-  // 10. Customer seats/tables + seated customers
   layout.seatPositions.forEach((seatX, seatIdx) => {
     const seatedCustomer = customers.find(
       (c) =>
         c.seatIndex === seatIdx &&
         (c.state === 'WAITING_FOR_ORDER' || c.state === 'EATING')
     );
-
     const servedDish =
       seatedCustomer && seatedCustomer.state === 'EATING' ? seatedCustomer.dish : null;
     const isMastered =
       servedDish !== null &&
       getDishMasteryStars(state.dishMastery?.[servedDish] ?? 0, servedDish) === 3;
-    drawTableAndChair(
-      ctx,
-      seatX,
-      servedDish,
-      upgrades.tableLevel ?? 1,
-      activeTableDesign,
-      condition.tables < 40,
-      time,
-      isMastered
-    );
 
+    f1Drawables.push({
+      sortY: tableFootY,
+      subOrder: 0,
+      draw: () =>
+        drawTableAndChair(
+          ctx,
+          seatX,
+          servedDish,
+          upgrades.tableLevel ?? 1,
+          activeTableDesign,
+          condition.tables < 40,
+          time,
+          isMastered,
+          layout.floor1TableY
+        ),
+    });
     if (seatedCustomer) {
-      drawCustomer(ctx, seatedCustomer, time);
+      f1Drawables.push({
+        sortY: tableFootY,
+        subOrder: 1,
+        draw: () => drawCustomer(ctx, seatedCustomer, time),
+      });
     }
   });
 
-  // 11. Autonomous cleaning robots, temporary cleaner, repairman & bouncer (on Floor 1)
   if (upgrades.robotHired && robots.length > 0) {
-    const f1Robots = robots
-      .filter((r) => r.floor === 1)
-      .sort((a, b) => a.y - b.y);
-    for (const bot of f1Robots) {
-      drawRobot(ctx, bot, upgrades.robotLevel ?? 1, condition.robot < 40, time);
+    for (const bot of robots) {
+      if (bot.floor !== 1) continue;
+      f1Drawables.push({
+        sortY: bot.y,
+        subOrder: 2,
+        draw: () => drawRobot(ctx, bot, upgrades.robotLevel ?? 1, condition.robot < 40, time),
+      });
     }
   }
   if (cleaner && cleaner.floor === 1) {
-    drawCleaner(ctx, cleaner, time);
+    const cleanerRef = cleaner;
+    f1Drawables.push({
+      sortY: cleanerRef.y,
+      subOrder: 2,
+      draw: () => drawCleaner(ctx, cleanerRef, time),
+    });
   }
   if (repairman && repairman.floor === 1) {
-    drawRepairman(ctx, repairman, time);
+    const repairmanRef = repairman;
+    f1Drawables.push({
+      sortY: repairmanRef.y,
+      subOrder: 2,
+      draw: () => drawRepairman(ctx, repairmanRef, time),
+    });
   }
   if (state.bouncer && state.bouncer.floor === 1) {
-    drawBouncer(ctx, state.bouncer, time, state.crew?.bouncer);
+    const bouncerRef = state.bouncer;
+    f1Drawables.push({
+      sortY: bouncerRef.y,
+      subOrder: 2,
+      draw: () => drawBouncer(ctx, bouncerRef, time, state.crew?.bouncer),
+    });
+  }
+  for (const ext of exterminators) {
+    f1Drawables.push({
+      sortY: ext.y,
+      subOrder: 2,
+      draw: () => drawExterminators(ctx, [ext], false, time),
+    });
   }
 
-  // 13. Temporary hired exterminators patrolling and spraying pests
-  if (exterminators.length > 0) {
-    drawExterminators(ctx, exterminators, false, time);
-  }
-
-  // 14. Walking customers in the foreground aisle (entering from left / exiting)
-  const walkingCustomers = customers
-    .filter((c) => c.state === 'ENTERING' || c.state === 'EXITING')
-    .sort((a, b) => a.y - b.y);
-  for (const c of walkingCustomers) {
-    drawCustomer(ctx, c, time);
+  for (const c of customers) {
+    if (c.state === 'ENTERING' || c.state === 'EXITING') {
+      f1Drawables.push({
+        sortY: c.y,
+        subOrder: 3,
+        draw: () => drawCustomer(ctx, c, time),
+      });
+    }
   }
   for (const bc of f1BarGuests) {
-    if (bc.state === 'ENTERING_F1' || bc.state === 'EXITING_F1') {
-      drawBarCustomer(ctx, bc, time);
-    }
+    f1Drawables.push({
+      sortY: bc.y,
+      subOrder: bc.state === 'CLIMBING_UP' || bc.state === 'CLIMBING_DOWN' ? 0 : 3,
+      draw: () => drawBarCustomer(ctx, bc, time),
+    });
+  }
+
+  f1Drawables.sort((a, b) => a.sortY - b.sortY || a.subOrder - b.subOrder);
+  for (const item of f1Drawables) {
+    item.draw();
   }
 
   // 15. Order thought bubbles + patience bars for rude customers

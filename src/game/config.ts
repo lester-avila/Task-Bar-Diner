@@ -41,6 +41,19 @@ export const TWO_FLOOR_LOGICAL_HEIGHT =
 export const THREE_FLOOR_LOGICAL_HEIGHT =
   ROOFTOP_LOGICAL_HEIGHT + TWO_FLOOR_LOGICAL_HEIGHT; // 204 logical px = 408px CSS
 
+// Dedicated floor vertical lanes (seating rows shifted up toward counters; clear front walkway aisles)
+export const FLOOR1_TABLE_Y = 59;
+export const FLOOR1_SEAT_Y = 64;
+export const FLOOR1_WALK_Y = 76;
+export const FLOOR1_WAITER_Y = 53;
+
+export const FLOOR2_STOOL_TOP_Y = 48;
+export const FLOOR2_SEAT_Y = 52;
+export const FLOOR2_WALK_Y = 66;
+
+// Minimum horizontal spacing (logical px) between moving/standing guests in the same aisle
+export const GUEST_MIN_SEPARATION_PX = 11;
+
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
@@ -1482,20 +1495,20 @@ export interface SpaceTier {
   level: number;
   cost: number;
   label: string;
-  roomLogicalWidth: number; // CSS width = roomLogicalWidth * PIXEL_SCALE (max fits 1080p)
+  roomLogicalWidth: number; // CSS width = roomLogicalWidth * PIXEL_SCALE (max 960px CSS = half 1920px screen)
   maxTables: number;
 }
 
 export const SPACE_TIERS: SpaceTier[] = [
   { level: 1, cost: 0, label: 'Starter Booth', roomLogicalWidth: 210, maxTables: 2 },
-  { level: 2, cost: 85, label: 'Corner Nook', roomLogicalWidth: 290, maxTables: 4 },
-  { level: 3, cost: 195, label: 'Side Wing', roomLogicalWidth: 420, maxTables: 6 },
-  { level: 4, cost: 390, label: 'Bistro Hall', roomLogicalWidth: 560, maxTables: 8 },
-  { level: 5, cost: 720, label: 'Main Dining', roomLogicalWidth: 730, maxTables: 10 },
-  { level: 6, cost: 1220, label: 'Grand Diner', roomLogicalWidth: 920, maxTables: 12 },
+  { level: 2, cost: 85, label: 'Corner Nook', roomLogicalWidth: 264, maxTables: 4 },
+  { level: 3, cost: 195, label: 'Side Wing', roomLogicalWidth: 318, maxTables: 6 },
+  { level: 4, cost: 390, label: 'Bistro Hall', roomLogicalWidth: 372, maxTables: 8 },
+  { level: 5, cost: 720, label: 'Main Dining', roomLogicalWidth: 426, maxTables: 10 },
+  { level: 6, cost: 1220, label: 'Grand Diner', roomLogicalWidth: 480, maxTables: 12 },
 ];
 
-export const MAX_ROOM_LOGICAL_WIDTH = 920; // 1840px CSS — fits comfortably on a 1080p (1920px) monitor
+export const MAX_ROOM_LOGICAL_WIDTH = 480; // 960px CSS — 1/2 of a 1920px screen
 
 export function getSpaceTier(spaceLevel: number): SpaceTier {
   return (
