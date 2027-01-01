@@ -1,0 +1,746 @@
+export type DishType = 'burger' | 'ramen' | 'coffee';
+export type SoundMode = 'normal' | 'quiet' | 'muted';
+
+export type TimeOfDay = 'morning' | 'afternoon' | 'sunset' | 'night';
+export type WeatherSetting = 'auto' | 'sunny' | 'rainy';
+export type ResolvedWeather = 'sunny' | 'rainy';
+
+export type VipRegularType = 'sleepy_dev' | 'food_critic' | 'cozy_regular';
+export type FocusMode = 'off' | '25m' | '50m';
+export type BreakRushTier = 'standard' | 'deep';
+
+export type StaffRole = 'chef' | 'waiter' | 'bouncer';
+export type StaffHatId = 'default' | 'beanie' | 'cap' | 'crown' | 'beret' | 'headband';
+export type StaffColorPresetId = 'classic' | 'crimson' | 'sage' | 'cobalt' | 'amber' | 'plum';
+
+export interface StaffMemberStyle {
+  name: string;
+  hat: StaffHatId;
+  color: StaffColorPresetId;
+}
+
+export interface CrewCustomization {
+  chef: StaffMemberStyle;
+  waiter: StaffMemberStyle;
+  bouncer: StaffMemberStyle;
+}
+
+export type StorefrontThemeId = 'retro_diner' | 'tokyo_ramen' | 'cozy_bakery';
+
+export type BarDishType =
+  | 'craft_beer'
+  | 'mojito'
+  | 'fries'
+  | 'negroni'
+  | 'wings'
+  | 'sliders';
+
+export type RecipeId = DishType | BarDishType;
+export type DishMasteryCounts = Record<RecipeId, number>;
+
+export type DecorId =
+  | 'plant'
+  | 'neon'
+  | 'jukebox'
+  | 'aquarium'
+  | 'bookshelf'
+  | 'espresso'
+  | 'fireplace'
+  | 'chandelier';
+
+export type BarDecorId = 'neon_cocktail' | 'velvet_rope' | 'dartboard' | 'bottle_display';
+
+export type WallpaperId = 'cream' | 'mint' | 'brick' | 'midnight';
+export type FloorId = 'checker' | 'wood' | 'mint_tile' | 'marble';
+export type TableDesignId = 'classic' | 'picnic' | 'slate' | 'sakura';
+export type UniformId = 'bistro' | 'diner_red' | 'matcha' | 'gold';
+
+export type BarWallId = 'velvet' | 'speakeasy' | 'cyber_neon' | 'rooftop_gold';
+export type BarCounterStyleId = 'mahogany' | 'brass_marble' | 'neon_glass' | 'velvet_noir';
+export type BarLightingId = 'fairy' | 'edison' | 'neon_tubes' | 'chandelier_lounge';
+
+export type CustomerState =
+  | 'ENTERING'
+  | 'WAITING_FOR_ORDER'
+  | 'EATING'
+  | 'EXITING';
+
+export type BarCustomerState =
+  | 'ENTERING_F1'
+  | 'CLIMBING_UP'
+  | 'WALKING_TO_SEAT'
+  | 'WAITING_FOR_DRINK'
+  | 'ENJOYING'
+  | 'DANCING'
+  | 'WALKING_TO_STAIRS'
+  | 'CLIMBING_DOWN'
+  | 'EXITING_F1';
+
+export type ChefState = 'IDLE' | 'COOKING';
+
+export type WaiterState = 'IDLE' | 'TO_COUNTER' | 'DELIVERING' | 'RETURNING';
+
+export type RobotState =
+  | 'IDLE'
+  | 'MOVING_TO_MESS'
+  | 'CLIMBING_UP'
+  | 'CLIMBING_DOWN'
+  | 'CLEANING';
+
+export type CleanerState =
+  | 'ENTERING'
+  | 'IDLE'
+  | 'MOVING_TO_MESS'
+  | 'CLIMBING_UP'
+  | 'CLIMBING_DOWN'
+  | 'CLEANING'
+  | 'EXITING';
+
+export type BouncerState =
+  | 'ENTERING_F1'
+  | 'CLIMBING_UP'
+  | 'PATROL'
+  | 'MOVING_TO_ROWDY'
+  | 'INTERVENING'
+  | 'WALKING_TO_EXIT'
+  | 'CLIMBING_DOWN'
+  | 'EXITING_F1';
+
+export type RepairmanState =
+  | 'ENTERING'
+  | 'IDLE'
+  | 'MOVING_TO_TARGET'
+  | 'CLIMBING_UP'
+  | 'CLIMBING_DOWN'
+  | 'REPAIRING'
+  | 'EXITING';
+
+export type RepairTarget = 'stoves' | 'tables' | 'robot' | 'bar' | 'exterminator';
+
+export type PestKind = 'rat' | 'insect';
+
+export type BarTrashKind = 'bottle' | 'broken_glass' | 'vomit' | 'spilled_drink';
+
+export type ExterminatorState = 'ENTERING' | 'IDLE' | 'CHASING' | 'SPRAYING' | 'EXITING';
+
+export interface Customer {
+  id: number;
+  variant: number;
+  x: number;
+  y: number;
+  seatIndex: number;
+  dish: DishType;
+  state: CustomerState;
+  stateTimer: number;
+  eatDuration: number;
+  walkPhase: number;
+  facing: 'left' | 'right';
+  orderPlaced: boolean;
+  served: boolean;
+  blinkTimer: number;
+  happyTimer: number;
+  isRude: boolean;
+  isVip?: boolean;
+  vipRegular?: VipRegularType;
+  patience: number;
+  maxPatience: number;
+  exitMode: 'happy' | 'angry';
+  angryPuffTimer: number;
+  hopTimer?: number;
+  waitDotsTimer?: number;
+}
+
+export interface BarCustomer {
+  id: number;
+  variant: number;
+  floor: 1 | 2;
+  x: number;
+  y: number;
+  seatIndex: number;
+  dish: BarDishType;
+  state: BarCustomerState;
+  stateTimer: number;
+  enjoyDuration: number;
+  danceDuration: number;
+  danceTargetX: number;
+  danceTipTimer: number;
+  walkPhase: number;
+  facing: 'left' | 'right';
+  orderPlaced: boolean;
+  served: boolean;
+  isRude: boolean;
+  isVip?: boolean;
+  patience: number;
+  maxPatience: number;
+  exitMode: 'happy' | 'angry';
+  angryPuffTimer?: number;
+  calmedByBouncer?: boolean;
+  hopTimer?: number;
+  waitDotsTimer?: number;
+}
+
+export interface KitchenOrder {
+  orderId: number;
+  customerId: number;
+  seatIndex: number;
+  dish: DishType;
+}
+
+export interface BarOrder {
+  orderId: number;
+  customerId: number;
+  seatIndex: number;
+  dish: BarDishType;
+}
+
+export interface ReadyDish {
+  orderId: number;
+  customerId: number;
+  seatIndex: number;
+  dish: DishType;
+  slotIndex: number;
+  claimedByWaiterId: number | null;
+  chefId?: number;
+  chefStationIndex?: number;
+}
+
+export interface ReadyBarDish {
+  orderId: number;
+  customerId: number;
+  seatIndex: number;
+  dish: BarDishType;
+  bartenderId: number;
+  bartenderStationIndex: number;
+  remainingSec: number;
+}
+
+export interface Chef {
+  id: number;
+  stationIndex: number;
+  variant: number;
+  x: number;
+  y: number;
+  state: ChefState;
+  currentOrder: KitchenOrder | null;
+  cookElapsed: number;
+  cookDuration: number;
+  animTimer: number;
+  hopTimer?: number;
+  boostTimer?: number;
+  idleEmoteTimer?: number;
+  wipeTimer?: number;
+}
+
+export interface Bartender {
+  id: number;
+  stationIndex: number;
+  variant: number;
+  x: number;
+  y: number;
+  state: 'IDLE' | 'MIXING';
+  currentOrder: BarOrder | null;
+  mixElapsed: number;
+  mixDuration: number;
+  animTimer: number;
+  hopTimer?: number;
+  boostTimer?: number;
+  idleEmoteTimer?: number;
+  wipeTimer?: number;
+}
+
+export interface Waiter {
+  id: number;
+  variant: number;
+  homeOffset: number;
+  x: number;
+  y: number;
+  state: WaiterState;
+  targetOrderId: number | null;
+  carryingDish: ReadyDish | null;
+  targetX: number;
+  walkPhase: number;
+  facing: 'left' | 'right';
+  pauseTimer: number;
+  hopTimer?: number;
+  boostTimer?: number;
+  idleEmoteTimer?: number;
+  wipeTimer?: number;
+}
+
+export interface MessSpot {
+  id: number;
+  x: number;
+  y: number;
+  kind: 'spill' | 'crumbs' | 'cup';
+  seatIndex: number;
+  age: number;
+}
+
+export interface BarTrashSpot {
+  id: number;
+  x: number;
+  y: number;
+  kind: BarTrashKind;
+  age: number;
+}
+
+export interface Robot {
+  id: number;
+  variant: 0 | 1;
+  floor: 1 | 2;
+  x: number;
+  y: number;
+  targetMessId: number | null;
+  targetBarTrashId: number | null;
+  targetX: number;
+  targetY: number;
+  state: RobotState;
+  climbTimer: number;
+  cleanElapsed: number;
+  cleanDuration: number;
+  animTimer: number;
+  facing: 'left' | 'right';
+  hopTimer?: number;
+  boostTimer?: number;
+}
+
+export interface Cleaner {
+  floor: 1 | 2;
+  x: number;
+  y: number;
+  targetMessId: number | null;
+  targetBarTrashId: number | null;
+  targetX: number;
+  targetY: number;
+  state: CleanerState;
+  climbTimer: number;
+  cleanElapsed: number;
+  cleanDuration: number;
+  shiftRemainingSec: number;
+  shiftDurationSec: number;
+  animTimer: number;
+  facing: 'left' | 'right';
+}
+
+export interface Bouncer {
+  floor: 1 | 2;
+  x: number;
+  y: number;
+  targetCustomerId: number | null;
+  state: BouncerState;
+  climbTimer: number;
+  interveneElapsed: number;
+  interveneDuration: number;
+  isPermanent: boolean;
+  shiftRemainingSec: number;
+  shiftDurationSec: number;
+  animTimer: number;
+  facing: 'left' | 'right';
+  hopTimer?: number;
+  boostTimer?: number;
+  idleEmoteTimer?: number;
+}
+
+export interface Repairman {
+  floor: 1 | 2;
+  x: number;
+  y: number;
+  targetSystem: 'stoves' | 'tables' | 'robot' | 'bar' | null;
+  targetX: number;
+  targetY: number;
+  state: RepairmanState;
+  climbTimer: number;
+  repairElapsed: number;
+  repairDuration: number;
+  isPermanent: boolean;
+  shiftRemainingSec: number;
+  shiftDurationSec: number;
+  animTimer: number;
+  facing: 'left' | 'right';
+}
+
+export interface Pest {
+  id: number;
+  kind: PestKind;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 'left' | 'right';
+  animTimer: number;
+  dirTimer: number;
+  targetedById: number | null;
+  scared: boolean;
+}
+
+export interface PestTrap {
+  id: number;
+  kind: PestKind;
+  x: number;
+  y: number;
+  chargesLeft: number;
+  maxCharges: number;
+  snapFlash: number;
+}
+
+export interface Exterminator {
+  id: number;
+  variant: number;
+  homeOffset: number;
+  x: number;
+  y: number;
+  targetPestId: number | null;
+  state: ExterminatorState;
+  sprayElapsed: number;
+  sprayDuration: number;
+  shiftRemainingSec: number;
+  shiftDurationSec: number;
+  animTimer: number;
+  facing: 'left' | 'right';
+}
+
+export interface ConditionState {
+  stoves: number; // 0..100
+  tables: number; // 0..100
+  robot: number; // 0..100
+  bar: number; // 0..100 (2nd floor bar, speakers, dance floor)
+  exterminator: number; // legacy compatibility
+}
+
+export interface StyleOwnership {
+  wallpapers: WallpaperId[];
+  floors: FloorId[];
+  tables: TableDesignId[];
+  uniforms: UniformId[];
+  barWalls: BarWallId[];
+  barCounters: BarCounterStyleId[];
+  barLightings: BarLightingId[];
+}
+
+export interface ActiveStyles {
+  wallpaper: WallpaperId;
+  floor: FloorId;
+  tableDesign: TableDesignId;
+  uniform: UniformId;
+  barWall: BarWallId;
+  barCounter: BarCounterStyleId;
+  barLighting: BarLightingId;
+}
+
+export interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  kind:
+    | 'steam'
+    | 'coin'
+    | 'heart'
+    | 'sparkle'
+    | 'note'
+    | 'crumb'
+    | 'anger'
+    | 'bubble'
+    | 'spray'
+    | 'emote_note'
+    | 'emote_dots'
+    | 'emote_gold_heart'
+    | 'emote_gold_star'
+    | 'emote_happy'
+    | 'emote_wipe';
+  color: string;
+  size: number;
+  floor?: 1 | 2 | 3;
+}
+
+export interface FloatingText {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+  floor?: 1 | 2 | 3;
+}
+
+export type RooftopLightingId = 'fairy' | 'lanterns';
+export type RooftopFloorId = 'wood' | 'stone';
+export type RooftopGreeneryId = 'herbs' | 'bonsai';
+
+export interface RooftopStyleState {
+  lighting: RooftopLightingId;
+  floor: RooftopFloorId;
+  greenery: RooftopGreeneryId;
+}
+
+export interface RooftopVisitor {
+  id: number;
+  variant: number;
+  isVip?: boolean;
+  vipRegular?: VipRegularType;
+  x: number;
+  y: number;
+  targetX: number;
+  state: 'ENTERING' | 'RELAXING' | 'EXITING';
+  stateTimer: number;
+  relaxDuration: number;
+  walkPhase: number;
+  facing: 1 | -1;
+  baseOrderPayout: number;
+  emoteTimer: number;
+  hopTimer?: number;
+}
+
+export interface UpgradeState {
+  chefSpeedLevel: number;
+  menuLevel: number;
+  tableLevel: number;
+  stoveLevel: number;
+  tipJarLevel: number;
+  prepLevel: number;
+  spaceLevel: number;
+  tableCount: number;
+  chefCount: number;
+  waiterCount: number;
+  robotHired: boolean;
+  tidyBotCount: number;
+  robotLevel: number;
+  exterminatorCount: number;
+  exterminatorLevel: number;
+  sonicRepellerOwned: boolean;
+  repairmanPermanent: boolean;
+  decor: Record<DecorId, boolean>;
+  ownedStyles: StyleOwnership;
+  activeStyles: ActiveStyles;
+  // 2nd Floor Bar & Lounge
+  secondFloorUnlocked: boolean;
+  barMenuLevel: number;
+  barSpeedLevel: number;
+  bartenderCount: number;
+  barSeatCount: number;
+  soundSystemLevel: number;
+  danceFloorLevel: number;
+  bouncerPermanent: boolean;
+  barDecor: Record<BarDecorId, boolean>;
+  // 3rd Floor Rooftop Patio
+  rooftopUnlocked: boolean;
+  rooftopGuitarist: boolean;
+  rooftopStyle?: RooftopStyleState;
+}
+
+export interface SavedProgress {
+  coins: number;
+  xp: number;
+  level: number;
+  dishesServed: number;
+  barOrdersServed?: number;
+  walkouts: number;
+  unsatisfaction?: number;
+  condition: ConditionState;
+  upgrades: UpgradeState;
+  muted: boolean;
+  soundMode?: SoundMode;
+  lastSavedAt?: number;
+  coinCarry?: number;
+  // Living Diner & Prestige persisted fields
+  dinerName?: string;
+  weatherSetting?: WeatherSetting;
+  dishMastery?: Partial<DishMasteryCounts>;
+  crew?: Partial<CrewCustomization>;
+  prestigeLevel?: number;
+  storefrontTheme?: StorefrontThemeId;
+  lifetimeCustomersServed?: number;
+  // v1.3.0 Living Rooftop, Pomodoro persistence & subtle onboarding badges
+  focusMode?: FocusMode;
+  focusRemainingSec?: number;
+  breakRushRemainingSec?: number;
+  breakRushTier?: BreakRushTier;
+  freshHarvestRemainingSec?: number;
+  seenUnlocks?: string[];
+  barStools?: number;
+  tidyBotCount?: number;
+}
+
+export interface HudSnapshot {
+  coins: number;
+  xp: number;
+  xpForNextLevel: number;
+  level: number;
+  dishesServed: number;
+  barOrdersServed: number;
+  walkouts: number;
+  unsatisfaction: number; // 0..100
+  unsatisfactionLabel: string;
+  unsatisfactionTipPenaltyPct: number;
+  walkoutCoinPenalty: number;
+  cleanliness: number; // 0..100
+  messCount: number;
+  pestCount: number;
+  ratCount: number;
+  insectCount: number;
+  condition: ConditionState;
+  upgrades: UpgradeState;
+  muted: boolean;
+  soundMode: SoundMode;
+  paused: boolean;
+  welcomeBackNotice: { coins: number; minutes: number } | null;
+  unlockedDishes: DishType[];
+  dishValues: Record<DishType, number>;
+  cookTimeSec: number;
+  robotCleanTimeSec: number;
+  exterminatorSprayTimeSec: number;
+  rudePatienceSec: number;
+  tableTipBonusPct: number;
+  stoveValueBonusPct: number;
+  tipJarBonusPct: number;
+  prepSpeedBonusPct: number;
+  challengeLabel: string;
+  rushActive: boolean;
+  rushRemainingSec: number;
+  nextChefUpgradeCost: number | null;
+  nextMenuUpgradeCost: number | null;
+  nextMenuUpgradeLabel: string | null;
+  nextTableUpgradeCost: number | null;
+  nextStoveUpgradeCost: number | null;
+  nextTipJarCost: number | null;
+  nextPrepCost: number | null;
+  spaceMaxTables: number;
+  spaceWidthPx: number;
+  nextSpaceUpgradeCost: number | null;
+  nextSpaceLabel: string | null;
+  nextSpaceMaxTables: number | null;
+  nextSpaceWidthPx: number | null;
+  tableCapacityFull: boolean;
+  nextTableCost: number | null;
+  nextChefHireCost: number | null;
+  nextWaiterHireCost: number | null;
+  cleanerActive: boolean;
+  cleanerRemainingSec: number;
+  repairmanActive: boolean;
+  repairmanPermanent: boolean;
+  repairmanRemainingSec: number;
+  nextRobotUpgradeCost: number | null;
+  tidyBotCount: number;
+  canHireSecondRobot: boolean;
+  sonicRepellerZapIntervalSec: number;
+  exterminatorActive: boolean;
+  exterminatorRemainingSec: number;
+  exterminatorShiftDurationSec: number;
+  exterminatorDeterrentPct: number;
+  bugTrapCooldownSec: number;
+  ratTrapCooldownSec: number;
+  activeBugTraps: number;
+  activeRatTraps: number;
+  nextExterminatorHireCost: number | null;
+  nextExterminatorUpgradeCost: number | null;
+  sonicRepellerOwned: boolean;
+  // 2nd Floor Bar & Lounge HUD state
+  secondFloorUnlocked: boolean;
+  canUnlockSecondFloor: boolean;
+  stairsSpaceMet: boolean;
+  hasFiveStarPlaque: boolean;
+  unlockedBarDishes: BarDishType[];
+  barDishValues: Record<BarDishType, number>;
+  barMixTimeSec: number;
+  nextBarMenuCost: number | null;
+  nextBarMenuLabel: string | null;
+  nextBarSpeedCost: number | null;
+  nextBarSeatCost: number | null;
+  maxBarStoolsForLayout: number;
+  nextBartenderCost: number | null;
+  nextSoundSystemCost: number | null;
+  soundSystemBonusPct: number;
+  nextDanceFloorCost: number | null;
+  danceFloorBonusPct: number;
+  activeDancers: number;
+  barTrashCount: number;
+  barRudeUnlocked: boolean;
+  barTrashUnlocked: boolean;
+  bouncerActive: boolean;
+  bouncerPermanent: boolean;
+  bouncerRemainingSec: number;
+  repairCosts: {
+    stoves: number;
+    tables: number;
+    robot: number;
+    bar: number;
+    exterminator: number;
+    total: number;
+  };
+  needsAttention: boolean;
+  canAffordAny: boolean;
+  // Living Diner & Prestige HUD state
+  dinerName: string;
+  timeOfDay: TimeOfDay;
+  weatherSetting: WeatherSetting;
+  resolvedWeather: ResolvedWeather;
+  dishMastery: DishMasteryCounts;
+  highestMasteryStars: number;
+  masteredRecipeCount: number;
+  goldenReviewRemainingSec: number;
+  focusMode: FocusMode;
+  focusRemainingSec: number;
+  breakRushRemainingSec: number;
+  breakRushTier: BreakRushTier;
+  crew: CrewCustomization;
+  rooftopUnlocked: boolean;
+  rooftopGuitarist: boolean;
+  rooftopStyle: RooftopStyleState;
+  freshHarvestRemainingSec: number;
+  herbSparkleReady: boolean;
+  canUnlockRooftop: boolean;
+  rooftopMilestoneMet: boolean;
+  prestigeLevel: number;
+  prestigeTipBonusPct: number;
+  storefrontTheme: StorefrontThemeId;
+  canPrestige: boolean;
+  lifetimeCustomersServed: number;
+  unseenDots: {
+    any: boolean;
+    upgrades: boolean;
+    bar: boolean;
+    style: boolean;
+    crew: boolean;
+  };
+}
+
+export interface DinerLayout {
+  width: number;
+  height: number; // Floor 1 logical height (80)
+  totalLogicalHeight: number; // 80 (1F), 160 (2F), or 204 (3F rooftop)
+  floor2OffsetY: number; // 0 (no rooftop) or 44 (when 3F rooftop active)
+  floor1OffsetY: number; // 0 (1F only), 80 (2F), or 124 (3F rooftop + 2F)
+  secondFloorActive: boolean;
+  rooftopActive: boolean;
+  roomLeftX: number;
+  roomRightX: number;
+  roomWidth: number;
+  doorLeftX: number;
+  doorRightX: number;
+  counterLeftX: number;
+  counterRightX: number;
+  stovePositions: number[];
+  pickupX: number;
+  seatPositions: number[];
+  plantX: number;
+  neonX: number;
+  jukeboxX: number;
+  aquariumX: number;
+  bookshelfX: number;
+  fireplaceX: number;
+  chandelierX: number;
+  // 2nd Floor layout anchors
+  stairsX: number;
+  barCounterLeftX: number;
+  barCounterRightX: number;
+  bartenderPositions: number[];
+  barSeatPositions: number[];
+  soundSystemX: number;
+  danceFloorLeftX: number;
+  danceFloorWidth: number;
+  // 3rd Floor Rooftop anchors
+  rooftopGuitaristX: number;
+}

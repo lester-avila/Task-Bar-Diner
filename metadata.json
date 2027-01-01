@@ -1,0 +1,6 @@
+{
+  "name": "Cozy Strip Diner",
+  "description": "A cozy, retro pixel-art idle restaurant management game designed as a horizontal taskbar companion strip.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

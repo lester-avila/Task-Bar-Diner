@@ -1,0 +1,8185 @@
+import {
+  BAR_COUNTER_OPTIONS,
+  BAR_DECOR_ITEMS,
+  BAR_DISHES,
+  BAR_LIGHTING_OPTIONS,
+  BAR_MENU_TIERS,
+  BAR_RUDE_UNLOCK_LEVEL,
+  BAR_SPEED_TIERS,
+  BAR_TRASH_UNLOCK_LEVEL,
+  BAR_WALL_OPTIONS,
+  BOUNCER_HIRE_COST,
+  BOUNCER_MAX_SHIFT_SEC,
+  BOUNCER_MOVE_SPEED,
+  BOUNCER_PATIENCE_BONUS,
+  BOUNCER_PERMANENT_COST,
+  BOUNCER_SHIFT_DURATION_SEC,
+  BREAK_RUSH_DEEP_DURATION_SEC,
+  BREAK_RUSH_DURATION_SEC,
+  BUG_TRAP_CHARGES,
+  BUG_TRAP_COOLDOWN_SEC,
+  BUG_TRAP_COST,
+  CHEF_SPEED_TIERS,
+  CLEANER_CLEAN_TIME_SEC,
+  CLEANER_HIRE_COST,
+  CLEANER_MAX_SHIFT_SEC,
+  CLEANER_MOVE_SPEED,
+  CLEANER_SHIFT_DURATION_SEC,
+  COZY_REGULAR_XP_BURST,
+  createInitialActiveStyles,
+  createInitialCrew,
+  createInitialDishMastery,
+  createInitialOwnedStyles,
+  createInitialRooftopStyle,
+  createInitialUpgrades,
+  DANCE_FLOOR_TIERS,
+  DECOR_ITEMS,
+  DEFAULT_DINER_NAME,
+  EXTERMINATOR_HIRE_COST,
+  EXTERMINATOR_MAX_SHIFT_SEC,
+  EXTERMINATOR_TIERS,
+  FIVE_STAR_UNLOCK_LEVEL,
+  FLOOR_OPTIONS,
+  FOCUS_BLOCK_SECONDS,
+  FRESH_HARVEST_BONUS_PCT,
+  FRESH_HARVEST_DURATION_SEC,
+  getArrivalPaceMultiplier,
+  getBarDishValue,
+  getBarDishValueRaw,
+  getBarMixTimeSec,
+  getBarRudeSpawnChance,
+  getBarSpeedTier,
+  getBarTrashChance,
+  getChallengeLabel,
+  getCookTimeSec,
+  getDanceFloorTier,
+  getDishMasteryStars,
+  getDishValue,
+  getDishValueRaw,
+  getDishXp,
+  getEffectiveTipJarBonusPct,
+  getExterminatorDeterrentPct,
+  getExterminatorShiftDurationSec,
+  getExterminatorSprayTimeSec,
+  getExterminatorTier,
+  getLevelUnlockMessage,
+  getMinSpaceLevelForTables,
+  getNextBarSeatCost,
+  getNextBartenderCost,
+  getNextChefHireCost,
+  getNextTableCost,
+  getNextWaiterHireCost,
+  getPestUnlockStage,
+  getPrepCost,
+  getPrepSpeedBonusPct,
+  getRecipeDisplayName,
+  getRepairCost,
+  getRobotCleanTimeSec,
+  getRobotTier,
+  getRudePatienceSec,
+  getRudeSpawnChance,
+  getRushCooldownSec,
+  getSonicRepellerZapIntervalSec,
+  getSoundSystemTier,
+  getSpaceTier,
+  getSpillChance,
+  getStorefrontTheme,
+  getStoveTier,
+  getTableTier,
+  getTimeOfDay,
+  getTipJarBonusPct,
+  getTipJarCost,
+  getUnlockedBarDishes,
+  getUnlockedDishes,
+  getUnsatisfactionEffects,
+  getWaiterSpeed,
+  getWalkoutCoinPenalty,
+  getWearMultiplier,
+  getXpForNextLevel,
+  GOLDEN_REVIEW_DURATION_SEC,
+  GOLDEN_REVIEW_MULTIPLIER,
+  HAPPY_HOUR_TIP_MULTIPLIER,
+  HAPPY_HOUR_UNLOCK_LEVEL,
+  HERB_HARVEST_COOLDOWN_SEC,
+  MAX_BAR_SEATS,
+  MAX_BAR_TRASH,
+  MAX_BARTENDERS,
+  MAX_CHEFS,
+  MAX_EXTERMINATORS,
+  MAX_MESS_SPOTS,
+  MAX_PESTS,
+  MAX_ROBOTS,
+  MAX_SMALL_PERK_LEVEL,
+  MAX_TABLES,
+  MAX_WAITERS,
+  MENU_TIERS,
+  MIN_BAR_SEATS,
+  MIN_TABLES,
+  PEST_BOUNTY,
+  PIXEL_SCALE,
+  PRESTIGE_MIN_LEVEL,
+  PRESTIGE_TIP_BONUS_PER_LEVEL_PCT,
+  RAT_TRAP_CHARGES,
+  RAT_TRAP_COOLDOWN_SEC,
+  RAT_TRAP_COST,
+  AWAY_MAX_SECONDS,
+  AWAY_MIN_SECONDS,
+  AWAY_RATE_MULTIPLIER,
+  REPAIRMAN_HIRE_COST,
+  REPAIRMAN_MAX_SHIFT_SEC,
+  REPAIRMAN_MOVE_SPEED,
+  REPAIRMAN_PERMANENT_COST,
+  REPAIRMAN_REPAIR_TIME_SEC,
+  REPAIRMAN_SHIFT_DURATION_SEC,
+  resolveWeather,
+  ROBOT_2_HIRE_COST,
+  ROBOT_HIRE_COST,
+  ROBOT_TIERS,
+  ROOFTOP_FLOOR_OPTIONS,
+  ROOFTOP_GREENERY_OPTIONS,
+  ROOFTOP_LIGHTING_OPTIONS,
+  ROOFTOP_LOGICAL_HEIGHT,
+  ROOFTOP_UNLOCK_COST,
+  ROOFTOP_UNLOCK_LEVEL,
+  RUDE_TIP_MULTIPLIER,
+  RUSH_DURATION_SEC,
+  RUSH_PACE_MULTIPLIER,
+  RUSH_TIP_MULTIPLIER,
+  RUSH_UNLOCK_LEVEL,
+  SLEEPY_DEV_TIP_MULTIPLIER,
+  SONIC_REPELLER_COST,
+  SONIC_REPELLER_DETERRENT_MULT,
+  SONIC_REPELLER_ZAP_INTERVAL_SEC,
+  SOUND_SYSTEM_TIERS,
+  SPACE_TIERS,
+  STAFF_COLOR_PRESETS,
+  STAFF_HAT_OPTIONS,
+  STAIRS_MIN_SPACE_LEVEL,
+  STAIRS_UNLOCK_COST,
+  STAIRS_UNLOCK_LEVEL,
+  STORAGE_KEY,
+  STOREFRONT_THEMES,
+  STOVE_TIERS,
+  TABLE_DESIGN_OPTIONS,
+  TABLE_TIERS,
+  TRAP_CATCH_BOUNTY,
+  TRAP_MAX_ACTIVE_PER_KIND,
+  UNIFORM_OPTIONS,
+  UNSATISFACTION_WALKOUT_GAIN,
+  VIP_REGULAR_SPAWN_CHANCE,
+  VIP_SPAWN_CHANCE,
+  VIP_TIP_MULTIPLIER,
+  VIP_UNLOCK_LEVEL,
+  VIP_XP_BONUS,
+  WALKOUT_COIN_FLOOR,
+  WALLPAPER_OPTIONS,
+} from './config';
+import {
+  computeDinerLayout,
+  computeReadyDishPositions,
+  getMaxBarStoolsForLayout,
+  renderDinerScene,
+} from './renderer';
+import { soundEngine } from './sound';
+import { CUSTOMER_VARIANT_COUNT } from './sprites';
+import type {
+  BarCounterStyleId,
+  BarCustomer,
+  BarDecorId,
+  BarDishType,
+  BarLightingId,
+  BarOrder,
+  BarTrashKind,
+  BarTrashSpot,
+  BarWallId,
+  Bartender,
+  Bouncer,
+  BreakRushTier,
+  Chef,
+  Cleaner,
+  ConditionState,
+  CrewCustomization,
+  Customer,
+  DecorId,
+  DinerLayout,
+  DishMasteryCounts,
+  DishType,
+  Exterminator,
+  FloatingText,
+  FloorId,
+  FocusMode,
+  HudSnapshot,
+  KitchenOrder,
+  MessSpot,
+  Particle,
+  Pest,
+  PestKind,
+  PestTrap,
+  ReadyBarDish,
+  ReadyDish,
+  RecipeId,
+  Repairman,
+  RepairTarget,
+  ResolvedWeather,
+  Robot,
+  RooftopStyleState,
+  RooftopVisitor,
+  SavedProgress,
+  SoundMode,
+  StaffMemberStyle,
+  StaffRole,
+  StorefrontThemeId,
+  TableDesignId,
+  TimeOfDay,
+  UniformId,
+  UpgradeState,
+  VipRegularType,
+  Waiter,
+  WallpaperId,
+  WeatherSetting,
+} from './types';
+
+type HudListener = (snapshot: HudSnapshot) => void;
+
+export class DinerEngine {
+  private logicalWidth: number;
+  private layout: DinerLayout;
+  private time = 0;
+  private nextCustomerId = 1;
+  private nextOrderId = 1;
+  private nextMessId = 1;
+  private nextPestId = 1;
+  private nextTrapId = 1;
+  private nextBarCustomerId = 1;
+  private nextBarOrderId = 1;
+  private nextBarTrashId = 1;
+
+  private coins = 30;
+  private coinCarry = 0;
+  private xp = 0;
+  private level = 1;
+  private dishesServed = 0;
+  private barOrdersServed = 0;
+  private walkouts = 0;
+  private unsatisfaction = 0; // 0..100
+  private lastEmittedUnsat = 0;
+  private condition: ConditionState = {
+    stoves: 100,
+    tables: 100,
+    robot: 100,
+    bar: 100,
+    exterminator: 100,
+  };
+  private upgrades: UpgradeState = createInitialUpgrades();
+  private muted = false;
+  private soundMode: SoundMode = 'normal';
+  private paused = false;
+  private welcomeBackNotice: { coins: number; minutes: number } | null = null;
+  private saveDirty = false;
+  private saveDebounceTimer = 0;
+
+  // Living Diner & Prestige state
+  private dinerName = DEFAULT_DINER_NAME;
+  private weatherSetting: WeatherSetting = 'auto';
+  private timeOfDay: TimeOfDay = getTimeOfDay();
+  private resolvedWeather: ResolvedWeather = resolveWeather('auto');
+  private clockSyncTimer = 0;
+  private dishMastery: DishMasteryCounts = createInitialDishMastery();
+  private goldenReviewRemainingSec = 0;
+  private lastEmittedGoldenSec = 0;
+  private focusMode: FocusMode = 'off';
+  private focusRemainingSec = 0;
+  private lastEmittedFocusSec = 0;
+  private breakRushRemainingSec = 0;
+  private lastEmittedBreakSec = 0;
+  private breakRushTier: BreakRushTier = 'standard';
+  private crew: CrewCustomization = createInitialCrew();
+  private prestigeLevel = 0;
+  private storefrontTheme: StorefrontThemeId = 'retro_diner';
+  private lifetimeCustomersServed = 0;
+  private rooftopNoteTimer = 1.8;
+  private nextRooftopVisitorId = 1;
+  private rooftopVisitors: RooftopVisitor[] = [];
+  private herbSparkleReady = true;
+  private herbCooldownSec = 0;
+  private freshHarvestRemainingSec = 0;
+  private lastEmittedHarvestSec = 0;
+  private focusSaveTickTimer = 0;
+  private seenUnlocks = new Set<string>();
+
+  private customers: Customer[] = [];
+  private orderQueue: KitchenOrder[] = [];
+  private readyDishes: ReadyDish[] = [];
+  private readyBarDishes: ReadyBarDish[] = [];
+  private messSpots: MessSpot[] = [];
+  private robots: Robot[] = [];
+  private cleaner: Cleaner | null = null;
+  private lastEmittedCleanerSec = 0;
+  private repairman: Repairman | null = null;
+  private lastEmittedRepairmanSec = 0;
+  private pests: Pest[] = [];
+  private pestTraps: PestTrap[] = [];
+  private bugTrapCooldown = 0;
+  private ratTrapCooldown = 0;
+  private lastEmittedTrapKey = '';
+  private exterminators: Exterminator[] = [];
+  private lastEmittedExtSec = 0;
+  private sonicRepellerTimer = SONIC_REPELLER_ZAP_INTERVAL_SEC;
+  private particles: Particle[] = [];
+  private floatingTexts: FloatingText[] = [];
+
+  private chefs: Chef[] = [];
+  private waiters: Waiter[] = [];
+
+  // 2nd Floor Bar & Lounge runtime
+  private bartenders: Bartender[] = [];
+  private barCustomers: BarCustomer[] = [];
+  private barOrderQueue: BarOrder[] = [];
+  private barTrash: BarTrashSpot[] = [];
+  private bouncer: Bouncer | null = null;
+  private lastEmittedBouncerSec = 0;
+  private barSpawnTimer = 2.0;
+  private soundNoteTimer = 1.4;
+
+  private spawnTimer = 0.6;
+  private pestSpawnTimer = 20;
+  private rushActive = false;
+  private rushRemainingSec = 0;
+  private rushCooldownSec = 32;
+  private lastEmittedRushSec = 0;
+  private steamTimer = 0;
+  private jukeboxTimer = 0;
+  private doorBellShake = 0;
+  private serviceBellPulse = 0;
+
+  private listeners = new Set<HudListener>();
+
+  constructor(initialLogicalWidth = 640) {
+    this.logicalWidth = initialLogicalWidth;
+    this.loadProgress();
+    soundEngine.setMode(this.soundMode);
+    this.timeOfDay = getTimeOfDay();
+    this.resolvedWeather = resolveWeather(this.weatherSetting);
+
+    this.layout = computeDinerLayout(
+      this.logicalWidth,
+      this.upgrades.tableCount,
+      this.upgrades.chefCount,
+      this.upgrades.spaceLevel,
+      this.upgrades.secondFloorUnlocked,
+      this.upgrades.barSeatCount,
+      this.upgrades.bartenderCount,
+      this.upgrades.rooftopUnlocked
+    );
+
+    this.syncStaffCounts();
+    this.syncBartenders();
+    this.syncRobot();
+    this.syncRepairman();
+    this.syncExterminators();
+    this.syncBouncer();
+
+    this.spawnCustomer(this.layout.doorLeftX + 10);
+
+    if (this.welcomeBackNotice) {
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 26,
+        vy: -8,
+        text: `WELCOME BACK! +$${this.welcomeBackNotice.coins}`,
+        color: '#FFE169',
+        life: 2.6,
+        maxLife: 2.6,
+        floor: 1,
+      });
+    }
+
+    if (typeof window !== 'undefined') {
+      const flushOnHide = () => {
+        this.flushSaveNow();
+      };
+      window.addEventListener('beforeunload', flushOnHide);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          this.flushSaveNow();
+        }
+      });
+    }
+  }
+
+  private syncRepairman(): void {
+    if (!this.upgrades.repairmanPermanent) return;
+    if (!this.repairman) {
+      const homeX = Math.min(this.layout.roomRightX - 30, this.layout.doorLeftX + 26);
+      this.repairman = {
+        x: homeX,
+        y: 58,
+        floor: 1,
+        climbTimer: 0,
+        targetSystem: null,
+        targetX: homeX,
+        targetY: 58,
+        state: 'IDLE',
+        repairElapsed: 0,
+        repairDuration: REPAIRMAN_REPAIR_TIME_SEC,
+        isPermanent: true,
+        shiftRemainingSec: 999999,
+        shiftDurationSec: 999999,
+        animTimer: 0,
+        facing: 'right',
+      };
+    } else {
+      this.repairman.isPermanent = true;
+      this.repairman.shiftRemainingSec = 999999;
+      if (this.repairman.state === 'EXITING') {
+        this.repairman.state = 'IDLE';
+      }
+    }
+    this.refreshStaffSpeeds();
+  }
+
+  private syncRobot(): void {
+    const targetCount = this.upgrades.robotHired
+      ? Math.max(1, Math.min(MAX_ROBOTS, this.upgrades.tidyBotCount || 1))
+      : 0;
+    this.upgrades.tidyBotCount = targetCount;
+    this.upgrades.robotHired = targetCount >= 1;
+
+    if (targetCount === 0) {
+      this.robots = [];
+      return;
+    }
+
+    const cleanDuration = getRobotCleanTimeSec(
+      this.upgrades.robotLevel,
+      this.condition.robot
+    );
+
+    while (this.robots.length < targetCount) {
+      const idx = this.robots.length;
+      const variant: 0 | 1 = idx === 1 ? 1 : 0;
+      const spawnOnFloor2 = variant === 1 && this.upgrades.secondFloorUnlocked;
+      const homeX = spawnOnFloor2
+        ? Math.min(this.layout.roomRightX - 24, this.layout.stairsX + 26)
+        : variant === 1
+          ? Math.max(this.layout.doorLeftX + 24, this.layout.doorRightX - 34)
+          : Math.min(this.layout.width - 36, this.layout.doorLeftX + 34);
+      const homeY = spawnOnFloor2 ? 60 : 66;
+      this.robots.push({
+        id: idx + 1,
+        variant,
+        x: homeX,
+        y: homeY,
+        floor: spawnOnFloor2 ? 2 : 1,
+        targetMessId: null,
+        targetBarTrashId: null,
+        climbTimer: 0,
+        targetX: homeX,
+        targetY: homeY,
+        state: 'IDLE',
+        cleanElapsed: 0,
+        cleanDuration,
+        animTimer: idx * 0.7,
+        facing: variant === 1 ? 'left' : 'right',
+      });
+    }
+
+    if (this.robots.length > targetCount) {
+      this.robots.length = targetCount;
+    }
+
+    for (const bot of this.robots) {
+      bot.cleanDuration = cleanDuration;
+    }
+  }
+
+  private syncExterminators(): void {
+    const sprayDuration = getExterminatorSprayTimeSec(
+      this.upgrades.exterminatorLevel,
+      100
+    );
+    for (const ext of this.exterminators) {
+      ext.sprayDuration = sprayDuration;
+    }
+  }
+
+  private syncBouncer(): void {
+    if (!this.upgrades.secondFloorUnlocked || !this.upgrades.bouncerPermanent) {
+      return;
+    }
+    if (!this.bouncer) {
+      const postX = Math.min(
+        this.layout.barCounterLeftX - 8,
+        Math.max(this.layout.stairsX + 26, this.layout.roomLeftX + 42)
+      );
+      this.bouncer = {
+        x: postX,
+        y: 59,
+        floor: 2,
+        climbTimer: 0,
+        state: 'PATROL',
+        targetCustomerId: null,
+        interveneElapsed: 0,
+        interveneDuration: 0.55,
+        isPermanent: true,
+        shiftRemainingSec: 999999,
+        shiftDurationSec: 999999,
+        animTimer: 0,
+        facing: 'right',
+      };
+    } else {
+      this.bouncer.isPermanent = true;
+      this.bouncer.shiftRemainingSec = 999999;
+      if (
+        this.bouncer.state === 'EXITING_F1' ||
+        this.bouncer.state === 'CLIMBING_DOWN' ||
+        this.bouncer.state === 'WALKING_TO_EXIT'
+      ) {
+        this.bouncer.state = this.bouncer.floor === 2 ? 'PATROL' : 'ENTERING_F1';
+      }
+    }
+  }
+
+  private isBouncerActive(): boolean {
+    return (
+      this.bouncer !== null &&
+      this.bouncer.state !== 'EXITING_F1' &&
+      this.bouncer.state !== 'CLIMBING_DOWN' &&
+      this.bouncer.state !== 'WALKING_TO_EXIT'
+    );
+  }
+
+  private isRepairmanOnDuty(): boolean {
+    return this.repairman !== null && this.repairman.state !== 'EXITING';
+  }
+
+  private refreshStaffSpeeds(): void {
+    const tuned = this.isRepairmanOnDuty();
+    const cookDuration = getCookTimeSec(
+      this.upgrades.chefSpeedLevel,
+      this.upgrades.stoveLevel,
+      this.condition.stoves,
+      this.upgrades.prepLevel,
+      this.upgrades.decor.espresso,
+      tuned
+    );
+    for (const chef of this.chefs) {
+      chef.cookDuration = cookDuration;
+    }
+    const mixDuration = getBarMixTimeSec(
+      this.upgrades.barSpeedLevel,
+      this.condition.bar,
+      tuned
+    );
+    for (const bt of this.bartenders) {
+      bt.mixDuration = mixDuration;
+    }
+  }
+
+  private syncBartenders(): void {
+    if (!this.upgrades.secondFloorUnlocked) {
+      this.bartenders = [];
+      return;
+    }
+    const mixDuration = getBarMixTimeSec(
+      this.upgrades.barSpeedLevel,
+      this.condition.bar,
+      this.isRepairmanOnDuty()
+    );
+    while (this.bartenders.length < this.upgrades.bartenderCount) {
+      const idx = this.bartenders.length;
+      const bx = this.layout.bartenderPositions[idx] ?? this.layout.bartenderPositions[0] ?? 180;
+      this.bartenders.push({
+        id: idx + 1,
+        stationIndex: idx,
+        variant: idx,
+        x: bx,
+        y: 34,
+        state: 'IDLE',
+        currentOrder: null,
+        mixElapsed: 0,
+        mixDuration,
+        animTimer: idx * 0.6,
+      });
+    }
+    if (this.bartenders.length > this.upgrades.bartenderCount) {
+      this.bartenders.length = this.upgrades.bartenderCount;
+    }
+    this.bartenders.forEach((bt, idx) => {
+      bt.stationIndex = idx;
+      bt.x = this.layout.bartenderPositions[idx] ?? bt.x;
+      bt.mixDuration = mixDuration;
+    });
+  }
+
+  private syncStaffCounts(): void {
+    const cookDuration = getCookTimeSec(
+      this.upgrades.chefSpeedLevel,
+      this.upgrades.stoveLevel,
+      this.condition.stoves,
+      this.upgrades.prepLevel,
+      this.upgrades.decor.espresso,
+      this.isRepairmanOnDuty()
+    );
+
+    while (this.chefs.length < this.upgrades.chefCount) {
+      const idx = this.chefs.length;
+      const sx = this.layout.stovePositions[idx] ?? this.layout.stovePositions[0] ?? 180;
+      this.chefs.push({
+        id: idx + 1,
+        stationIndex: idx,
+        variant: idx,
+        x: sx,
+        y: 34,
+        state: 'IDLE',
+        currentOrder: null,
+        cookElapsed: 0,
+        cookDuration,
+        animTimer: idx * 0.7,
+      });
+    }
+    if (this.chefs.length > this.upgrades.chefCount) {
+      this.chefs.length = this.upgrades.chefCount;
+    }
+
+    this.chefs.forEach((chef, idx) => {
+      chef.stationIndex = idx;
+      chef.x = this.layout.stovePositions[idx] ?? chef.x;
+      chef.cookDuration = cookDuration;
+    });
+
+    const homeOffsets = [0, -14, 14];
+    const baselineY = [54, 55, 53];
+    while (this.waiters.length < this.upgrades.waiterCount) {
+      const idx = this.waiters.length;
+      const offset = homeOffsets[idx] ?? 0;
+      const homeX = this.layout.pickupX + offset;
+      this.waiters.push({
+        id: idx + 1,
+        variant: idx,
+        homeOffset: offset,
+        x: homeX,
+        y: baselineY[idx] ?? 54,
+        state: 'IDLE',
+        targetOrderId: null,
+        carryingDish: null,
+        targetX: homeX,
+        walkPhase: idx * 0.8,
+        facing: idx % 2 === 0 ? 'left' : 'right',
+        pauseTimer: 0,
+      });
+    }
+    if (this.waiters.length > this.upgrades.waiterCount) {
+      this.waiters.length = this.upgrades.waiterCount;
+    }
+  }
+
+  private recomputeLayout(prevWidth?: number): void {
+    const oldWidth = prevWidth ?? this.layout.width;
+    this.layout = computeDinerLayout(
+      this.logicalWidth,
+      this.upgrades.tableCount,
+      this.upgrades.chefCount,
+      this.upgrades.spaceLevel,
+      this.upgrades.secondFloorUnlocked,
+      this.upgrades.barSeatCount,
+      this.upgrades.bartenderCount,
+      this.upgrades.rooftopUnlocked
+    );
+
+    this.chefs.forEach((chef, idx) => {
+      chef.x = this.layout.stovePositions[idx] ?? chef.x;
+    });
+    this.bartenders.forEach((bt, idx) => {
+      bt.x = this.layout.bartenderPositions[idx] ?? bt.x;
+    });
+
+    const readyPositions = computeReadyDishPositions(this.layout, this.readyDishes);
+    for (const waiter of this.waiters) {
+      const homeX = this.layout.pickupX + waiter.homeOffset;
+      if (waiter.state === 'IDLE') {
+        waiter.x = homeX;
+        waiter.targetX = homeX;
+      } else if (waiter.state === 'TO_COUNTER') {
+        waiter.targetX =
+          (waiter.targetOrderId !== null ? readyPositions.get(waiter.targetOrderId) : undefined) ??
+          this.layout.pickupX;
+      } else if (waiter.state === 'RETURNING') {
+        waiter.targetX = homeX;
+      } else if (waiter.state === 'DELIVERING' && waiter.carryingDish) {
+        const seatX = this.layout.seatPositions[waiter.carryingDish.seatIndex];
+        if (seatX !== undefined) waiter.targetX = seatX;
+      }
+    }
+
+    const deltaX = this.layout.width / Math.max(1, oldWidth);
+    for (const c of this.customers) {
+      if (c.state === 'WAITING_FOR_ORDER' || c.state === 'EATING') {
+        const seatX = this.layout.seatPositions[c.seatIndex];
+        if (seatX !== undefined) c.x = seatX - 7;
+      } else {
+        c.x = Math.max(-16, Math.min(this.layout.width + 18, c.x * deltaX));
+      }
+    }
+
+    for (const bc of this.barCustomers) {
+      if (bc.state === 'WAITING_FOR_DRINK' || bc.state === 'ENJOYING') {
+        const sx = this.layout.barSeatPositions[bc.seatIndex];
+        if (sx !== undefined) bc.x = sx;
+      } else if (bc.state === 'DANCING') {
+        bc.x = Math.max(
+          this.layout.danceFloorLeftX + 6,
+          Math.min(this.layout.danceFloorLeftX + this.layout.danceFloorWidth - 6, bc.x)
+        );
+      }
+    }
+
+    for (const m of this.messSpots) {
+      m.x = Math.max(this.layout.doorLeftX + 18, Math.min(this.layout.doorRightX - 18, m.x * deltaX));
+    }
+    for (const bt of this.barTrash) {
+      bt.x = Math.max(
+        this.layout.roomLeftX + 18,
+        Math.min(this.layout.roomRightX - 18, bt.x * deltaX)
+      );
+    }
+    for (const robot of this.robots) {
+      if (robot.state !== 'CLIMBING_UP' && robot.state !== 'CLIMBING_DOWN') {
+        robot.x = Math.max(
+          this.layout.doorLeftX + 14,
+          Math.min(this.layout.doorRightX - 14, robot.x * deltaX)
+        );
+        if (robot.targetMessId !== null) {
+          const target = this.messSpots.find((m) => m.id === robot.targetMessId);
+          if (target) {
+            robot.targetX = target.x;
+            robot.targetY = target.y;
+          }
+        } else if (robot.targetBarTrashId !== null) {
+          const target = this.barTrash.find((t) => t.id === robot.targetBarTrashId);
+          if (target) {
+            robot.targetX = target.x;
+            robot.targetY = target.y;
+          }
+        }
+      }
+    }
+    if (
+      this.cleaner &&
+      this.cleaner.state !== 'ENTERING' &&
+      this.cleaner.state !== 'EXITING' &&
+      this.cleaner.state !== 'CLIMBING_UP' &&
+      this.cleaner.state !== 'CLIMBING_DOWN'
+    ) {
+      this.cleaner.x = Math.max(
+        this.layout.doorLeftX + 14,
+        Math.min(this.layout.doorRightX - 14, this.cleaner.x * deltaX)
+      );
+    }
+    if (
+      this.bouncer &&
+      this.bouncer.state !== 'ENTERING_F1' &&
+      this.bouncer.state !== 'EXITING_F1' &&
+      this.bouncer.state !== 'CLIMBING_UP' &&
+      this.bouncer.state !== 'CLIMBING_DOWN'
+    ) {
+      this.bouncer.x = Math.max(
+        this.layout.roomLeftX + 16,
+        Math.min(this.layout.roomRightX - 16, this.bouncer.x * deltaX)
+      );
+    }
+    if (
+      this.repairman &&
+      this.repairman.state !== 'ENTERING' &&
+      this.repairman.state !== 'EXITING' &&
+      this.repairman.state !== 'CLIMBING_UP' &&
+      this.repairman.state !== 'CLIMBING_DOWN'
+    ) {
+      this.repairman.x = Math.max(
+        this.layout.doorLeftX + 14,
+        Math.min(this.layout.doorRightX - 14, this.repairman.x * deltaX)
+      );
+    }
+    for (const p of this.pests) {
+      p.x = Math.max(this.layout.doorLeftX + 14, Math.min(this.layout.doorRightX - 14, p.x * deltaX));
+    }
+    for (const t of this.pestTraps) {
+      t.x = Math.max(this.layout.doorLeftX + 16, Math.min(this.layout.doorRightX - 16, t.x * deltaX));
+    }
+    for (const ext of this.exterminators) {
+      if (ext.state !== 'ENTERING' && ext.state !== 'EXITING') {
+        ext.x = Math.max(
+          this.layout.doorLeftX + 14,
+          Math.min(this.layout.doorRightX - 14, ext.x * deltaX)
+        );
+      }
+    }
+  }
+
+  public subscribe(listener: HudListener): () => void {
+    this.listeners.add(listener);
+    listener(this.getHudSnapshot());
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emitHud(): void {
+    const snap = this.getHudSnapshot();
+    this.listeners.forEach((fn) => fn(snap));
+  }
+
+  public getCleanliness(): number {
+    const barTrashWeight = this.barTrash.reduce(
+      (sum, t) => sum + (t.kind === 'vomit' ? 1.5 : 1.0),
+      0
+    );
+    return Math.max(
+      0,
+      Math.min(100, Math.round(100 - this.messSpots.length * 12.5 - barTrashWeight * 9))
+    );
+  }
+
+  public getRepairCosts(): HudSnapshot['repairCosts'] {
+    const stoves = getRepairCost(this.condition.stoves, 24);
+    const tables = getRepairCost(this.condition.tables, 20);
+    const robot = this.upgrades.robotHired ? getRepairCost(this.condition.robot, 20) : 0;
+    const bar = this.upgrades.secondFloorUnlocked ? getRepairCost(this.condition.bar, 28) : 0;
+    return {
+      stoves,
+      tables,
+      robot,
+      bar,
+      exterminator: 0,
+      total: stoves + tables + robot + bar,
+    };
+  }
+
+  public getHudSnapshot(): HudSnapshot {
+    const nextChefTier = CHEF_SPEED_TIERS[this.upgrades.chefSpeedLevel] ?? null;
+    const nextMenuTier = MENU_TIERS[this.upgrades.menuLevel] ?? null;
+    const nextTableTier = TABLE_TIERS[this.upgrades.tableLevel] ?? null;
+    const nextStoveTier = STOVE_TIERS[this.upgrades.stoveLevel] ?? null;
+    const nextRobotTier = this.upgrades.robotHired
+      ? (ROBOT_TIERS[this.upgrades.robotLevel] ?? null)
+      : null;
+    const nextExterminatorTier = EXTERMINATOR_TIERS[this.upgrades.exterminatorLevel] ?? null;
+    const nextTableCost = getNextTableCost(this.upgrades.tableCount);
+    const nextChefHireCost = getNextChefHireCost(this.upgrades.chefCount);
+    const nextWaiterHireCost = getNextWaiterHireCost(this.upgrades.waiterCount);
+
+    const activeExt = this.exterminators[0] ?? null;
+    const exterminatorActive = activeExt !== null && activeExt.state !== 'EXITING';
+    const exterminatorRemainingSec =
+      activeExt && activeExt.state !== 'EXITING' ? Math.ceil(activeExt.shiftRemainingSec) : 0;
+    const nextExterminatorHireCost = EXTERMINATOR_HIRE_COST;
+
+    const repairmanActive =
+      this.upgrades.repairmanPermanent ||
+      (this.repairman !== null && this.repairman.state !== 'EXITING');
+    const repairmanRemainingSec =
+      this.repairman && !this.repairman.isPermanent && this.repairman.state !== 'EXITING'
+        ? Math.ceil(this.repairman.shiftRemainingSec)
+        : 0;
+
+    const bouncerActive = this.isBouncerActive();
+    const bouncerRemainingSec =
+      this.bouncer && bouncerActive && !this.bouncer.isPermanent
+        ? Math.ceil(this.bouncer.shiftRemainingSec)
+        : 0;
+
+    const unlockedDecorAvailable =
+      DECOR_ITEMS.some((item) => !this.upgrades.decor[item.id] && this.coins >= item.cost) ||
+      (this.upgrades.secondFloorUnlocked &&
+        BAR_DECOR_ITEMS.some(
+          (item) => !this.upgrades.barDecor[item.id] && this.coins >= item.cost
+        ));
+
+    const cleanliness = this.getCleanliness();
+    const repairCosts = this.getRepairCosts();
+    const ratCount = this.pests.filter((p) => p.kind === 'rat').length;
+    const insectCount = this.pests.length - ratCount;
+    const unsatRounded = Math.round(this.unsatisfaction);
+    const unsatEffects = getUnsatisfactionEffects(unsatRounded);
+
+    const needsAttention =
+      cleanliness < 60 ||
+      this.barTrash.length > 0 ||
+      this.pests.length > 0 ||
+      unsatRounded >= 55 ||
+      this.condition.stoves < 40 ||
+      this.condition.tables < 40 ||
+      (this.upgrades.robotHired && this.condition.robot < 40) ||
+      (this.upgrades.secondFloorUnlocked && this.condition.bar < 40);
+
+    const nextTipJarCost = getTipJarCost(this.upgrades.tipJarLevel);
+    const nextPrepCost = getPrepCost(this.upgrades.prepLevel);
+
+    const currentSpaceTier = getSpaceTier(this.upgrades.spaceLevel);
+    const nextSpaceTier = SPACE_TIERS[this.upgrades.spaceLevel] ?? null;
+    const tableCapacityFull =
+      this.upgrades.tableCount >= currentSpaceTier.maxTables &&
+      this.upgrades.tableCount < MAX_TABLES;
+
+    const activeBugTraps = this.pestTraps.filter((t) => t.kind === 'insect').length;
+    const activeRatTraps = this.pestTraps.filter((t) => t.kind === 'rat').length;
+
+    // 2nd Floor Bar & Lounge tiers
+    const nextBarMenuTier = BAR_MENU_TIERS[this.upgrades.barMenuLevel] ?? null;
+    const nextBarSpeedTier = BAR_SPEED_TIERS[this.upgrades.barSpeedLevel] ?? null;
+    const nextSoundTier = SOUND_SYSTEM_TIERS[this.upgrades.soundSystemLevel + 1] ?? null;
+    const nextDanceTier = DANCE_FLOOR_TIERS[this.upgrades.danceFloorLevel + 1] ?? null;
+    const maxBarStoolsForLayout = getMaxBarStoolsForLayout(this.layout);
+    const nextBarSeatCost =
+      this.upgrades.barSeatCount >= maxBarStoolsForLayout
+        ? null
+        : getNextBarSeatCost(this.upgrades.barSeatCount);
+    const nextBartenderCost = getNextBartenderCost(this.upgrades.bartenderCount);
+    const stairsSpaceMet = this.upgrades.spaceLevel >= STAIRS_MIN_SPACE_LEVEL;
+    const canUnlockSecondFloor =
+      !this.upgrades.secondFloorUnlocked &&
+      this.level >= STAIRS_UNLOCK_LEVEL &&
+      stairsSpaceMet &&
+      this.coins >= STAIRS_UNLOCK_COST;
+
+    const canAffordBouncer =
+      this.upgrades.secondFloorUnlocked &&
+      !this.upgrades.bouncerPermanent &&
+      ((this.coins >= BOUNCER_HIRE_COST &&
+        (!this.bouncer || this.bouncer.shiftRemainingSec < BOUNCER_MAX_SHIFT_SEC)) ||
+        this.coins >= BOUNCER_PERMANENT_COST);
+
+    const canAffordBar =
+      this.upgrades.secondFloorUnlocked &&
+      ((nextBarMenuTier !== null && this.coins >= nextBarMenuTier.cost) ||
+        (nextBarSpeedTier !== null && this.coins >= nextBarSpeedTier.cost) ||
+        (nextBarSeatCost !== null && this.coins >= nextBarSeatCost) ||
+        (nextBartenderCost !== null && this.coins >= nextBartenderCost) ||
+        (nextSoundTier !== null && this.coins >= nextSoundTier.cost) ||
+        (nextDanceTier !== null && this.coins >= nextDanceTier.cost) ||
+        canAffordBouncer);
+
+    const canAffordChef = nextChefTier !== null && this.coins >= nextChefTier.cost;
+    const canAffordMenu = nextMenuTier !== null && this.coins >= nextMenuTier.cost;
+    const canAffordTableUp = nextTableTier !== null && this.coins >= nextTableTier.cost;
+    const canAffordStoveUp = nextStoveTier !== null && this.coins >= nextStoveTier.cost;
+    const canAffordTipJar = nextTipJarCost !== null && this.coins >= nextTipJarCost;
+    const canAffordPrep = nextPrepCost !== null && this.coins >= nextPrepCost;
+    const canAffordSpace = nextSpaceTier !== null && this.coins >= nextSpaceTier.cost;
+    const canAffordTable =
+      !tableCapacityFull && nextTableCost !== null && this.coins >= nextTableCost;
+    const canAffordHireChef = nextChefHireCost !== null && this.coins >= nextChefHireCost;
+    const canAffordHireWaiter = nextWaiterHireCost !== null && this.coins >= nextWaiterHireCost;
+    const canAffordCleaner =
+      this.coins >= CLEANER_HIRE_COST &&
+      (!this.cleaner || this.cleaner.shiftRemainingSec < CLEANER_MAX_SHIFT_SEC);
+    const canAffordRepairman =
+      (!this.upgrades.repairmanPermanent &&
+        this.coins >= REPAIRMAN_HIRE_COST &&
+        (!this.repairman || this.repairman.shiftRemainingSec < REPAIRMAN_MAX_SHIFT_SEC)) ||
+      (!this.upgrades.repairmanPermanent && this.coins >= REPAIRMAN_PERMANENT_COST);
+    const tidyBotCount = this.upgrades.robotHired
+      ? Math.max(1, Math.min(MAX_ROBOTS, this.upgrades.tidyBotCount || 1))
+      : 0;
+    const canHireSecondRobot =
+      this.upgrades.robotHired && tidyBotCount < MAX_ROBOTS && this.coins >= ROBOT_2_HIRE_COST;
+    const canAffordRobot =
+      (!this.upgrades.robotHired && this.coins >= ROBOT_HIRE_COST) ||
+      canHireSecondRobot ||
+      (nextRobotTier !== null && this.coins >= nextRobotTier.cost);
+    const canAffordExterminator =
+      (this.coins >= EXTERMINATOR_HIRE_COST &&
+        (!activeExt || activeExt.shiftRemainingSec < EXTERMINATOR_MAX_SHIFT_SEC)) ||
+      (nextExterminatorTier !== null && this.coins >= nextExterminatorTier.cost) ||
+      (!this.upgrades.sonicRepellerOwned && this.coins >= SONIC_REPELLER_COST);
+    const canAffordTrap =
+      (this.bugTrapCooldown <= 0 &&
+        activeBugTraps < TRAP_MAX_ACTIVE_PER_KIND &&
+        this.coins >= BUG_TRAP_COST) ||
+      (this.ratTrapCooldown <= 0 &&
+        activeRatTraps < TRAP_MAX_ACTIVE_PER_KIND &&
+        this.coins >= RAT_TRAP_COST);
+    const canAffordRepair =
+      (repairCosts.stoves > 0 && this.coins >= repairCosts.stoves) ||
+      (repairCosts.tables > 0 && this.coins >= repairCosts.tables) ||
+      (repairCosts.robot > 0 && this.coins >= repairCosts.robot) ||
+      (repairCosts.bar > 0 && this.coins >= repairCosts.bar);
+
+    const currentTableTier = getTableTier(this.upgrades.tableLevel);
+    const currentStoveTier = getStoveTier(this.upgrades.stoveLevel);
+    const currentSoundTier = getSoundSystemTier(this.upgrades.soundSystemLevel);
+    const currentDanceTier = getDanceFloorTier(this.upgrades.danceFloorLevel);
+
+    const breakRushActive = this.breakRushRemainingSec > 0;
+    const breakRushDeep = breakRushActive && this.breakRushTier === 'deep';
+    const masteryEntries = Object.entries(this.dishMastery) as [RecipeId, number][];
+    const highestMasteryStars = masteryEntries.reduce(
+      (best, [recipeId, count]) => Math.max(best, getDishMasteryStars(count, recipeId)),
+      0
+    );
+    const masteredRecipeCount = masteryEntries.filter(
+      ([recipeId, count]) => getDishMasteryStars(count, recipeId) === 3
+    ).length;
+
+    const lateGameAutomationMet =
+      this.upgrades.robotHired &&
+      this.upgrades.bouncerPermanent &&
+      (this.upgrades.sonicRepellerOwned || this.upgrades.repairmanPermanent);
+    const rooftopMilestoneMet =
+      this.upgrades.secondFloorUnlocked &&
+      (this.level >= ROOFTOP_UNLOCK_LEVEL || lateGameAutomationMet);
+    const canUnlockRooftop =
+      !this.upgrades.rooftopUnlocked &&
+      rooftopMilestoneMet &&
+      this.coins >= ROOFTOP_UNLOCK_COST;
+    const canPrestige = this.level >= PRESTIGE_MIN_LEVEL || this.upgrades.rooftopUnlocked;
+
+    return {
+      coins: this.coins,
+      xp: this.xp,
+      xpForNextLevel: getXpForNextLevel(this.level),
+      level: this.level,
+      dishesServed: this.dishesServed,
+      barOrdersServed: this.barOrdersServed,
+      walkouts: this.walkouts,
+      unsatisfaction: unsatRounded,
+      unsatisfactionLabel: unsatEffects.label,
+      unsatisfactionTipPenaltyPct: unsatEffects.tipPenaltyPct,
+      walkoutCoinPenalty: getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel),
+      cleanliness,
+      messCount: this.messSpots.length,
+      barTrashCount: this.barTrash.length,
+      pestCount: this.pests.length,
+      ratCount,
+      insectCount,
+      condition: {
+        stoves: Math.round(this.condition.stoves),
+        tables: Math.round(this.condition.tables),
+        robot: Math.round(this.condition.robot),
+        bar: Math.round(this.condition.bar),
+        exterminator: Math.round(this.condition.exterminator),
+      },
+      upgrades: {
+        ...this.upgrades,
+        decor: { ...this.upgrades.decor },
+        barDecor: { ...this.upgrades.barDecor },
+        ownedStyles: {
+          wallpapers: [...this.upgrades.ownedStyles.wallpapers],
+          floors: [...this.upgrades.ownedStyles.floors],
+          tables: [...this.upgrades.ownedStyles.tables],
+          uniforms: [...this.upgrades.ownedStyles.uniforms],
+          barWalls: [...this.upgrades.ownedStyles.barWalls],
+          barCounters: [...this.upgrades.ownedStyles.barCounters],
+          barLightings: [...this.upgrades.ownedStyles.barLightings],
+        },
+        activeStyles: { ...this.upgrades.activeStyles },
+      },
+      muted: this.muted,
+      soundMode: this.soundMode,
+      paused: this.paused,
+      welcomeBackNotice: this.welcomeBackNotice,
+      unlockedDishes: getUnlockedDishes(this.upgrades.menuLevel),
+      dishValues: {
+        burger: getDishValue(
+          'burger',
+          this.upgrades,
+          cleanliness,
+          this.condition.tables,
+          this.pests.length,
+          unsatRounded,
+          this.level,
+          this.dishMastery.burger,
+          this.prestigeLevel,
+          breakRushActive,
+          this.freshHarvestRemainingSec > 0,
+          breakRushDeep
+        ),
+        ramen: getDishValue(
+          'ramen',
+          this.upgrades,
+          cleanliness,
+          this.condition.tables,
+          this.pests.length,
+          unsatRounded,
+          this.level,
+          this.dishMastery.ramen,
+          this.prestigeLevel,
+          breakRushActive,
+          this.freshHarvestRemainingSec > 0,
+          breakRushDeep
+        ),
+        coffee: getDishValue(
+          'coffee',
+          this.upgrades,
+          cleanliness,
+          this.condition.tables,
+          this.pests.length,
+          unsatRounded,
+          this.level,
+          this.dishMastery.coffee,
+          this.prestigeLevel,
+          breakRushActive,
+          this.freshHarvestRemainingSec > 0,
+          breakRushDeep
+        ),
+      },
+      cookTimeSec: getCookTimeSec(
+        this.upgrades.chefSpeedLevel,
+        this.upgrades.stoveLevel,
+        this.condition.stoves,
+        this.upgrades.prepLevel,
+        this.upgrades.decor.espresso,
+        repairmanActive
+      ),
+      robotCleanTimeSec: getRobotCleanTimeSec(
+        this.upgrades.robotLevel,
+        this.condition.robot
+      ),
+      exterminatorSprayTimeSec: getExterminatorSprayTimeSec(
+        this.upgrades.exterminatorLevel,
+        100
+      ),
+      exterminatorShiftDurationSec: getExterminatorShiftDurationSec(
+        this.upgrades.exterminatorLevel
+      ),
+      exterminatorDeterrentPct: getExterminatorDeterrentPct(
+        this.upgrades.exterminatorLevel
+      ),
+      rudePatienceSec: getRudePatienceSec(
+        this.level,
+        this.upgrades.tableLevel,
+        this.upgrades.decor,
+        this.upgrades.danceFloorLevel
+      ),
+      tableTipBonusPct: Math.round((currentTableTier.tipMultiplier - 1) * 100),
+      stoveValueBonusPct: Math.round((currentStoveTier.valueMultiplier - 1) * 100),
+      tipJarBonusPct: getEffectiveTipJarBonusPct(
+        this.upgrades.tipJarLevel,
+        breakRushActive,
+        breakRushDeep
+      ),
+      prepSpeedBonusPct: getPrepSpeedBonusPct(this.upgrades.prepLevel),
+      challengeLabel: getChallengeLabel(this.level),
+      rushActive: this.rushActive,
+      rushRemainingSec: Math.ceil(this.rushRemainingSec),
+      nextChefUpgradeCost: nextChefTier ? nextChefTier.cost : null,
+      nextMenuUpgradeCost: nextMenuTier ? nextMenuTier.cost : null,
+      nextMenuUpgradeLabel: nextMenuTier ? nextMenuTier.title : null,
+      nextTableUpgradeCost: nextTableTier ? nextTableTier.cost : null,
+      nextStoveUpgradeCost: nextStoveTier ? nextStoveTier.cost : null,
+      nextTipJarCost,
+      nextPrepCost,
+      spaceMaxTables: currentSpaceTier.maxTables,
+      spaceWidthPx: currentSpaceTier.roomLogicalWidth * PIXEL_SCALE,
+      nextSpaceUpgradeCost: nextSpaceTier ? nextSpaceTier.cost : null,
+      nextSpaceLabel: nextSpaceTier ? nextSpaceTier.label : null,
+      nextSpaceMaxTables: nextSpaceTier ? nextSpaceTier.maxTables : null,
+      nextSpaceWidthPx: nextSpaceTier ? nextSpaceTier.roomLogicalWidth * PIXEL_SCALE : null,
+      tableCapacityFull,
+      nextTableCost,
+      nextChefHireCost,
+      nextWaiterHireCost,
+      cleanerActive: this.cleaner !== null && this.cleaner.state !== 'EXITING',
+      cleanerRemainingSec:
+        this.cleaner && this.cleaner.state !== 'EXITING'
+          ? Math.ceil(this.cleaner.shiftRemainingSec)
+          : 0,
+      repairmanActive,
+      repairmanPermanent: this.upgrades.repairmanPermanent,
+      repairmanRemainingSec,
+      nextRobotUpgradeCost: nextRobotTier ? nextRobotTier.cost : null,
+      tidyBotCount,
+      canHireSecondRobot,
+      sonicRepellerZapIntervalSec: getSonicRepellerZapIntervalSec(this.upgrades.exterminatorLevel),
+      exterminatorActive,
+      exterminatorRemainingSec,
+      bugTrapCooldownSec: Math.ceil(this.bugTrapCooldown),
+      ratTrapCooldownSec: Math.ceil(this.ratTrapCooldown),
+      activeBugTraps,
+      activeRatTraps,
+      nextExterminatorHireCost,
+      nextExterminatorUpgradeCost: nextExterminatorTier ? nextExterminatorTier.cost : null,
+      sonicRepellerOwned: this.upgrades.sonicRepellerOwned,
+      secondFloorUnlocked: this.upgrades.secondFloorUnlocked,
+      canUnlockSecondFloor,
+      stairsSpaceMet,
+      hasFiveStarPlaque: this.level >= FIVE_STAR_UNLOCK_LEVEL,
+      barRudeUnlocked: this.level >= BAR_RUDE_UNLOCK_LEVEL,
+      barTrashUnlocked: this.level >= BAR_TRASH_UNLOCK_LEVEL,
+      bouncerActive,
+      bouncerPermanent: this.upgrades.bouncerPermanent,
+      bouncerRemainingSec,
+      unlockedBarDishes: getUnlockedBarDishes(this.upgrades.barMenuLevel),
+      barDishValues: {
+        craft_beer: getBarDishValue('craft_beer', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.craft_beer, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
+        mojito: getBarDishValue('mojito', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.mojito, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
+        fries: getBarDishValue('fries', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.fries, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
+        negroni: getBarDishValue('negroni', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.negroni, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
+        wings: getBarDishValue('wings', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.wings, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
+        sliders: getBarDishValue('sliders', this.upgrades, this.condition.bar, unsatRounded, this.level, this.barTrash.length, this.dishMastery.sliders, this.prestigeLevel, breakRushActive, this.freshHarvestRemainingSec > 0, breakRushDeep),
+      },
+      barMixTimeSec: getBarMixTimeSec(
+        this.upgrades.barSpeedLevel,
+        this.condition.bar,
+        repairmanActive
+      ),
+      nextBarMenuCost: nextBarMenuTier ? nextBarMenuTier.cost : null,
+      nextBarMenuLabel: nextBarMenuTier ? nextBarMenuTier.title : null,
+      nextBarSpeedCost: nextBarSpeedTier ? nextBarSpeedTier.cost : null,
+      nextBarSeatCost,
+      maxBarStoolsForLayout,
+      nextBartenderCost,
+      nextSoundSystemCost: nextSoundTier ? nextSoundTier.cost : null,
+      soundSystemBonusPct: currentSoundTier.tipBonusPct,
+      nextDanceFloorCost: nextDanceTier ? nextDanceTier.cost : null,
+      danceFloorBonusPct: currentDanceTier.barValueBonusPct,
+      activeDancers: this.barCustomers.filter((c) => c.state === 'DANCING').length,
+      repairCosts,
+      needsAttention,
+      canAffordAny:
+        canAffordChef ||
+        canAffordMenu ||
+        canAffordTableUp ||
+        canAffordStoveUp ||
+        canAffordTipJar ||
+        canAffordPrep ||
+        canAffordSpace ||
+        canAffordTable ||
+        canAffordHireChef ||
+        canAffordHireWaiter ||
+        canAffordCleaner ||
+        canAffordRepairman ||
+        canAffordRobot ||
+        canAffordExterminator ||
+        canAffordTrap ||
+        canAffordRepair ||
+        canUnlockSecondFloor ||
+        canUnlockRooftop ||
+        canAffordBar ||
+        unlockedDecorAvailable,
+      dinerName: this.dinerName,
+      timeOfDay: this.timeOfDay,
+      weatherSetting: this.weatherSetting,
+      resolvedWeather: this.resolvedWeather,
+      dishMastery: { ...this.dishMastery },
+      highestMasteryStars,
+      masteredRecipeCount,
+      goldenReviewRemainingSec: Math.ceil(this.goldenReviewRemainingSec),
+      focusMode: this.focusMode,
+      focusRemainingSec: Math.ceil(this.focusRemainingSec),
+      breakRushRemainingSec: Math.ceil(this.breakRushRemainingSec),
+      breakRushTier: this.breakRushTier,
+      crew: {
+        chef: { ...this.crew.chef },
+        waiter: { ...this.crew.waiter },
+        bouncer: { ...this.crew.bouncer },
+      },
+      rooftopUnlocked: this.upgrades.rooftopUnlocked,
+      rooftopGuitarist: this.upgrades.rooftopGuitarist,
+      rooftopStyle: this.getRooftopStyle(),
+      freshHarvestRemainingSec: Math.ceil(this.freshHarvestRemainingSec),
+      herbSparkleReady: this.upgrades.rooftopUnlocked && this.herbSparkleReady,
+      canUnlockRooftop,
+      rooftopMilestoneMet,
+      prestigeLevel: this.prestigeLevel,
+      prestigeTipBonusPct: this.prestigeLevel * PRESTIGE_TIP_BONUS_PER_LEVEL_PCT,
+      storefrontTheme: this.storefrontTheme,
+      canPrestige,
+      lifetimeCustomersServed: Math.max(
+        this.lifetimeCustomersServed,
+        this.dishesServed + this.barOrdersServed
+      ),
+      unseenDots: this.computeUnseenDots(
+        canUnlockSecondFloor,
+        canUnlockRooftop,
+        highestMasteryStars
+      ),
+    };
+  }
+
+  private getRooftopStyle(): RooftopStyleState {
+    const base = createInitialRooftopStyle();
+    const s = this.upgrades.rooftopStyle;
+    if (!s) return base;
+    return {
+      lighting: ROOFTOP_LIGHTING_OPTIONS.some((o) => o.id === s.lighting)
+        ? s.lighting
+        : base.lighting,
+      floor: ROOFTOP_FLOOR_OPTIONS.some((o) => o.id === s.floor) ? s.floor : base.floor,
+      greenery: ROOFTOP_GREENERY_OPTIONS.some((o) => o.id === s.greenery)
+        ? s.greenery
+        : base.greenery,
+    };
+  }
+
+  private computeUnseenDots(
+    canUnlockSecondFloor: boolean,
+    canUnlockRooftop: boolean,
+    highestMasteryStars: number
+  ): { any: boolean; upgrades: boolean; bar: boolean; style: boolean; crew: boolean } {
+    const floor2Dot =
+      !this.upgrades.secondFloorUnlocked &&
+      canUnlockSecondFloor &&
+      !this.seenUnlocks.has('floor_2f');
+    const floor3Dot =
+      !this.upgrades.rooftopUnlocked && canUnlockRooftop && !this.seenUnlocks.has('floor_3f');
+    const masteryDot = highestMasteryStars >= 1 && !this.seenUnlocks.has('mastery_1star');
+    const crewDot =
+      (this.upgrades.secondFloorUnlocked || this.level >= 3) &&
+      !this.seenUnlocks.has('crew_unlock');
+    const rooftopStyleDot =
+      this.upgrades.rooftopUnlocked && !this.seenUnlocks.has('rooftop_style');
+
+    const upgrades = floor3Dot || masteryDot;
+    const bar = floor2Dot;
+    const style = rooftopStyleDot;
+    const crew = crewDot;
+    return {
+      any: upgrades || bar || style || crew,
+      upgrades,
+      bar,
+      style,
+      crew,
+    };
+  }
+
+  public markTabSeen(tab: 'upgrades' | 'bar' | 'style' | 'crew'): void {
+    let changed = false;
+    const addKey = (key: string) => {
+      if (!this.seenUnlocks.has(key)) {
+        this.seenUnlocks.add(key);
+        changed = true;
+      }
+    };
+    const highestMasteryStars = Math.max(
+      0,
+      ...(Object.entries(this.dishMastery) as [RecipeId, number][]).map(([recipeId, count]) =>
+        getDishMasteryStars(count, recipeId)
+      )
+    );
+    const stairsSpaceMet = this.upgrades.spaceLevel >= STAIRS_MIN_SPACE_LEVEL;
+    const canUnlockSecondFloor =
+      !this.upgrades.secondFloorUnlocked &&
+      this.level >= STAIRS_UNLOCK_LEVEL &&
+      stairsSpaceMet &&
+      this.coins >= STAIRS_UNLOCK_COST;
+    const lateGameAuto =
+      this.upgrades.robotHired &&
+      this.upgrades.bouncerPermanent &&
+      (this.upgrades.sonicRepellerOwned || this.upgrades.repairmanPermanent);
+    const canUnlockRooftop =
+      !this.upgrades.rooftopUnlocked &&
+      this.upgrades.secondFloorUnlocked &&
+      (this.level >= ROOFTOP_UNLOCK_LEVEL || lateGameAuto) &&
+      this.coins >= ROOFTOP_UNLOCK_COST;
+
+    if (tab === 'upgrades') {
+      if (canUnlockRooftop) addKey('floor_3f');
+      if (highestMasteryStars >= 1) addKey('mastery_1star');
+      if (canUnlockSecondFloor) addKey('floor_2f');
+    } else if (tab === 'bar') {
+      if (canUnlockSecondFloor) addKey('floor_2f');
+    } else if (tab === 'crew') {
+      if (this.upgrades.secondFloorUnlocked || this.level >= 3) addKey('crew_unlock');
+    } else if (tab === 'style') {
+      if (this.upgrades.rooftopUnlocked) addKey('rooftop_style');
+    }
+
+    if (changed) {
+      this.saveProgress();
+      this.emitHud();
+    }
+  }
+
+  public getLayout(): DinerLayout {
+    return this.layout;
+  }
+
+  public getTotalLogicalHeight(): number {
+    return this.layout.totalLogicalHeight;
+  }
+
+  public resize(logicalWidth: number): void {
+    const prevWidth = this.layout.width;
+    this.logicalWidth = logicalWidth;
+    this.recomputeLayout(prevWidth);
+  }
+
+  public toggleMute(): void {
+    soundEngine.unlock();
+    // 3-step workday volume cycle: normal -> quiet -> muted -> normal
+    if (this.soundMode === 'normal') {
+      this.soundMode = 'quiet';
+    } else if (this.soundMode === 'quiet') {
+      this.soundMode = 'muted';
+    } else {
+      this.soundMode = 'normal';
+    }
+    this.muted = this.soundMode === 'muted';
+    soundEngine.setMode(this.soundMode);
+    if (this.soundMode !== 'muted') {
+      soundEngine.playServeTick();
+    }
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public togglePause(): void {
+    soundEngine.unlock();
+    this.paused = !this.paused;
+    soundEngine.playStyleSwap();
+    this.floatingTexts.push({
+      x: Math.round(this.layout.width / 2),
+      y: 26,
+      vy: -9,
+      text: this.paused ? 'CLOSED · PAUSED' : 'OPEN FOR BUSINESS!',
+      color: this.paused ? '#FFD166' : '#8FF2A6',
+      life: 1.4,
+      maxLife: 1.4,
+      floor: 1,
+    });
+    this.flushSaveNow();
+    this.emitHud();
+  }
+
+  public dismissWelcomeBack(): void {
+    if (!this.welcomeBackNotice) return;
+    this.welcomeBackNotice = null;
+    this.emitHud();
+  }
+
+  public setDinerName(name: string): void {
+    const cleaned = name.trim().slice(0, 28) || DEFAULT_DINER_NAME;
+    this.dinerName = cleaned;
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public cycleWeather(): void {
+    soundEngine.unlock();
+    const order: WeatherSetting[] = ['auto', 'sunny', 'rainy'];
+    const next = order[(order.indexOf(this.weatherSetting) + 1) % order.length];
+    this.weatherSetting = next;
+    this.resolvedWeather = resolveWeather(this.weatherSetting);
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public cycleFocusMode(): void {
+    soundEngine.unlock();
+    const order: FocusMode[] = ['off', '25m', '50m'];
+    const next = order[(order.indexOf(this.focusMode) + 1) % order.length];
+    this.setFocusMode(next);
+  }
+
+  public setFocusMode(mode: FocusMode): void {
+    soundEngine.unlock();
+    this.focusMode = mode;
+    if (mode === 'off') {
+      this.focusRemainingSec = 0;
+      this.lastEmittedFocusSec = 0;
+    } else {
+      this.focusRemainingSec = FOCUS_BLOCK_SECONDS[mode];
+      this.lastEmittedFocusSec = this.focusRemainingSec;
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 24,
+        vy: -8,
+        text: `FOCUS ${mode.toUpperCase()} STARTED`,
+        color: '#89E7FF',
+        life: 1.5,
+        maxLife: 1.5,
+        floor: 1,
+      });
+    }
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public updateCrewMember(role: StaffRole, patch: Partial<StaffMemberStyle>): void {
+    const current = this.crew[role];
+    const nextName =
+      typeof patch.name === 'string'
+        ? patch.name.slice(0, 18) || current.name
+        : current.name;
+    const nextHat =
+      patch.hat && STAFF_HAT_OPTIONS.some((h) => h.id === patch.hat) ? patch.hat : current.hat;
+    const nextColor =
+      patch.color && STAFF_COLOR_PRESETS.some((c) => c.id === patch.color)
+        ? patch.color
+        : current.color;
+    this.crew = {
+      ...this.crew,
+      [role]: { name: nextName, hat: nextHat, color: nextColor },
+    };
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public unlockRooftop(): boolean {
+    soundEngine.unlock();
+    if (this.upgrades.rooftopUnlocked) return false;
+    const lateGameAuto =
+      this.upgrades.robotHired &&
+      this.upgrades.bouncerPermanent &&
+      (this.upgrades.sonicRepellerOwned || this.upgrades.repairmanPermanent);
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    if (this.level < ROOFTOP_UNLOCK_LEVEL && !lateGameAuto) return false;
+    if (this.coins < ROOFTOP_UNLOCK_COST) return false;
+
+    this.coins -= ROOFTOP_UNLOCK_COST;
+    this.upgrades.rooftopUnlocked = true;
+    this.upgrades.rooftopGuitarist = true;
+    this.upgrades.rooftopStyle = this.getRooftopStyle();
+    this.herbSparkleReady = true;
+    this.herbCooldownSec = 0;
+    this.seenUnlocks.add('floor_3f');
+    this.recomputeLayout();
+    soundEngine.playLoungeChord();
+    this.spawnBurst(Math.round(this.layout.width / 2), 24, 'sparkle', '#8FF2A6', 14, 3);
+    this.floatingTexts.push({
+      x: Math.round(this.layout.width / 2),
+      y: 22,
+      vy: -8,
+      text: '3F ROOFTOP GARDEN! +10% RECIPES',
+      color: '#8FF2A6',
+      life: 2.2,
+      maxLife: 2.2,
+      floor: 3,
+    });
+    this.saveProgress(true);
+    this.emitHud();
+    return true;
+  }
+
+  public toggleRooftopGuitarist(): void {
+    if (!this.upgrades.rooftopUnlocked) return;
+    soundEngine.unlock();
+    this.upgrades.rooftopGuitarist = !this.upgrades.rooftopGuitarist;
+    if (this.upgrades.rooftopGuitarist) {
+      soundEngine.playGuitarStrum();
+    } else {
+      soundEngine.playStyleSwap();
+    }
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public setRooftopStyle(patch: Partial<RooftopStyleState>): void {
+    if (!this.upgrades.rooftopUnlocked) return;
+    soundEngine.unlock();
+    const cur = this.getRooftopStyle();
+    const next: RooftopStyleState = {
+      lighting:
+        patch.lighting && ROOFTOP_LIGHTING_OPTIONS.some((o) => o.id === patch.lighting)
+          ? patch.lighting
+          : cur.lighting,
+      floor:
+        patch.floor && ROOFTOP_FLOOR_OPTIONS.some((o) => o.id === patch.floor)
+          ? patch.floor
+          : cur.floor,
+      greenery:
+        patch.greenery && ROOFTOP_GREENERY_OPTIONS.some((o) => o.id === patch.greenery)
+          ? patch.greenery
+          : cur.greenery,
+    };
+    this.upgrades.rooftopStyle = next;
+    this.seenUnlocks.add('rooftop_style');
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public prestigeNewBranch(themeId: StorefrontThemeId): boolean {
+    soundEngine.unlock();
+    if (this.level < PRESTIGE_MIN_LEVEL && !this.upgrades.rooftopUnlocked) return false;
+    const theme = getStorefrontTheme(themeId);
+
+    this.prestigeLevel += 1;
+    this.storefrontTheme = theme.id;
+
+    // Reset diner expansion & economy back to cozy 1-table starter booth
+    // while KEEPING Dish Mastery Stars, Crew customization, Diner Name, and lifetime served!
+    this.coins = 30;
+    this.coinCarry = 0;
+    this.xp = 0;
+    this.level = 1;
+    this.dishesServed = 0;
+    this.barOrdersServed = 0;
+    this.walkouts = 0;
+    this.unsatisfaction = 0;
+    this.lastEmittedUnsat = 0;
+    this.condition = { stoves: 100, tables: 100, robot: 100, bar: 100, exterminator: 100 };
+
+    const freshUpgrades = createInitialUpgrades();
+    // Apply matching storefront theme style preset automatically & unlock those swatches
+    freshUpgrades.ownedStyles.wallpapers = Array.from(
+      new Set([...freshUpgrades.ownedStyles.wallpapers, theme.defaultWallpaper])
+    );
+    freshUpgrades.ownedStyles.floors = Array.from(
+      new Set([...freshUpgrades.ownedStyles.floors, theme.defaultFloor])
+    );
+    freshUpgrades.ownedStyles.tables = Array.from(
+      new Set([...freshUpgrades.ownedStyles.tables, theme.defaultTableDesign])
+    );
+    freshUpgrades.activeStyles.wallpaper = theme.defaultWallpaper;
+    freshUpgrades.activeStyles.floor = theme.defaultFloor;
+    freshUpgrades.activeStyles.tableDesign = theme.defaultTableDesign;
+    this.upgrades = freshUpgrades;
+
+    this.customers = [];
+    this.orderQueue = [];
+    this.readyDishes = [];
+    this.readyBarDishes = [];
+    this.messSpots = [];
+    this.robots = [];
+    this.cleaner = null;
+    this.lastEmittedCleanerSec = 0;
+    this.repairman = null;
+    this.lastEmittedRepairmanSec = 0;
+    this.pests = [];
+    this.pestTraps = [];
+    this.bugTrapCooldown = 0;
+    this.ratTrapCooldown = 0;
+    this.lastEmittedTrapKey = '';
+    this.exterminators = [];
+    this.lastEmittedExtSec = 0;
+    this.sonicRepellerTimer = SONIC_REPELLER_ZAP_INTERVAL_SEC;
+    this.bartenders = [];
+    this.barCustomers = [];
+    this.barOrderQueue = [];
+    this.barTrash = [];
+    this.bouncer = null;
+    this.lastEmittedBouncerSec = 0;
+    this.particles = [];
+    this.floatingTexts = [];
+    this.chefs = [];
+    this.waiters = [];
+    this.rushActive = false;
+    this.rushRemainingSec = 0;
+    this.rushCooldownSec = 32;
+    this.lastEmittedRushSec = 0;
+    this.goldenReviewRemainingSec = 0;
+    this.lastEmittedGoldenSec = 0;
+    this.paused = false;
+
+    this.layout = computeDinerLayout(
+      this.logicalWidth,
+      this.upgrades.tableCount,
+      this.upgrades.chefCount,
+      this.upgrades.spaceLevel,
+      false,
+      this.upgrades.barSeatCount,
+      this.upgrades.bartenderCount,
+      false
+    );
+    this.syncStaffCounts();
+    this.syncBartenders();
+    this.syncRobot();
+    this.syncRepairman();
+    this.syncExterminators();
+    this.syncBouncer();
+
+    this.spawnTimer = 0.5;
+    this.pestSpawnTimer = 20;
+    this.spawnCustomer(this.layout.doorLeftX + 10);
+
+    soundEngine.playLevelUp();
+    this.spawnBurst(Math.round(this.layout.width / 2), 34, 'sparkle', '#FFE27A', 16, 1);
+    this.floatingTexts.push({
+      x: Math.round(this.layout.width / 2),
+      y: 22,
+      vy: -8,
+      text: `BRANCH #${this.prestigeLevel + 1} · +${this.prestigeLevel * PRESTIGE_TIP_BONUS_PER_LEVEL_PCT}% TIPS!`,
+      color: '#FFE27A',
+      life: 2.5,
+      maxLife: 2.5,
+      floor: 1,
+    });
+    this.saveProgress(true);
+    this.emitHud();
+    return true;
+  }
+
+  public exportSaveString(): string {
+    this.flushSaveNow();
+    const payload = this.buildSavePayload();
+    const json = JSON.stringify(payload);
+    try {
+      const bytes = new TextEncoder().encode(json);
+      let binary = '';
+      for (const b of bytes) binary += String.fromCharCode(b);
+      return `CSD1:${window.btoa(binary)}`;
+    } catch {
+      return json;
+    }
+  }
+
+  public importSaveString(rawInput: string): boolean {
+    const trimmed = rawInput.trim();
+    if (!trimmed) return false;
+    try {
+      let jsonText = trimmed;
+      if (trimmed.startsWith('CSD1:')) {
+        const binary = window.atob(trimmed.slice(5));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        jsonText = new TextDecoder().decode(bytes);
+      }
+      const parsed = JSON.parse(jsonText) as Partial<SavedProgress>;
+      if (typeof parsed !== 'object' || parsed === null || typeof parsed.coins !== 'number') {
+        return false;
+      }
+      // Stamp current time so importing doesn't trigger spurious away-time bonuses
+      parsed.lastSavedAt = Date.now();
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+
+      this.customers = [];
+      this.orderQueue = [];
+      this.readyDishes = [];
+      this.readyBarDishes = [];
+      this.messSpots = [];
+      this.pests = [];
+      this.pestTraps = [];
+      this.exterminators = [];
+      this.barCustomers = [];
+      this.barOrderQueue = [];
+      this.barTrash = [];
+      this.cleaner = null;
+      this.repairman = null;
+      this.bouncer = null;
+      this.robots = [];
+      this.welcomeBackNotice = null;
+      this.paused = false;
+
+      this.loadProgress();
+      soundEngine.setMode(this.soundMode);
+      this.timeOfDay = getTimeOfDay();
+      this.resolvedWeather = resolveWeather(this.weatherSetting);
+
+      this.layout = computeDinerLayout(
+        this.logicalWidth,
+        this.upgrades.tableCount,
+        this.upgrades.chefCount,
+        this.upgrades.spaceLevel,
+        this.upgrades.secondFloorUnlocked,
+        this.upgrades.barSeatCount,
+        this.upgrades.bartenderCount,
+        this.upgrades.rooftopUnlocked
+      );
+      this.syncStaffCounts();
+      this.syncBartenders();
+      this.syncRobot();
+      this.syncRepairman();
+      this.syncExterminators();
+      this.syncBouncer();
+      this.spawnCustomer(this.layout.doorLeftX + 10);
+
+      soundEngine.playUpgradeChime();
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 26,
+        vy: -10,
+        text: 'SAVE LOADED!',
+        color: '#8FF2A6',
+        life: 1.5,
+        maxLife: 1.5,
+        floor: 1,
+      });
+      this.emitHud();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private addCoinsWithCarry(exactAmount: number): number {
+    const whole = Math.floor(exactAmount);
+    this.coinCarry += exactAmount - whole;
+    const bonusWhole = Math.floor(this.coinCarry + 1e-9);
+    this.coinCarry = Math.max(0, this.coinCarry - bonusWhole);
+    const total = whole + bonusWhole;
+    this.coins += total;
+    return total;
+  }
+
+  private grantXpAndCheckLevel(xpGain: number): boolean {
+    this.xp += xpGain;
+    let leveledUp = false;
+    while (this.xp >= getXpForNextLevel(this.level)) {
+      this.xp -= getXpForNextLevel(this.level);
+      this.level += 1;
+      leveledUp = true;
+      const bonus = 10 + this.level * 3;
+      this.coins += bonus;
+      const unlockMsg = getLevelUnlockMessage(this.level);
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 26,
+        vy: -10,
+        text: unlockMsg ? `LV.${this.level}! ${unlockMsg}` : `LEVEL ${this.level}! +$${bonus}`,
+        color: unlockMsg ? '#FFD166' : '#8FF2A6',
+        life: 2.2,
+        maxLife: 2.2,
+        floor: 1,
+      });
+    }
+    return leveledUp;
+  }
+
+  // -------------------------------------------------------------------------
+  // FLOOR 1 UPGRADES
+  // -------------------------------------------------------------------------
+
+  public buyChefSpeedUpgrade(): boolean {
+    soundEngine.unlock();
+    const nextTier = CHEF_SPEED_TIERS[this.upgrades.chefSpeedLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.chefSpeedLevel += 1;
+    this.refreshStaffSpeeds();
+
+    soundEngine.playUpgradeChime();
+    const anchorX = this.layout.stovePositions[0] ?? this.layout.pickupX;
+    this.spawnBurst(anchorX, 26, 'sparkle', '#FFE07D', 7, 1);
+    this.floatingTexts.push({
+      x: anchorX,
+      y: 16,
+      vy: -12,
+      text: 'CHEF SPEED UP!',
+      color: '#FFE169',
+      life: 1.15,
+      maxLife: 1.15,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyMenuUpgrade(): boolean {
+    soundEngine.unlock();
+    const nextTier = MENU_TIERS[this.upgrades.menuLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.menuLevel += 1;
+    soundEngine.playUpgradeChime();
+    this.spawnBurst(this.layout.pickupX, 34, 'sparkle', '#FFB562', 8, 1);
+    const label = nextTier.unlocksDish
+      ? `${nextTier.unlocksDish.toUpperCase()}!`
+      : 'MENU UP!';
+    this.floatingTexts.push({
+      x: this.layout.pickupX,
+      y: 22,
+      vy: -12,
+      text: label,
+      color: '#FFE169',
+      life: 1.25,
+      maxLife: 1.25,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyTableUpgrade(): boolean {
+    soundEngine.unlock();
+    const nextTier = TABLE_TIERS[this.upgrades.tableLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.tableLevel += 1;
+    soundEngine.playDecorPlace();
+
+    const newMax = getRudePatienceSec(
+      this.level,
+      this.upgrades.tableLevel,
+      this.upgrades.decor,
+      this.upgrades.danceFloorLevel
+    );
+    for (const c of this.customers) {
+      if (c.isRude && c.state === 'WAITING_FOR_ORDER') {
+        const gain = Math.max(1.5, newMax - c.maxPatience);
+        c.maxPatience = newMax;
+        c.patience = Math.min(c.maxPatience, c.patience + gain);
+      }
+    }
+
+    const midSeat =
+      this.layout.seatPositions[Math.floor(this.layout.seatPositions.length / 2)] ??
+      Math.round(this.layout.width / 2);
+    this.spawnBurst(midSeat + 4, 60, 'sparkle', '#FFE07D', 9, 1);
+    this.floatingTexts.push({
+      x: midSeat + 4,
+      y: 50,
+      vy: -11,
+      text: `${nextTier.label.toUpperCase()}!`,
+      color: '#FFE169',
+      life: 1.3,
+      maxLife: 1.3,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyStoveUpgrade(): boolean {
+    soundEngine.unlock();
+    const nextTier = STOVE_TIERS[this.upgrades.stoveLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.stoveLevel += 1;
+    this.refreshStaffSpeeds();
+
+    soundEngine.playUpgradeChime();
+    const anchorX = this.layout.stovePositions[0] ?? this.layout.pickupX;
+    this.spawnBurst(anchorX, 29, 'sparkle', '#75E7FF', 9, 1);
+    this.floatingTexts.push({
+      x: anchorX,
+      y: 15,
+      vy: -12,
+      text: `${nextTier.label.toUpperCase()}!`,
+      color: '#8FF2E1',
+      life: 1.3,
+      maxLife: 1.3,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buySpaceUpgrade(): boolean {
+    soundEngine.unlock();
+    const nextTier = SPACE_TIERS[this.upgrades.spaceLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.spaceLevel += 1;
+    this.recomputeLayout();
+    soundEngine.playUpgradeChime();
+
+    this.spawnBurst(this.layout.roomLeftX + 12, 42, 'sparkle', '#FFE07D', 8, 1);
+    this.spawnBurst(this.layout.roomRightX - 12, 42, 'sparkle', '#FFE07D', 8, 1);
+    this.floatingTexts.push({
+      x: Math.round(this.layout.width / 2),
+      y: 24,
+      vy: -10,
+      text: `${nextTier.label.toUpperCase()}! MAX ${nextTier.maxTables} TABLES`,
+      color: '#8FF2E1',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyExtraTable(): boolean {
+    soundEngine.unlock();
+    const spaceTier = getSpaceTier(this.upgrades.spaceLevel);
+    if (this.upgrades.tableCount >= spaceTier.maxTables) {
+      return false;
+    }
+    const cost = getNextTableCost(this.upgrades.tableCount);
+    if (cost === null || this.coins < cost || this.upgrades.tableCount >= MAX_TABLES) {
+      return false;
+    }
+
+    this.coins -= cost;
+    this.upgrades.tableCount += 1;
+    this.recomputeLayout();
+    soundEngine.playDecorPlace();
+
+    const newSeatX =
+      this.layout.seatPositions[this.layout.seatPositions.length - 1] ??
+      Math.round(this.layout.width / 2);
+    this.spawnBurst(newSeatX + 6, 62, 'sparkle', '#FFE07D', 9, 1);
+    this.floatingTexts.push({
+      x: newSeatX + 4,
+      y: 52,
+      vy: -11,
+      text: '+1 TABLE!',
+      color: '#FFE169',
+      life: 1.25,
+      maxLife: 1.25,
+      floor: 1,
+    });
+
+    this.spawnTimer = Math.min(this.spawnTimer, 0.5);
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireExtraChef(): boolean {
+    soundEngine.unlock();
+    const cost = getNextChefHireCost(this.upgrades.chefCount);
+    if (cost === null || this.coins < cost || this.upgrades.chefCount >= MAX_CHEFS) {
+      return false;
+    }
+
+    this.coins -= cost;
+    this.upgrades.chefCount += 1;
+    this.recomputeLayout();
+    this.syncStaffCounts();
+    soundEngine.playUpgradeChime();
+
+    const newChefX =
+      this.layout.stovePositions[this.upgrades.chefCount - 1] ?? this.layout.pickupX;
+    this.spawnBurst(newChefX, 27, 'sparkle', '#8FF2E1', 9, 1);
+    this.floatingTexts.push({
+      x: newChefX,
+      y: 16,
+      vy: -11,
+      text: '+1 CHEF!',
+      color: '#8FF2E1',
+      life: 1.25,
+      maxLife: 1.25,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireExtraWaiter(): boolean {
+    soundEngine.unlock();
+    const cost = getNextWaiterHireCost(this.upgrades.waiterCount);
+    if (cost === null || this.coins < cost || this.upgrades.waiterCount >= MAX_WAITERS) {
+      return false;
+    }
+
+    this.coins -= cost;
+    this.upgrades.waiterCount += 1;
+    this.syncStaffCounts();
+    soundEngine.playUpgradeChime();
+
+    const newWaiter = this.waiters[this.waiters.length - 1];
+    const wx = newWaiter ? newWaiter.x : this.layout.pickupX;
+    this.spawnBurst(wx, 48, 'sparkle', '#8FF2A6', 9, 1);
+    this.floatingTexts.push({
+      x: wx,
+      y: 38,
+      vy: -11,
+      text: '+1 WAITER!',
+      color: '#8FF2A6',
+      life: 1.25,
+      maxLife: 1.25,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyDecor(id: DecorId): boolean {
+    soundEngine.unlock();
+    const item = DECOR_ITEMS.find((d) => d.id === id);
+    if (!item || this.upgrades.decor[id] || this.coins < item.cost) return false;
+
+    this.coins -= item.cost;
+    this.upgrades.decor[id] = true;
+    soundEngine.playDecorPlace();
+
+    if (id === 'espresso') {
+      this.refreshStaffSpeeds();
+    }
+
+    const anchorMap: Record<DecorId, { x: number; y: number }> = {
+      plant: { x: this.layout.plantX + 7, y: 42 },
+      neon: { x: this.layout.neonX + 14, y: 20 },
+      jukebox: { x: this.layout.jukeboxX + 8, y: 42 },
+      aquarium: { x: this.layout.aquariumX + 6, y: 22 },
+      bookshelf: { x: this.layout.bookshelfX + 6, y: 34 },
+      espresso: { x: this.layout.counterLeftX + 26, y: 34 },
+      fireplace: { x: this.layout.fireplaceX + 7, y: 38 },
+      chandelier: { x: this.layout.chandelierX, y: 12 },
+    };
+    const anchor = anchorMap[id];
+    this.spawnBurst(anchor.x, anchor.y, 'sparkle', '#7CE8D8', 9, 1);
+    this.floatingTexts.push({
+      x: anchor.x,
+      y: Math.max(12, anchor.y - 6),
+      vy: -11,
+      text: item.perkLabel,
+      color: '#8FF2E1',
+      life: 1.3,
+      maxLife: 1.3,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // 2ND FLOOR STAIRS, BAR, SOUND SYSTEM & DANCE FLOOR
+  // -------------------------------------------------------------------------
+
+  public unlockSecondFloor(): boolean {
+    soundEngine.unlock();
+    if (
+      this.upgrades.secondFloorUnlocked ||
+      this.level < STAIRS_UNLOCK_LEVEL ||
+      this.upgrades.spaceLevel < STAIRS_MIN_SPACE_LEVEL ||
+      this.coins < STAIRS_UNLOCK_COST
+    ) {
+      return false;
+    }
+
+    this.coins -= STAIRS_UNLOCK_COST;
+    this.upgrades.secondFloorUnlocked = true;
+    this.condition.bar = 100;
+    this.recomputeLayout();
+    this.syncBartenders();
+    this.barSpawnTimer = 1.0;
+
+    soundEngine.playLoungeChord();
+    this.spawnBurst(this.layout.stairsX + 8, 36, 'sparkle', '#FFD166', 12, 1);
+    this.spawnBurst(Math.round(this.layout.width / 2), 36, 'sparkle', '#FF8AD4', 14, 2);
+    this.floatingTexts.push({
+      x: Math.round(this.layout.width / 2),
+      y: 26,
+      vy: -8,
+      text: '2F BAR & LOUNGE OPEN!',
+      color: '#FFD166',
+      life: 2.2,
+      maxLife: 2.2,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyBarMenuUpgrade(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const nextTier = BAR_MENU_TIERS[this.upgrades.barMenuLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.barMenuLevel += 1;
+    soundEngine.playCocktailServe();
+
+    const bx = this.layout.bartenderPositions[0] ?? Math.round(this.layout.width / 2);
+    this.spawnBurst(bx, 34, 'sparkle', '#FF8AD4', 9, 2);
+    this.floatingTexts.push({
+      x: bx,
+      y: 20,
+      vy: -10,
+      text: nextTier.unlocksDish
+        ? `${BAR_DISHES[nextTier.unlocksDish].shortName.toUpperCase()}!`
+        : 'BAR MENU UP!',
+      color: '#FFE169',
+      life: 1.35,
+      maxLife: 1.35,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyBarSpeedUpgrade(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const nextTier = BAR_SPEED_TIERS[this.upgrades.barSpeedLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.barSpeedLevel += 1;
+    this.syncBartenders();
+    soundEngine.playUpgradeChime();
+
+    const bx = this.layout.bartenderPositions[0] ?? Math.round(this.layout.width / 2);
+    this.spawnBurst(bx, 32, 'sparkle', '#75E7FF', 9, 2);
+    this.floatingTexts.push({
+      x: bx,
+      y: 18,
+      vy: -10,
+      text: `${nextTier.label.toUpperCase()}!`,
+      color: '#8FF2E1',
+      life: 1.3,
+      maxLife: 1.3,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyBarSeat(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const maxStools = getMaxBarStoolsForLayout(this.layout);
+    const cost = getNextBarSeatCost(this.upgrades.barSeatCount);
+    if (
+      cost === null ||
+      this.coins < cost ||
+      this.upgrades.barSeatCount >= MAX_BAR_SEATS ||
+      this.upgrades.barSeatCount >= maxStools
+    ) {
+      return false;
+    }
+
+    this.coins -= cost;
+    this.upgrades.barSeatCount += 1;
+    this.recomputeLayout();
+    soundEngine.playDecorPlace();
+
+    const sx =
+      this.layout.barSeatPositions[this.layout.barSeatPositions.length - 1] ??
+      Math.round(this.layout.width / 2);
+    this.spawnBurst(sx, 50, 'sparkle', '#FFE07D', 8, 2);
+    this.floatingTexts.push({
+      x: sx,
+      y: 38,
+      vy: -10,
+      text: '+1 BAR SEAT!',
+      color: '#FFE07D',
+      life: 1.25,
+      maxLife: 1.25,
+      floor: 2,
+    });
+
+    this.barSpawnTimer = Math.min(this.barSpawnTimer, 0.7);
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireBartender(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const cost = getNextBartenderCost(this.upgrades.bartenderCount);
+    if (cost === null || this.coins < cost || this.upgrades.bartenderCount >= MAX_BARTENDERS) {
+      return false;
+    }
+
+    this.coins -= cost;
+    this.upgrades.bartenderCount += 1;
+    this.recomputeLayout();
+    this.syncBartenders();
+    soundEngine.playUpgradeChime();
+
+    const bx = this.layout.bartenderPositions[this.upgrades.bartenderCount - 1] ?? this.layout.barCounterLeftX + 20;
+    this.spawnBurst(bx, 30, 'sparkle', '#8FF2E1', 9, 2);
+    this.floatingTexts.push({
+      x: bx,
+      y: 18,
+      vy: -10,
+      text: '+1 BARTENDER!',
+      color: '#8FF2E1',
+      life: 1.3,
+      maxLife: 1.3,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buySoundSystemUpgrade(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const nextTier = SOUND_SYSTEM_TIERS[this.upgrades.soundSystemLevel + 1];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.soundSystemLevel += 1;
+    soundEngine.playLoungeChord();
+
+    const sx = this.layout.soundSystemX + 8;
+    this.spawnBurst(sx, 32, 'note', '#72E8D8', 8, 2);
+    this.floatingTexts.push({
+      x: sx,
+      y: 18,
+      vy: -10,
+      text: `${nextTier.label.toUpperCase()}!`,
+      color: '#7CE8D8',
+      life: 1.35,
+      maxLife: 1.35,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyDanceFloorUpgrade(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const nextTier = DANCE_FLOOR_TIERS[this.upgrades.danceFloorLevel + 1];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.danceFloorLevel += 1;
+    soundEngine.playLoungeChord();
+
+    const dx = this.layout.danceFloorLeftX + Math.round(this.layout.danceFloorWidth / 2);
+    this.spawnBurst(dx, 52, 'sparkle', '#FF8AD4', 11, 2);
+    this.floatingTexts.push({
+      x: dx,
+      y: 36,
+      vy: -10,
+      text: `${nextTier.label.toUpperCase()}!`,
+      color: '#FF9AE0',
+      life: 1.4,
+      maxLife: 1.4,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireTempBouncer(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked || this.upgrades.bouncerPermanent) return false;
+    if (this.coins < BOUNCER_HIRE_COST) return false;
+    if (this.bouncer && this.bouncer.shiftRemainingSec >= BOUNCER_MAX_SHIFT_SEC) {
+      return false;
+    }
+
+    this.coins -= BOUNCER_HIRE_COST;
+
+    if (!this.bouncer) {
+      this.bouncer = {
+        x: this.layout.roomLeftX - 10,
+        y: 72,
+        floor: 1,
+        climbTimer: 0,
+        state: 'ENTERING_F1',
+        targetCustomerId: null,
+        interveneElapsed: 0,
+        interveneDuration: 0.55,
+        isPermanent: false,
+        shiftRemainingSec: BOUNCER_SHIFT_DURATION_SEC,
+        shiftDurationSec: BOUNCER_SHIFT_DURATION_SEC,
+        animTimer: 0,
+        facing: 'right',
+      };
+      this.lastEmittedBouncerSec = BOUNCER_SHIFT_DURATION_SEC;
+      this.floatingTexts.push({
+        x: this.layout.stairsX + 18,
+        y: 36,
+        vy: -10,
+        text: `BOUNCER ${BOUNCER_SHIFT_DURATION_SEC}s!`,
+        color: '#7CE8FF',
+        life: 1.4,
+        maxLife: 1.4,
+        floor: 2,
+      });
+    } else {
+      this.bouncer.shiftRemainingSec = Math.min(
+        BOUNCER_MAX_SHIFT_SEC,
+        this.bouncer.shiftRemainingSec + BOUNCER_SHIFT_DURATION_SEC
+      );
+      if (
+        this.bouncer.state === 'EXITING_F1' ||
+        this.bouncer.state === 'CLIMBING_DOWN' ||
+        this.bouncer.state === 'WALKING_TO_EXIT'
+      ) {
+        this.bouncer.state = this.bouncer.floor === 2 ? 'PATROL' : 'ENTERING_F1';
+      }
+      this.lastEmittedBouncerSec = Math.ceil(this.bouncer.shiftRemainingSec);
+      this.spawnBurst(this.bouncer.x, this.bouncer.y - 10, 'sparkle', '#7CE8FF', 6, this.bouncer.floor);
+      this.floatingTexts.push({
+        x: this.bouncer.x,
+        y: this.bouncer.y - 18,
+        vy: -10,
+        text: `+${BOUNCER_SHIFT_DURATION_SEC}s SECURITY!`,
+        color: '#7CE8FF',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: this.bouncer.floor,
+      });
+    }
+
+    soundEngine.playBouncerTap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hirePermanentBouncer(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked || this.upgrades.bouncerPermanent) return false;
+    if (this.coins < BOUNCER_PERMANENT_COST) return false;
+
+    this.coins -= BOUNCER_PERMANENT_COST;
+    this.upgrades.bouncerPermanent = true;
+
+    if (!this.bouncer) {
+      this.bouncer = {
+        x: this.layout.roomLeftX - 10,
+        y: 72,
+        floor: 1,
+        climbTimer: 0,
+        state: 'ENTERING_F1',
+        targetCustomerId: null,
+        interveneElapsed: 0,
+        interveneDuration: 0.55,
+        isPermanent: true,
+        shiftRemainingSec: 999999,
+        shiftDurationSec: 999999,
+        animTimer: 0,
+        facing: 'right',
+      };
+    } else {
+      this.bouncer.isPermanent = true;
+      this.bouncer.shiftRemainingSec = 999999;
+      if (
+        this.bouncer.state === 'EXITING_F1' ||
+        this.bouncer.state === 'CLIMBING_DOWN' ||
+        this.bouncer.state === 'WALKING_TO_EXIT'
+      ) {
+        this.bouncer.state = this.bouncer.floor === 2 ? 'PATROL' : 'ENTERING_F1';
+      }
+    }
+
+    const bx = this.bouncer && this.bouncer.floor === 2 ? this.bouncer.x : this.layout.stairsX + 24;
+    this.lastEmittedBouncerSec = 0;
+    soundEngine.playUpgradeChime();
+    this.spawnBurst(bx, 48, 'sparkle', '#FFD166', 10, 2);
+    this.floatingTexts.push({
+      x: bx,
+      y: 34,
+      vy: -10,
+      text: 'VIP BOUNCER HIRED!',
+      color: '#FFD166',
+      life: 1.6,
+      maxLife: 1.6,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public selectBarWall(id: BarWallId): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const option = BAR_WALL_OPTIONS.find((o) => o.id === id);
+    if (!option) return false;
+    const owned = this.upgrades.ownedStyles.barWalls.includes(id);
+    if (this.upgrades.activeStyles.barWall === id) return false;
+
+    if (!owned) {
+      if (this.coins < option.cost) return false;
+      this.coins -= option.cost;
+      this.upgrades.ownedStyles.barWalls.push(id);
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 22,
+        vy: -10,
+        text: `${option.name.toUpperCase()}!`,
+        color: '#FF9AE0',
+        life: 1.3,
+        maxLife: 1.3,
+        floor: 2,
+      });
+      this.spawnBurst(Math.round(this.layout.width / 2), 24, 'sparkle', '#FF9AE0', 9, 2);
+    }
+
+    this.upgrades.activeStyles.barWall = id;
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public selectBarCounter(id: BarCounterStyleId): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const option = BAR_COUNTER_OPTIONS.find((o) => o.id === id);
+    if (!option) return false;
+    const owned = this.upgrades.ownedStyles.barCounters.includes(id);
+    if (this.upgrades.activeStyles.barCounter === id) return false;
+
+    if (!owned) {
+      if (this.coins < option.cost) return false;
+      this.coins -= option.cost;
+      this.upgrades.ownedStyles.barCounters.push(id);
+      const cx = Math.round((this.layout.barCounterLeftX + this.layout.barCounterRightX) / 2);
+      this.floatingTexts.push({
+        x: cx,
+        y: 34,
+        vy: -10,
+        text: `${option.name.toUpperCase()}!`,
+        color: '#FFE169',
+        life: 1.3,
+        maxLife: 1.3,
+        floor: 2,
+      });
+      this.spawnBurst(cx, 40, 'sparkle', '#FFE07D', 9, 2);
+    }
+
+    this.upgrades.activeStyles.barCounter = id;
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public selectBarLighting(id: BarLightingId): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const option = BAR_LIGHTING_OPTIONS.find((o) => o.id === id);
+    if (!option) return false;
+    const owned = this.upgrades.ownedStyles.barLightings.includes(id);
+    if (this.upgrades.activeStyles.barLighting === id) return false;
+
+    if (!owned) {
+      if (this.coins < option.cost) return false;
+      this.coins -= option.cost;
+      this.upgrades.ownedStyles.barLightings.push(id);
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 16,
+        vy: -10,
+        text: `${option.name.toUpperCase()}!`,
+        color: '#7CE8FF',
+        life: 1.3,
+        maxLife: 1.3,
+        floor: 2,
+      });
+      this.spawnBurst(Math.round(this.layout.width / 2), 14, 'sparkle', '#7CE8FF', 9, 2);
+    }
+
+    this.upgrades.activeStyles.barLighting = id;
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyBarDecor(id: BarDecorId): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked) return false;
+    const item = BAR_DECOR_ITEMS.find((d) => d.id === id);
+    if (!item || this.upgrades.barDecor[id] || this.coins < item.cost) return false;
+
+    this.coins -= item.cost;
+    this.upgrades.barDecor[id] = true;
+    soundEngine.playDecorPlace();
+
+    const anchorMap: Record<BarDecorId, { x: number; y: number }> = {
+      neon_cocktail: { x: this.layout.roomLeftX + 32, y: 20 },
+      velvet_rope: { x: this.layout.stairsX + 26, y: 54 },
+      dartboard: { x: this.layout.roomRightX - 24, y: 24 },
+      bottle_display: {
+        x: Math.round((this.layout.barCounterLeftX + this.layout.barCounterRightX) / 2),
+        y: 22,
+      },
+    };
+    const anchor = anchorMap[id];
+    this.spawnBurst(anchor.x, anchor.y, 'sparkle', '#FF9AE0', 9, 2);
+    this.floatingTexts.push({
+      x: anchor.x,
+      y: Math.max(12, anchor.y - 6),
+      vy: -10,
+      text: item.perkLabel,
+      color: '#FF9AE0',
+      life: 1.35,
+      maxLife: 1.35,
+      floor: 2,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // CARE: TEMP CLEANER, TEMP REPAIRMAN, ROBOT, EXTERMINATOR, TRAPS
+  // -------------------------------------------------------------------------
+
+  public hireTempCleaner(): boolean {
+    soundEngine.unlock();
+    if (this.coins < CLEANER_HIRE_COST) return false;
+    if (this.cleaner && this.cleaner.shiftRemainingSec >= CLEANER_MAX_SHIFT_SEC) {
+      return false;
+    }
+
+    this.coins -= CLEANER_HIRE_COST;
+
+    if (!this.cleaner) {
+      const startX = this.layout.roomLeftX - 10;
+      this.cleaner = {
+        x: startX,
+        y: 66,
+        floor: 1,
+        targetMessId: null,
+        targetBarTrashId: null,
+        climbTimer: 0,
+        targetX: this.layout.doorLeftX + 24,
+        targetY: 66,
+        state: 'ENTERING',
+        cleanElapsed: 0,
+        cleanDuration: CLEANER_CLEAN_TIME_SEC,
+        shiftRemainingSec: CLEANER_SHIFT_DURATION_SEC,
+        shiftDurationSec: CLEANER_SHIFT_DURATION_SEC,
+        animTimer: 0,
+        facing: 'right',
+      };
+      this.lastEmittedCleanerSec = CLEANER_SHIFT_DURATION_SEC;
+      this.floatingTexts.push({
+        x: this.layout.doorLeftX + 22,
+        y: 44,
+        vy: -10,
+        text: `CLEANER ${CLEANER_SHIFT_DURATION_SEC}s!`,
+        color: '#8FF2E1',
+        life: 1.35,
+        maxLife: 1.35,
+        floor: 1,
+      });
+    } else {
+      this.cleaner.shiftRemainingSec = Math.min(
+        CLEANER_MAX_SHIFT_SEC,
+        this.cleaner.shiftRemainingSec + CLEANER_SHIFT_DURATION_SEC
+      );
+      if (this.cleaner.state === 'EXITING') {
+        this.cleaner.state = 'IDLE';
+      }
+      this.lastEmittedCleanerSec = Math.ceil(this.cleaner.shiftRemainingSec);
+      this.spawnBurst(this.cleaner.x, 54, 'sparkle', '#FFE07D', 6, this.cleaner.floor);
+      this.floatingTexts.push({
+        x: this.cleaner.x,
+        y: 44,
+        vy: -10,
+        text: `+${CLEANER_SHIFT_DURATION_SEC}s SHIFT!`,
+        color: '#FFE07D',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: this.cleaner.floor,
+      });
+    }
+
+    soundEngine.playUpgradeChime();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireTempRepairman(): boolean {
+    soundEngine.unlock();
+    if (this.upgrades.repairmanPermanent) return false;
+    if (this.coins < REPAIRMAN_HIRE_COST) return false;
+    if (this.repairman && this.repairman.shiftRemainingSec >= REPAIRMAN_MAX_SHIFT_SEC) {
+      return false;
+    }
+
+    this.coins -= REPAIRMAN_HIRE_COST;
+
+    if (!this.repairman) {
+      const startX = this.layout.roomLeftX - 10;
+      this.repairman = {
+        x: startX,
+        y: 58,
+        floor: 1,
+        climbTimer: 0,
+        targetSystem: null,
+        targetX: this.layout.doorLeftX + 26,
+        targetY: 58,
+        state: 'ENTERING',
+        repairElapsed: 0,
+        repairDuration: REPAIRMAN_REPAIR_TIME_SEC,
+        isPermanent: false,
+        shiftRemainingSec: REPAIRMAN_SHIFT_DURATION_SEC,
+        shiftDurationSec: REPAIRMAN_SHIFT_DURATION_SEC,
+        animTimer: 0,
+        facing: 'right',
+      };
+      this.lastEmittedRepairmanSec = REPAIRMAN_SHIFT_DURATION_SEC;
+      this.floatingTexts.push({
+        x: this.layout.doorLeftX + 26,
+        y: 42,
+        vy: -10,
+        text: `REPAIRMAN ${REPAIRMAN_SHIFT_DURATION_SEC}s · TUNED UP!`,
+        color: '#FFD166',
+        life: 1.5,
+        maxLife: 1.5,
+        floor: 1,
+      });
+    } else {
+      this.repairman.shiftRemainingSec = Math.min(
+        REPAIRMAN_MAX_SHIFT_SEC,
+        this.repairman.shiftRemainingSec + REPAIRMAN_SHIFT_DURATION_SEC
+      );
+      if (this.repairman.state === 'EXITING') {
+        this.repairman.state = 'IDLE';
+      }
+      this.lastEmittedRepairmanSec = Math.ceil(this.repairman.shiftRemainingSec);
+      this.spawnBurst(this.repairman.x, this.repairman.y - 10, 'sparkle', '#FFD166', 6, this.repairman.floor);
+      this.floatingTexts.push({
+        x: this.repairman.x,
+        y: this.repairman.y - 18,
+        vy: -10,
+        text: `+${REPAIRMAN_SHIFT_DURATION_SEC}s SHIFT!`,
+        color: '#FFD166',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: this.repairman.floor,
+      });
+    }
+
+    this.refreshStaffSpeeds();
+    soundEngine.playRepairClank();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hirePermanentRepairman(): boolean {
+    soundEngine.unlock();
+    if (this.upgrades.repairmanPermanent || this.coins < REPAIRMAN_PERMANENT_COST) return false;
+
+    this.coins -= REPAIRMAN_PERMANENT_COST;
+    this.upgrades.repairmanPermanent = true;
+
+    if (!this.repairman) {
+      this.repairman = {
+        x: this.layout.roomLeftX - 10,
+        y: 58,
+        floor: 1,
+        climbTimer: 0,
+        targetSystem: null,
+        targetX: this.layout.doorLeftX + 26,
+        targetY: 58,
+        state: 'ENTERING',
+        repairElapsed: 0,
+        repairDuration: REPAIRMAN_REPAIR_TIME_SEC,
+        isPermanent: true,
+        shiftRemainingSec: 999999,
+        shiftDurationSec: 999999,
+        animTimer: 0,
+        facing: 'right',
+      };
+    } else {
+      this.repairman.isPermanent = true;
+      this.repairman.shiftRemainingSec = 999999;
+      if (this.repairman.state === 'EXITING') {
+        this.repairman.state = 'IDLE';
+      }
+    }
+
+    const rx = this.repairman.x;
+    const rFloor = this.repairman.floor;
+    this.lastEmittedRepairmanSec = 0;
+    this.refreshStaffSpeeds();
+    soundEngine.playUpgradeChime();
+    this.spawnBurst(rx, 48, 'sparkle', '#FFD166', 10, rFloor);
+    this.floatingTexts.push({
+      x: Math.max(this.layout.doorLeftX + 24, rx),
+      y: 34,
+      vy: -10,
+      text: 'CHIEF MECHANIC HIRED!',
+      color: '#FFD166',
+      life: 1.6,
+      maxLife: 1.6,
+      floor: rFloor,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireRobot(): boolean {
+    soundEngine.unlock();
+    if (this.upgrades.robotHired || this.coins < ROBOT_HIRE_COST) return false;
+
+    this.coins -= ROBOT_HIRE_COST;
+    this.upgrades.robotHired = true;
+    this.upgrades.tidyBotCount = 1;
+    this.upgrades.robotLevel = 1;
+    this.condition.robot = 100;
+    this.syncRobot();
+
+    soundEngine.playUpgradeChime();
+    const rx = this.robots[0] ? this.robots[0].x : this.layout.doorLeftX + 34;
+    this.spawnBurst(rx, 58, 'sparkle', '#7CE8D8', 10, 1);
+    this.floatingTexts.push({
+      x: rx,
+      y: 46,
+      vy: -11,
+      text: 'TIDYBOT HIRED!',
+      color: '#8FF2E1',
+      life: 1.35,
+      maxLife: 1.35,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireSecondRobot(): boolean {
+    soundEngine.unlock();
+    const currentCount = this.upgrades.robotHired
+      ? Math.max(1, this.upgrades.tidyBotCount || 1)
+      : 0;
+    if (
+      !this.upgrades.robotHired ||
+      currentCount >= MAX_ROBOTS ||
+      this.coins < ROBOT_2_HIRE_COST
+    ) {
+      return false;
+    }
+
+    this.coins -= ROBOT_2_HIRE_COST;
+    this.upgrades.tidyBotCount = 2;
+    this.syncRobot();
+
+    const bot2 = this.robots[1];
+    const rx = bot2 ? bot2.x : this.layout.doorRightX - 34;
+    const floor: 1 | 2 = bot2 ? bot2.floor : 1;
+    soundEngine.playUpgradeChime();
+    this.spawnBurst(rx, floor === 2 ? 54 : 58, 'sparkle', '#FFE07D', 12, floor);
+    this.floatingTexts.push({
+      x: rx,
+      y: floor === 2 ? 42 : 46,
+      vy: -11,
+      text: 'TIDYBOT #2 HIRED!',
+      color: '#FFE07D',
+      life: 1.45,
+      maxLife: 1.45,
+      floor,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public upgradeRobot(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.robotHired) return false;
+    const nextTier = ROBOT_TIERS[this.upgrades.robotLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.robotLevel += 1;
+    this.syncRobot();
+
+    soundEngine.playUpgradeChime();
+    const rx = this.robots[0] ? this.robots[0].x : this.layout.pickupX;
+    this.spawnBurst(rx, 58, 'bubble', '#89E7FF', 9, 1);
+    this.floatingTexts.push({
+      x: rx,
+      y: 46,
+      vy: -11,
+      text: `${nextTier.label.toUpperCase()}!`,
+      color: '#89E7FF',
+      life: 1.3,
+      maxLife: 1.3,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public selectWallpaper(id: WallpaperId): boolean {
+    soundEngine.unlock();
+    const option = WALLPAPER_OPTIONS.find((o) => o.id === id);
+    if (!option) return false;
+    const owned = this.upgrades.ownedStyles.wallpapers.includes(id);
+    if (this.upgrades.activeStyles.wallpaper === id) return false;
+
+    if (!owned) {
+      if (this.coins < option.cost) return false;
+      this.coins -= option.cost;
+      this.upgrades.ownedStyles.wallpapers.push(id);
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 18,
+        vy: -10,
+        text: `${option.name.toUpperCase()}!`,
+        color: '#FFE169',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: 1,
+      });
+      this.spawnBurst(Math.round(this.layout.width / 2), 20, 'sparkle', '#FFE07D', 8, 1);
+    }
+
+    this.upgrades.activeStyles.wallpaper = id;
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public selectFloor(id: FloorId): boolean {
+    soundEngine.unlock();
+    const option = FLOOR_OPTIONS.find((o) => o.id === id);
+    if (!option) return false;
+    const owned = this.upgrades.ownedStyles.floors.includes(id);
+    if (this.upgrades.activeStyles.floor === id) return false;
+
+    if (!owned) {
+      if (this.coins < option.cost) return false;
+      this.coins -= option.cost;
+      this.upgrades.ownedStyles.floors.push(id);
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 52,
+        vy: -10,
+        text: `${option.name.toUpperCase()}!`,
+        color: '#FFE169',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: 1,
+      });
+      this.spawnBurst(Math.round(this.layout.width / 2), 58, 'sparkle', '#FFE07D', 8, 1);
+    }
+
+    this.upgrades.activeStyles.floor = id;
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public selectTableDesign(id: TableDesignId): boolean {
+    soundEngine.unlock();
+    const option = TABLE_DESIGN_OPTIONS.find((o) => o.id === id);
+    if (!option) return false;
+    const owned = this.upgrades.ownedStyles.tables.includes(id);
+    if (this.upgrades.activeStyles.tableDesign === id) return false;
+
+    if (!owned) {
+      if (this.coins < option.cost) return false;
+      this.coins -= option.cost;
+      this.upgrades.ownedStyles.tables.push(id);
+      const midSeat =
+        this.layout.seatPositions[Math.floor(this.layout.seatPositions.length / 2)] ??
+        Math.round(this.layout.width / 2);
+      this.floatingTexts.push({
+        x: midSeat + 4,
+        y: 48,
+        vy: -10,
+        text: `${option.name.toUpperCase()}!`,
+        color: '#FFE169',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: 1,
+      });
+      this.spawnBurst(midSeat + 4, 58, 'sparkle', '#FFE07D', 8, 1);
+    }
+
+    this.upgrades.activeStyles.tableDesign = id;
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public selectUniform(id: UniformId): boolean {
+    soundEngine.unlock();
+    const option = UNIFORM_OPTIONS.find((o) => o.id === id);
+    if (!option) return false;
+    const owned = this.upgrades.ownedStyles.uniforms.includes(id);
+    if (this.upgrades.activeStyles.uniform === id) return false;
+
+    if (!owned) {
+      if (this.coins < option.cost) return false;
+      this.coins -= option.cost;
+      this.upgrades.ownedStyles.uniforms.push(id);
+      const anchorX = this.layout.pickupX;
+      this.floatingTexts.push({
+        x: anchorX,
+        y: 36,
+        vy: -10,
+        text: `${option.name.toUpperCase()}!`,
+        color: '#8FF2E1',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: 1,
+      });
+      this.spawnBurst(anchorX, 46, 'sparkle', '#8FF2E1', 8, 1);
+    }
+
+    this.upgrades.activeStyles.uniform = id;
+    soundEngine.playStyleSwap();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public repairItem(target: RepairTarget): boolean {
+    soundEngine.unlock();
+    if (target === 'robot' && !this.upgrades.robotHired) return false;
+    if (target === 'bar' && !this.upgrades.secondFloorUnlocked) return false;
+    if (target === 'exterminator') return false;
+    const costs = this.getRepairCosts();
+    const cost = costs[target];
+    if (cost <= 0 || this.coins < cost) return false;
+
+    this.coins -= cost;
+    this.condition[target] = 100;
+
+    let anchorX = this.layout.pickupX;
+    let anchorY = 30;
+    let floor: 1 | 2 = 1;
+    if (target === 'stoves') {
+      this.refreshStaffSpeeds();
+      anchorX = this.layout.stovePositions[0] ?? this.layout.pickupX;
+      anchorY = 28;
+    } else if (target === 'tables') {
+      anchorX =
+        this.layout.seatPositions[Math.floor(this.layout.seatPositions.length / 2)] ??
+        Math.round(this.layout.width / 2);
+      anchorY = 58;
+    } else if (target === 'robot') {
+      this.syncRobot();
+      const firstBot = this.robots.find((r) => r.floor === 1) ?? this.robots[0];
+      anchorX = firstBot ? firstBot.x : this.layout.doorLeftX + 34;
+      anchorY = 58;
+      floor = firstBot ? firstBot.floor : 1;
+    } else if (target === 'bar') {
+      this.syncBartenders();
+      anchorX = this.layout.bartenderPositions[0] ?? Math.round(this.layout.width / 2);
+      anchorY = 34;
+      floor = 2;
+    }
+
+    soundEngine.playRepairClank();
+    this.spawnBurst(anchorX, anchorY, 'sparkle', '#8FF2A6', 8, floor);
+    this.floatingTexts.push({
+      x: anchorX,
+      y: anchorY - 10,
+      vy: -11,
+      text: 'REPAIRED!',
+      color: '#8FF2A6',
+      life: 1.2,
+      maxLife: 1.2,
+      floor,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public repairAll(): boolean {
+    soundEngine.unlock();
+    const costs = this.getRepairCosts();
+    if (costs.total <= 0 || this.coins < costs.total) return false;
+
+    this.coins -= costs.total;
+    this.condition.stoves = 100;
+    this.condition.tables = 100;
+    if (this.upgrades.robotHired) {
+      this.condition.robot = 100;
+      this.syncRobot();
+    }
+    if (this.upgrades.secondFloorUnlocked) {
+      this.condition.bar = 100;
+      this.syncBartenders();
+    }
+
+    this.refreshStaffSpeeds();
+
+    const midX = Math.round(this.layout.width / 2);
+    soundEngine.playRepairClank();
+    this.spawnBurst(midX, 46, 'sparkle', '#8FF2A6', 12, 1);
+    this.floatingTexts.push({
+      x: midX,
+      y: 34,
+      vy: -11,
+      text: 'ALL REPAIRED!',
+      color: '#8FF2A6',
+      life: 1.35,
+      maxLife: 1.35,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public hireExterminator(): boolean {
+    soundEngine.unlock();
+    if (this.coins < EXTERMINATOR_HIRE_COST) return false;
+    const activeExt = this.exterminators[0] ?? null;
+    if (activeExt && activeExt.shiftRemainingSec >= EXTERMINATOR_MAX_SHIFT_SEC) {
+      return false;
+    }
+
+    this.coins -= EXTERMINATOR_HIRE_COST;
+    const sprayDuration = getExterminatorSprayTimeSec(
+      this.upgrades.exterminatorLevel,
+      100
+    );
+
+    const shiftDur = getExterminatorShiftDurationSec(this.upgrades.exterminatorLevel);
+    if (!activeExt) {
+      const startX = this.layout.roomLeftX - 10;
+      this.exterminators.push({
+        id: 1,
+        variant: 0,
+        homeOffset: 22,
+        x: startX,
+        y: 66,
+        targetPestId: null,
+        state: 'ENTERING',
+        sprayElapsed: 0,
+        sprayDuration,
+        shiftRemainingSec: shiftDur,
+        shiftDurationSec: shiftDur,
+        animTimer: 0,
+        facing: 'right',
+      });
+      this.lastEmittedExtSec = shiftDur;
+      this.floatingTexts.push({
+        x: this.layout.doorLeftX + 24,
+        y: 44,
+        vy: -10,
+        text: `EXTERMINATOR ${shiftDur}s!`,
+        color: '#8FF2A6',
+        life: 1.4,
+        maxLife: 1.4,
+        floor: 1,
+      });
+    } else {
+      activeExt.shiftRemainingSec = Math.min(
+        EXTERMINATOR_MAX_SHIFT_SEC,
+        activeExt.shiftRemainingSec + shiftDur
+      );
+      if (activeExt.state === 'EXITING') {
+        activeExt.state = 'IDLE';
+      }
+      this.lastEmittedExtSec = Math.ceil(activeExt.shiftRemainingSec);
+      this.spawnBurst(activeExt.x, 54, 'spray', '#96F0BC', 6, 1);
+      this.floatingTexts.push({
+        x: activeExt.x,
+        y: 44,
+        vy: -10,
+        text: `+${shiftDur}s SHIFT!`,
+        color: '#8FF2A6',
+        life: 1.25,
+        maxLife: 1.25,
+        floor: 1,
+      });
+    }
+
+    soundEngine.playUpgradeChime();
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public placePestTrap(kind: PestKind): boolean {
+    soundEngine.unlock();
+    const cost = kind === 'insect' ? BUG_TRAP_COST : RAT_TRAP_COST;
+    const cooldown = kind === 'insect' ? this.bugTrapCooldown : this.ratTrapCooldown;
+    const activeCount = this.pestTraps.filter((t) => t.kind === kind).length;
+    if (
+      cooldown > 0 ||
+      activeCount >= TRAP_MAX_ACTIVE_PER_KIND ||
+      this.coins < cost
+    ) {
+      return false;
+    }
+
+    this.coins -= cost;
+    if (kind === 'insect') {
+      this.bugTrapCooldown = BUG_TRAP_COOLDOWN_SEC;
+    } else {
+      this.ratTrapCooldown = RAT_TRAP_COOLDOWN_SEC;
+    }
+
+    const matchingPest = this.pests.find((p) => p.kind === kind);
+    const minX = this.layout.doorLeftX + 20;
+    const maxX = Math.max(minX + 10, this.layout.doorRightX - 20);
+    const rawX = matchingPest
+      ? matchingPest.x + (Math.random() - 0.5) * 14
+      : minX + Math.random() * (maxX - minX);
+    const x = Math.max(minX, Math.min(maxX, rawX));
+    const y = matchingPest
+      ? Math.max(58, Math.min(73, matchingPest.y))
+      : 63 + Math.round(Math.random() * 8);
+    const maxCharges = kind === 'insect' ? BUG_TRAP_CHARGES : RAT_TRAP_CHARGES;
+
+    this.pestTraps.push({
+      id: this.nextTrapId++,
+      kind,
+      x,
+      y,
+      chargesLeft: maxCharges,
+      maxCharges,
+      snapFlash: 0,
+    });
+
+    soundEngine.playDecorPlace();
+    this.spawnBurst(x, y - 2, 'sparkle', kind === 'insect' ? '#7CE8D8' : '#FFE07D', 5, 1);
+    this.floatingTexts.push({
+      x,
+      y: y - 10,
+      vy: -9,
+      text: kind === 'insect' ? 'BUG TRAP!' : 'RAT TRAP!',
+      color: kind === 'insect' ? '#8FF2E1' : '#FFE07D',
+      life: 1.05,
+      maxLife: 1.05,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public upgradeExterminator(): boolean {
+    soundEngine.unlock();
+    const nextTier = EXTERMINATOR_TIERS[this.upgrades.exterminatorLevel];
+    if (!nextTier || this.coins < nextTier.cost) return false;
+
+    this.coins -= nextTier.cost;
+    this.upgrades.exterminatorLevel += 1;
+    this.syncExterminators();
+    if (this.upgrades.sonicRepellerOwned) {
+      this.sonicRepellerTimer = Math.min(
+        this.sonicRepellerTimer,
+        getSonicRepellerZapIntervalSec(this.upgrades.exterminatorLevel)
+      );
+    }
+
+    const ext = this.exterminators[0];
+    const ex = ext ? ext.x : this.layout.pickupX;
+    soundEngine.playUpgradeChime();
+    this.spawnBurst(ex, 56, 'spray', '#A8F5C4', 9, 1);
+    this.floatingTexts.push({
+      x: ex,
+      y: 44,
+      vy: -11,
+      text: `${nextTier.label.toUpperCase()}!`,
+      color: '#8FF2A6',
+      life: 1.3,
+      maxLife: 1.3,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buySonicRepeller(): boolean {
+    soundEngine.unlock();
+    if (this.upgrades.sonicRepellerOwned || this.coins < SONIC_REPELLER_COST) return false;
+
+    this.coins -= SONIC_REPELLER_COST;
+    this.upgrades.sonicRepellerOwned = true;
+    this.sonicRepellerTimer = 2.0;
+
+    const rx = this.layout.roomRightX - 18;
+    soundEngine.playUpgradeChime();
+    this.spawnBurst(rx, 24, 'sparkle', '#7CE8FF', 10, 1);
+    this.floatingTexts.push({
+      x: rx - 14,
+      y: 22,
+      vy: -10,
+      text: 'SONIC REPELLER ON!',
+      color: '#7CE8FF',
+      life: 1.5,
+      maxLife: 1.5,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyTipJarUpgrade(): boolean {
+    soundEngine.unlock();
+    const cost = getTipJarCost(this.upgrades.tipJarLevel);
+    if (cost === null || this.coins < cost) return false;
+
+    this.coins -= cost;
+    this.upgrades.tipJarLevel += 1;
+    soundEngine.playServeTick();
+
+    this.spawnBurst(this.layout.pickupX, 34, 'sparkle', '#FFE07D', 4, 1);
+    this.floatingTexts.push({
+      x: this.layout.pickupX,
+      y: 26,
+      vy: -10,
+      text: '+3% TIPS',
+      color: '#FFE169',
+      life: 0.95,
+      maxLife: 0.95,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyPrepUpgrade(): boolean {
+    soundEngine.unlock();
+    const cost = getPrepCost(this.upgrades.prepLevel);
+    if (cost === null || this.coins < cost) return false;
+
+    this.coins -= cost;
+    this.upgrades.prepLevel += 1;
+    this.refreshStaffSpeeds();
+
+    soundEngine.playServeTick();
+    const anchorX = this.layout.stovePositions[0] ?? this.layout.pickupX;
+    this.spawnBurst(anchorX, 28, 'sparkle', '#8FF2E1', 4, 1);
+    this.floatingTexts.push({
+      x: anchorX,
+      y: 20,
+      vy: -10,
+      text: '+1.5% PREP',
+      color: '#8FF2E1',
+      life: 0.95,
+      maxLife: 0.95,
+      floor: 1,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public resetProgress(): void {
+    soundEngine.unlock();
+    this.coins = 30;
+    this.coinCarry = 0;
+    this.xp = 0;
+    this.level = 1;
+    this.dishesServed = 0;
+    this.barOrdersServed = 0;
+    this.walkouts = 0;
+    this.unsatisfaction = 0;
+    this.lastEmittedUnsat = 0;
+    this.condition = { stoves: 100, tables: 100, robot: 100, bar: 100, exterminator: 100 };
+    this.upgrades = createInitialUpgrades();
+    this.customers = [];
+    this.orderQueue = [];
+    this.readyDishes = [];
+    this.readyBarDishes = [];
+    this.messSpots = [];
+    this.robots = [];
+    this.cleaner = null;
+    this.lastEmittedCleanerSec = 0;
+    this.repairman = null;
+    this.lastEmittedRepairmanSec = 0;
+    this.pests = [];
+    this.pestTraps = [];
+    this.bugTrapCooldown = 0;
+    this.ratTrapCooldown = 0;
+    this.lastEmittedTrapKey = '';
+    this.exterminators = [];
+    this.lastEmittedExtSec = 0;
+    this.sonicRepellerTimer = SONIC_REPELLER_ZAP_INTERVAL_SEC;
+    this.bartenders = [];
+    this.barCustomers = [];
+    this.barOrderQueue = [];
+    this.barTrash = [];
+    this.bouncer = null;
+    this.lastEmittedBouncerSec = 0;
+    this.particles = [];
+    this.floatingTexts = [];
+    this.chefs = [];
+    this.waiters = [];
+    this.rushActive = false;
+    this.rushRemainingSec = 0;
+    this.rushCooldownSec = 32;
+    this.lastEmittedRushSec = 0;
+
+    this.dinerName = DEFAULT_DINER_NAME;
+    this.dishMastery = createInitialDishMastery();
+    this.crew = createInitialCrew();
+    this.prestigeLevel = 0;
+    this.storefrontTheme = 'retro_diner';
+    this.lifetimeCustomersServed = 0;
+    this.goldenReviewRemainingSec = 0;
+    this.lastEmittedGoldenSec = 0;
+    this.focusMode = 'off';
+    this.focusRemainingSec = 0;
+    this.lastEmittedFocusSec = 0;
+    this.breakRushRemainingSec = 0;
+    this.lastEmittedBreakSec = 0;
+    this.breakRushTier = 'standard';
+    this.rooftopVisitors = [];
+    this.herbSparkleReady = true;
+    this.herbCooldownSec = 0;
+    this.freshHarvestRemainingSec = 0;
+    this.lastEmittedHarvestSec = 0;
+    this.seenUnlocks.clear();
+
+    this.layout = computeDinerLayout(
+      this.logicalWidth,
+      this.upgrades.tableCount,
+      this.upgrades.chefCount,
+      this.upgrades.spaceLevel,
+      false,
+      this.upgrades.barSeatCount,
+      this.upgrades.bartenderCount,
+      false
+    );
+    this.paused = false;
+    this.welcomeBackNotice = null;
+    this.syncStaffCounts();
+    this.syncBartenders();
+    this.syncRobot();
+    this.syncRepairman();
+    this.syncExterminators();
+    this.syncBouncer();
+
+    this.spawnTimer = 0.5;
+    this.pestSpawnTimer = 20;
+    this.spawnCustomer(this.layout.doorLeftX + 10);
+    this.saveProgress(true);
+    this.emitHud();
+  }
+
+  // -------------------------------------------------------------------------
+  // CANVAS INTERACTIONS (FLOOR 3 ROOFTOP + FLOOR 2 + FLOOR 1)
+  // -------------------------------------------------------------------------
+
+  public handleCanvasClick(logicalX: number, logicalY: number): void {
+    soundEngine.unlock();
+
+    // 3rd Floor Rooftop Patio click zone (strictly bounded inside diner footprint so Overlay Mode stays clean)
+    if (this.layout.rooftopActive && logicalY < this.layout.floor2OffsetY) {
+      if (logicalX < this.layout.roomLeftX || logicalX > this.layout.roomRightX) {
+        return;
+      }
+      // 1. Tap visiting rooftop patron for cozy hop & emote
+      for (const v of this.rooftopVisitors) {
+        if (Math.abs(logicalX - v.x) <= 10 && logicalY >= 12 && logicalY <= ROOFTOP_LOGICAL_HEIGHT) {
+          v.hopTimer = 0.28;
+          this.spawnEmote(
+            v.x,
+            v.y - 16,
+            this.upgrades.rooftopGuitarist && Math.random() < 0.5
+              ? 'emote_note'
+              : 'emote_gold_heart',
+            3
+          );
+          soundEngine.playServeTick();
+          return;
+        }
+      }
+      // 2. Tap Acoustic Guitarist for a warm chord strum & floating notes
+      if (
+        this.upgrades.rooftopGuitarist &&
+        Math.abs(logicalX - this.layout.rooftopGuitaristX) <= 16
+      ) {
+        soundEngine.playGuitarStrum();
+        this.spawnBurst(this.layout.rooftopGuitaristX, 18, 'note', '#FFE27A', 5, 3);
+        return;
+      }
+      // 3. Interactive Herb Garden / Bonsai harvest when sparkle is ready (+15% recipe payout for 30s)
+      const herbZoneLeft = this.layout.roomLeftX + 8;
+      const herbZoneRight = Math.min(
+        this.layout.rooftopGuitaristX - 16,
+        this.layout.roomRightX - 20
+      );
+      if (
+        this.herbSparkleReady &&
+        logicalX >= herbZoneLeft &&
+        logicalX <= Math.max(herbZoneLeft + 24, herbZoneRight)
+      ) {
+        this.herbSparkleReady = false;
+        this.herbCooldownSec = HERB_HARVEST_COOLDOWN_SEC;
+        this.freshHarvestRemainingSec = FRESH_HARVEST_DURATION_SEC;
+        this.lastEmittedHarvestSec = FRESH_HARVEST_DURATION_SEC;
+        const clampedX = Math.max(
+          this.layout.roomLeftX + 46,
+          Math.min(this.layout.roomRightX - 46, Math.round(logicalX))
+        );
+        this.spawnBurst(Math.round(logicalX), 26, 'sparkle', '#8FF2A6', 9, 3);
+        this.spawnBurst(Math.round(logicalX), 24, 'sparkle', '#FFE27A', 5, 3);
+        this.floatingTexts.push({
+          x: clampedX,
+          y: 19,
+          vy: -6,
+          text: `FRESH HARVEST! +${FRESH_HARVEST_BONUS_PCT}% (${FRESH_HARVEST_DURATION_SEC}s)`,
+          color: '#8FF2A6',
+          life: 2.1,
+          maxLife: 2.1,
+          floor: 3,
+        });
+        soundEngine.playUpgradeChime();
+        this.saveProgress();
+        this.emitHud();
+        return;
+      }
+      // Gentle cozy sparkle tap anywhere else inside 3F patio
+      this.spawnBurst(logicalX, Math.max(12, logicalY), 'sparkle', '#8FF2A6', 4, 3);
+      soundEngine.playServeTick();
+      return;
+    }
+
+    // 2nd Floor click zone (floor2OffsetY..floor1OffsetY when unlocked)
+    if (this.layout.secondFloorActive && logicalY < this.layout.floor1OffsetY) {
+      const f2Y = logicalY - this.layout.floor2OffsetY;
+
+      // Sweep 2F bar trash (bottles, broken glass, spilled drinks, vomit)
+      for (let i = this.barTrash.length - 1; i >= 0; i--) {
+        const trash = this.barTrash[i];
+        if (Math.abs(logicalX - trash.x) <= 10 && Math.abs(f2Y - trash.y) <= 10) {
+          this.barTrash.splice(i, 1);
+          for (const bot of this.robots) {
+            if (bot.targetBarTrashId === trash.id) {
+              bot.targetBarTrashId = null;
+              bot.state = 'IDLE';
+              bot.cleanElapsed = 0;
+            }
+          }
+          if (this.cleaner && this.cleaner.targetBarTrashId === trash.id) {
+            this.cleaner.targetBarTrashId = null;
+            this.cleaner.state = 'IDLE';
+            this.cleaner.cleanElapsed = 0;
+          }
+          this.spawnBurst(trash.x, trash.y - 2, 'bubble', '#9CF0FF', 6, 2);
+          soundEngine.playCleanDone();
+          this.emitHud();
+          return;
+        }
+      }
+
+      // Tap Sound System for upbeat synth chord & notes
+      if (
+        this.upgrades.soundSystemLevel > 0 &&
+        Math.abs(logicalX - (this.layout.soundSystemX + 8)) <= 14 &&
+        f2Y >= 14 &&
+        f2Y <= 52
+      ) {
+        soundEngine.playLoungeChord();
+        this.spawnBurst(this.layout.soundSystemX + 8, 28, 'note', '#7CE8D8', 4, 2);
+        return;
+      }
+
+      // Tap bartender (mixing or idle) for hop, name callout, happy emote, and Rush Wave mini speed boost
+      for (const bt of this.bartenders) {
+        if (Math.abs(logicalX - bt.x) <= 14 && f2Y >= 14 && f2Y <= 44) {
+          bt.hopTimer = 0.26;
+          if (bt.state === 'MIXING') {
+            bt.mixElapsed = Math.min(bt.mixDuration, bt.mixElapsed + 0.4);
+          }
+          if (this.rushActive) {
+            bt.boostTimer = 1.0;
+          }
+          this.spawnEmote(
+            bt.x + 4,
+            16,
+            this.rushActive ? 'emote_gold_star' : 'emote_happy',
+            2
+          );
+          this.spawnBurst(bt.x, 26, 'sparkle', '#FF9AE0', 3, 2);
+          this.floatingTexts.push({
+            x: bt.x,
+            y: 12,
+            vy: -5,
+            text: this.rushActive ? 'BARTENDER +BOOST!' : 'BARTENDER',
+            color: '#FFD4F0',
+            life: 2.0,
+            maxLife: 2.0,
+            floor: 2,
+          });
+          soundEngine.playServeTick();
+          return;
+        }
+      }
+
+      // Tap VIP Bouncer on 2F for hop, 2s custom Crew name, happy emote, and Rush Wave boost
+      if (
+        this.bouncer &&
+        this.bouncer.floor === 2 &&
+        Math.abs(logicalX - this.bouncer.x) <= 11 &&
+        Math.abs(f2Y - (this.bouncer.y - 8)) <= 12
+      ) {
+        this.bouncer.hopTimer = 0.26;
+        if (this.rushActive) {
+          this.bouncer.boostTimer = 1.0;
+        }
+        this.spawnEmote(
+          this.bouncer.x,
+          this.bouncer.y - 20,
+          this.rushActive ? 'emote_gold_star' : 'emote_happy',
+          2
+        );
+        this.spawnBurst(this.bouncer.x, this.bouncer.y - 16, 'sparkle', '#D4B8FF', 4, 2);
+        this.floatingTexts.push({
+          x: this.bouncer.x,
+          y: this.bouncer.y - 22,
+          vy: -5,
+          text: this.rushActive ? `${this.crew.bouncer.name} +BOOST!` : this.crew.bouncer.name,
+          color: '#E5D1FF',
+          life: 2.0,
+          maxLife: 2.0,
+          floor: 2,
+        });
+        soundEngine.playCalmTick();
+        return;
+      }
+
+      // Tap TidyBot on 2F for cheerful hop & mini boost
+      if (this.upgrades.robotHired) {
+        for (const bot of this.robots) {
+          if (
+            bot.floor === 2 &&
+            Math.abs(logicalX - bot.x) <= 10 &&
+            Math.abs(f2Y - (bot.y - 4)) <= 10
+          ) {
+            bot.hopTimer = 0.26;
+            if (this.rushActive) {
+              bot.boostTimer = 1.0;
+            }
+            const botLabel = bot.variant === 1 ? 'TIDYBOT #2' : 'TIDYBOT';
+            this.spawnEmote(
+              bot.x,
+              bot.y - 14,
+              this.rushActive ? 'emote_gold_star' : 'emote_happy',
+              2
+            );
+            this.floatingTexts.push({
+              x: bot.x,
+              y: bot.y - 16,
+              vy: -5,
+              text: this.rushActive ? `${botLabel} +BOOST!` : botLabel,
+              color: bot.variant === 1 ? '#FFE07D' : '#9CF5C4',
+              life: 2.0,
+              maxLife: 2.0,
+              floor: 2,
+            });
+            soundEngine.playServeTick();
+            return;
+          }
+        }
+      }
+
+      // Tap bar customer for tiny floating reaction emote (heart/sparkle/note) or calm rude guest
+      for (const bc of this.barCustomers) {
+        if (bc.floor !== 2) continue;
+        if (Math.abs(logicalX - bc.x) <= 12 && Math.abs(f2Y - (bc.y - 8)) <= 12) {
+          bc.hopTimer = 0.22;
+          if (bc.isRude && bc.state === 'WAITING_FOR_DRINK') {
+            bc.patience = Math.min(bc.maxPatience, bc.patience + 1.8);
+            this.spawnEmote(bc.x, bc.y - 18, 'emote_gold_star', 2);
+            soundEngine.playCalmTick();
+          } else {
+            this.spawnEmote(
+              bc.x,
+              bc.y - 18,
+              bc.state === 'DANCING'
+                ? 'emote_note'
+                : Math.random() < 0.65
+                  ? 'emote_happy'
+                  : 'emote_gold_star',
+              2
+            );
+            soundEngine.playCocktailServe();
+          }
+          return;
+        }
+      }
+      return;
+    }
+
+    // Floor 1 local Y coordinate
+    const f1Y = logicalY - this.layout.floor1OffsetY;
+
+    // Shoo pests (always highest priority on Floor 1)
+    for (let i = this.pests.length - 1; i >= 0; i--) {
+      const p = this.pests[i];
+      if (Math.abs(logicalX - p.x) <= 10 && Math.abs(f1Y - (p.y - 3)) <= 9) {
+        this.removePestAt(i, false);
+        return;
+      }
+    }
+
+    // Sweep messes (never blocked by customer or staff clicks)
+    for (let i = this.messSpots.length - 1; i >= 0; i--) {
+      const m = this.messSpots[i];
+      if (Math.abs(logicalX - m.x) <= 10 && Math.abs(f1Y - m.y) <= 10) {
+        this.messSpots.splice(i, 1);
+        for (const bot of this.robots) {
+          if (bot.targetMessId === m.id) {
+            bot.targetMessId = null;
+            bot.state = 'IDLE';
+            bot.cleanElapsed = 0;
+          }
+        }
+        if (this.cleaner && this.cleaner.targetMessId === m.id) {
+          this.cleaner.targetMessId = null;
+          this.cleaner.state = 'IDLE';
+          this.cleaner.cleanElapsed = 0;
+        }
+        this.spawnBurst(m.x, m.y - 2, 'bubble', '#9CF0FF', 5, 1);
+        soundEngine.playCleanDone();
+        this.emitHud();
+        return;
+      }
+    }
+
+    // Tap jukebox
+    if (
+      this.upgrades.decor.jukebox &&
+      logicalX >= this.layout.jukeboxX - 4 &&
+      logicalX <= this.layout.jukeboxX + 20 &&
+      f1Y >= 30 &&
+      f1Y <= 56
+    ) {
+      soundEngine.playJukeboxNote();
+      this.spawnJukeboxNote();
+      return;
+    }
+
+    // Click Chef: 2px hop, 2s custom Crew name, happy emote, +1s Rush Wave speed boost
+    for (const chef of this.chefs) {
+      const sx = this.layout.stovePositions[chef.stationIndex] ?? chef.x;
+      if (
+        logicalX >= sx - 14 &&
+        logicalX <= sx + 14 &&
+        f1Y >= 14 &&
+        f1Y <= 44
+      ) {
+        chef.hopTimer = 0.26;
+        if (chef.state === 'COOKING') {
+          chef.cookElapsed = Math.min(chef.cookDuration, chef.cookElapsed + 0.35);
+          this.spawnBurst(sx, 30, 'sparkle', '#FFE38A', 3, 1);
+        } else {
+          this.spawnBurst(sx, 25, 'sparkle', '#FFE38A', 3, 1);
+          soundEngine.playServeTick();
+        }
+        if (this.rushActive) {
+          chef.boostTimer = 1.0;
+        }
+        this.spawnEmote(
+          sx + 5,
+          17,
+          this.rushActive ? 'emote_gold_star' : 'emote_happy',
+          1
+        );
+        this.floatingTexts.push({
+          x: sx,
+          y: 12,
+          vy: -4.5,
+          text: this.rushActive ? `${this.crew.chef.name} +BOOST!` : this.crew.chef.name,
+          color: '#FFE6A8',
+          life: 2.0,
+          maxLife: 2.0,
+          floor: 1,
+        });
+        return;
+      }
+    }
+
+    // Click Waiter: 2px hop, 2s custom Crew name, happy emote, +1s Rush Wave speed boost
+    for (const waiter of this.waiters) {
+      if (Math.abs(logicalX - waiter.x) <= 10 && Math.abs(f1Y - (waiter.y - 8)) <= 12) {
+        waiter.hopTimer = 0.26;
+        if (this.rushActive) {
+          waiter.boostTimer = 1.0;
+        }
+        this.spawnEmote(
+          waiter.x,
+          waiter.y - 21,
+          this.rushActive ? 'emote_gold_star' : 'emote_happy',
+          1
+        );
+        this.spawnBurst(waiter.x, waiter.y - 16, 'sparkle', '#9BE3FF', 3, 1);
+        this.floatingTexts.push({
+          x: waiter.x,
+          y: waiter.y - 24,
+          vy: -4.5,
+          text: this.rushActive ? `${this.crew.waiter.name} +BOOST!` : this.crew.waiter.name,
+          color: '#C7F0FF',
+          life: 2.0,
+          maxLife: 2.0,
+          floor: 1,
+        });
+        soundEngine.playServeTick();
+        return;
+      }
+    }
+
+    // Click VIP Bouncer if walking on Floor 1
+    if (
+      this.bouncer &&
+      this.bouncer.floor === 1 &&
+      Math.abs(logicalX - this.bouncer.x) <= 10 &&
+      Math.abs(f1Y - (this.bouncer.y - 8)) <= 12
+    ) {
+      this.bouncer.hopTimer = 0.26;
+      if (this.rushActive) {
+        this.bouncer.boostTimer = 1.0;
+      }
+      this.spawnEmote(
+        this.bouncer.x,
+        this.bouncer.y - 21,
+        this.rushActive ? 'emote_gold_star' : 'emote_happy',
+        1
+      );
+      this.spawnBurst(this.bouncer.x, this.bouncer.y - 16, 'sparkle', '#D4B8FF', 3, 1);
+      this.floatingTexts.push({
+        x: this.bouncer.x,
+        y: this.bouncer.y - 24,
+        vy: -4.5,
+        text: this.rushActive ? `${this.crew.bouncer.name} +BOOST!` : this.crew.bouncer.name,
+        color: '#E5D1FF',
+        life: 2.0,
+        maxLife: 2.0,
+        floor: 1,
+      });
+      soundEngine.playCalmTick();
+      return;
+    }
+
+    // Click TidyBot on Floor 1: cheerful 2px hop, name callout & Rush Wave mini speed boost
+    if (this.upgrades.robotHired) {
+      for (const bot of this.robots) {
+        if (
+          bot.floor === 1 &&
+          Math.abs(logicalX - bot.x) <= 10 &&
+          Math.abs(f1Y - (bot.y - 4)) <= 10
+        ) {
+          bot.hopTimer = 0.26;
+          if (this.rushActive) {
+            bot.boostTimer = 1.0;
+          }
+          const botLabel = bot.variant === 1 ? 'TIDYBOT #2' : 'TIDYBOT';
+          this.spawnEmote(
+            bot.x,
+            bot.y - 14,
+            this.rushActive ? 'emote_gold_star' : 'emote_happy',
+            1
+          );
+          this.floatingTexts.push({
+            x: bot.x,
+            y: bot.y - 17,
+            vy: -4.5,
+            text: this.rushActive ? `${botLabel} +BOOST!` : botLabel,
+            color: bot.variant === 1 ? '#FFE07D' : '#9CF5C4',
+            life: 2.0,
+            maxLife: 2.0,
+            floor: 1,
+          });
+          soundEngine.playServeTick();
+          return;
+        }
+      }
+    }
+
+    // Click Floor 1 customer: tiny floating reaction emote (heart/sparkle) + gentle hop
+    for (const c of this.customers) {
+      if (Math.abs(logicalX - c.x) <= 12 && Math.abs(f1Y - (c.y - 8)) <= 12) {
+        c.hopTimer = 0.22;
+        if (c.isRude && c.state === 'WAITING_FOR_ORDER') {
+          c.patience = Math.min(c.maxPatience, c.patience + 1.6);
+          this.spawnEmote(c.x, c.y - 18, 'emote_gold_star', 1);
+          soundEngine.playCalmTick();
+        } else {
+          this.spawnEmote(
+            c.x,
+            c.y - 18,
+            Math.random() < 0.65 ? 'emote_happy' : 'emote_gold_star',
+            1
+          );
+          soundEngine.playServeTick();
+        }
+        return;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // MAIN SIMULATION TICK
+  // -------------------------------------------------------------------------
+
+  public update(rawDt: number): void {
+    const dt = Math.min(Math.max(rawDt, 0), 0.05);
+
+    // Flush debounced localStorage saves every 3.5 seconds to avoid main-thread stalls
+    if (this.saveDirty) {
+      this.saveDebounceTimer += dt;
+      if (this.saveDebounceTimer >= 3.5) {
+        this.flushSaveNow();
+      }
+    }
+
+    // Real-world clock & weather sync (lightweight check every 5s)
+    this.clockSyncTimer += dt;
+    if (this.clockSyncTimer >= 5) {
+      this.clockSyncTimer = 0;
+      const nextTod = getTimeOfDay();
+      const nextWeather = resolveWeather(this.weatherSetting);
+      if (nextTod !== this.timeOfDay || nextWeather !== this.resolvedWeather) {
+        this.timeOfDay = nextTod;
+        this.resolvedWeather = nextWeather;
+        this.emitHud();
+      }
+    }
+
+    // Pomodoro / Focus timer ticks on real workday time even if diner is closed
+    if (this.focusMode !== 'off' && this.focusRemainingSec > 0) {
+      this.focusRemainingSec = Math.max(0, this.focusRemainingSec - dt);
+      const ceilFocus = Math.ceil(this.focusRemainingSec);
+      if (this.focusRemainingSec <= 0) {
+        const isDeep = this.focusMode === '50m';
+        const duration = isDeep ? BREAK_RUSH_DEEP_DURATION_SEC : BREAK_RUSH_DURATION_SEC;
+        this.focusMode = 'off';
+        this.lastEmittedFocusSec = 0;
+        this.breakRushTier = isDeep ? 'deep' : 'standard';
+        this.breakRushRemainingSec = duration;
+        this.lastEmittedBreakSec = duration;
+        soundEngine.playFocusCompleteChime();
+        this.spawnBurst(Math.round(this.layout.width / 2), 34, 'sparkle', '#FFE27A', 12, 1);
+        this.floatingTexts.push({
+          x: Math.round(this.layout.width / 2),
+          y: 22,
+          vy: -8,
+          text: isDeep ? 'DEEP BREAK RUSH! 2.5x TIP JAR (10m)' : 'BREAK RUSH! 2x TIP JAR (5m)',
+          color: '#FFE27A',
+          life: 2.6,
+          maxLife: 2.6,
+          floor: 1,
+        });
+        this.saveProgress();
+        this.emitHud();
+      } else if (ceilFocus !== this.lastEmittedFocusSec) {
+        this.lastEmittedFocusSec = ceilFocus;
+        this.focusSaveTickTimer += 1;
+        if (this.focusSaveTickTimer >= 10) {
+          this.focusSaveTickTimer = 0;
+          this.saveProgress();
+        }
+        this.emitHud();
+      }
+    }
+
+    if (this.paused) {
+      this.updateParticles(dt);
+      this.updateFloatingTexts(dt);
+      return;
+    }
+
+    this.time += dt;
+
+    // Gentle ambient rain murmur when rainy and audio is on Normal
+    if (this.resolvedWeather === 'rainy' && this.soundMode === 'normal') {
+      soundEngine.playRainAmbienceTick();
+    }
+
+    // Golden Review (+50% Coin), Break Rush (2x Tip Jar), and Fresh Harvest (+15% Recipes) timers
+    if (this.goldenReviewRemainingSec > 0) {
+      this.goldenReviewRemainingSec = Math.max(0, this.goldenReviewRemainingSec - dt);
+      const ceilGold = Math.ceil(this.goldenReviewRemainingSec);
+      if (ceilGold !== this.lastEmittedGoldenSec) {
+        this.lastEmittedGoldenSec = ceilGold;
+        this.emitHud();
+      }
+    }
+    if (this.breakRushRemainingSec > 0) {
+      this.breakRushRemainingSec = Math.max(0, this.breakRushRemainingSec - dt);
+      if (this.breakRushRemainingSec <= 0) {
+        this.breakRushTier = 'standard';
+      }
+      const ceilBreak = Math.ceil(this.breakRushRemainingSec);
+      if (ceilBreak !== this.lastEmittedBreakSec) {
+        this.lastEmittedBreakSec = ceilBreak;
+        this.emitHud();
+      }
+    }
+    if (this.freshHarvestRemainingSec > 0) {
+      this.freshHarvestRemainingSec = Math.max(0, this.freshHarvestRemainingSec - dt);
+      const ceilHarvest = Math.ceil(this.freshHarvestRemainingSec);
+      if (ceilHarvest !== this.lastEmittedHarvestSec) {
+        this.lastEmittedHarvestSec = ceilHarvest;
+        this.emitHud();
+      }
+    }
+
+    if (this.doorBellShake > 0) {
+      this.doorBellShake = Math.max(0, this.doorBellShake - dt);
+    }
+    if (this.serviceBellPulse > 0) {
+      this.serviceBellPulse = Math.max(0, this.serviceBellPulse - dt);
+    }
+
+    this.updateUnsatisfaction(dt);
+    this.updateRushWave(dt);
+    this.updateSpawner(dt);
+    this.updateCustomers(dt);
+    this.updateChefs(dt);
+    this.updateWaiters(dt);
+    this.updateRobot(dt);
+    this.updateCleaner(dt);
+    this.updateRepairman(dt);
+    this.updateTraps(dt);
+    this.updatePests(dt);
+    this.updateExterminators(dt);
+
+    if (this.upgrades.secondFloorUnlocked) {
+      this.updateBarSpawner(dt);
+      this.updateBarCustomers(dt);
+      this.updateBartenders(dt);
+      this.updateBouncer(dt);
+      for (const trash of this.barTrash) {
+        trash.age += dt;
+      }
+    }
+
+    if (this.upgrades.rooftopUnlocked) {
+      if (!this.herbSparkleReady) {
+        this.herbCooldownSec = Math.max(0, this.herbCooldownSec - dt);
+        if (this.herbCooldownSec <= 0) {
+          this.herbSparkleReady = true;
+          this.emitHud();
+        }
+      }
+      this.updateRooftopVisitors(dt);
+    }
+
+    this.updateAmbientParticles(dt);
+    this.updateParticles(dt);
+    this.updateFloatingTexts(dt);
+  }
+
+  private updateUnsatisfaction(dt: number): void {
+    const cleanliness = this.getCleanliness();
+    const aquariumMult = this.upgrades.decor.aquarium ? 0.8 : 1.0;
+    const soundTier = getSoundSystemTier(this.upgrades.soundSystemLevel);
+    const recoveryMult = 1 + soundTier.moodRecoveryPct / 100;
+
+    const vomitCount = this.barTrash.filter((t) => t.kind === 'vomit').length;
+    const otherTrash = this.barTrash.length - vomitCount;
+
+    let delta = 0;
+    if (this.pests.length > 0 && (this.customers.length > 0 || this.barCustomers.length > 0)) {
+      delta += this.pests.length * 0.32 * aquariumMult * dt;
+    }
+    if (this.barTrash.length > 0 && this.barCustomers.length > 0) {
+      delta += (vomitCount * 0.32 + otherTrash * 0.14) * aquariumMult * dt;
+    }
+    if (cleanliness < 40) {
+      delta += 0.38 * aquariumMult * dt;
+    }
+    if (this.pests.length === 0 && cleanliness >= 60 && this.unsatisfaction > 0) {
+      if (this.barTrash.length === 0) {
+        delta -= 0.5 * recoveryMult * dt;
+      } else if (vomitCount === 0 && this.barTrash.length <= 2) {
+        // 1-2 light bottles slow recovery to half speed instead of hard-freezing mood
+        delta -= 0.25 * recoveryMult * dt;
+      }
+    }
+
+    if (delta !== 0) {
+      this.unsatisfaction = Math.max(0, Math.min(100, this.unsatisfaction + delta));
+      const rounded = Math.round(this.unsatisfaction);
+      if (Math.abs(rounded - this.lastEmittedUnsat) >= 1) {
+        this.lastEmittedUnsat = rounded;
+        this.emitHud();
+      }
+    }
+  }
+
+  private updateRushWave(dt: number): void {
+    if (this.level < RUSH_UNLOCK_LEVEL) return;
+
+    if (this.rushActive) {
+      this.rushRemainingSec = Math.max(0, this.rushRemainingSec - dt);
+      const ceilSec = Math.ceil(this.rushRemainingSec);
+      if (this.rushRemainingSec <= 0) {
+        this.rushActive = false;
+        this.rushCooldownSec = getRushCooldownSec(this.level);
+        this.lastEmittedRushSec = 0;
+        this.floatingTexts.push({
+          x: Math.round(this.layout.width / 2),
+          y: 46,
+          vy: -2.2,
+          text: 'RUSH CLEARED!',
+          color: '#8FF2A6',
+          life: 1.5,
+          maxLife: 1.5,
+          floor: 1,
+        });
+        this.emitHud();
+      } else if (ceilSec !== this.lastEmittedRushSec) {
+        this.lastEmittedRushSec = ceilSec;
+        this.emitHud();
+      }
+      return;
+    }
+
+    this.rushCooldownSec -= dt;
+    if (this.rushCooldownSec <= 0) {
+      this.rushActive = true;
+      this.rushRemainingSec = RUSH_DURATION_SEC;
+      this.lastEmittedRushSec = RUSH_DURATION_SEC;
+      soundEngine.playUpgradeChime();
+      // Positioned cleanly across the counter band so it never covers Chef or stove progress bars
+      this.floatingTexts.push({
+        x: Math.round(this.layout.width / 2),
+        y: 46,
+        vy: -2.2,
+        text: 'RUSH WAVE! +25% TIPS',
+        color: '#FFD166',
+        life: 2.0,
+        maxLife: 2.0,
+        floor: 1,
+      });
+      if (this.upgrades.secondFloorUnlocked && this.level >= HAPPY_HOUR_UNLOCK_LEVEL) {
+        this.floatingTexts.push({
+          x: Math.round(this.layout.width / 2),
+          y: 44,
+          vy: -2.2,
+          text: '2F HAPPY HOUR! +35%',
+          color: '#FF9AE0',
+          life: 2.1,
+          maxLife: 2.1,
+          floor: 2,
+        });
+      }
+      this.emitHud();
+    }
+  }
+
+  public render(ctx: CanvasRenderingContext2D): void {
+    renderDinerScene(ctx, {
+      layout: this.layout,
+      time: this.time,
+      doorBellShake: this.doorBellShake,
+      serviceBellPulse: this.serviceBellPulse,
+      chefs: this.chefs,
+      waiters: this.waiters,
+      customers: this.customers,
+      readyDishes: this.readyDishes,
+      readyBarDishes: this.readyBarDishes,
+      messSpots: this.messSpots,
+      robots: this.robots,
+      cleaner: this.cleaner,
+      repairman: this.repairman,
+      pests: this.pests,
+      pestTraps: this.pestTraps,
+      exterminators: this.exterminators,
+      bartenders: this.bartenders,
+      barCustomers: this.barCustomers,
+      barTrash: this.barTrash,
+      bouncer: this.bouncer,
+      rooftopVisitors: this.rooftopVisitors,
+      herbSparkleReady: this.upgrades.rooftopUnlocked && this.herbSparkleReady,
+      freshHarvestActive: this.freshHarvestRemainingSec > 0,
+      condition: this.condition,
+      particles: this.particles,
+      floatingTexts: this.floatingTexts,
+      upgrades: this.upgrades,
+      level: this.level,
+      paused: this.paused,
+      timeOfDay: this.timeOfDay,
+      resolvedWeather: this.resolvedWeather,
+      dishMastery: this.dishMastery,
+      crew: this.crew,
+      storefrontTheme: this.storefrontTheme,
+      goldenReviewActive: this.goldenReviewRemainingSec > 0,
+      breakRushActive: this.breakRushRemainingSec > 0,
+      rushActive: this.rushActive,
+      prestigeLevel: this.prestigeLevel,
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // FLOOR 3 ROOFTOP VISITING PATRONS
+  // -------------------------------------------------------------------------
+
+  private maybeSpawnRooftopVisitor(
+    variant: number,
+    isVip: boolean,
+    vipRegular: VipRegularType | undefined,
+    baseOrderPayout: number
+  ): void {
+    if (!this.upgrades.rooftopUnlocked || !this.layout.rooftopActive) return;
+    if (this.rooftopVisitors.length >= 2) return;
+    const chance = vipRegular ? 0.75 : isVip ? 0.55 : 0.35;
+    if (Math.random() > chance) return;
+
+    const { roomLeftX, roomRightX, rooftopGuitaristX } = this.layout;
+    const minX = roomLeftX + 24;
+    const maxX = Math.max(minX + 12, Math.min(rooftopGuitaristX - 15, roomRightX - 24));
+
+    let targetX = Math.round(minX + Math.random() * (maxX - minX));
+    // Gently separate from an existing rooftop guest so they don't stand on top of each other
+    if (this.rooftopVisitors.length === 1) {
+      const otherX = this.rooftopVisitors[0].targetX;
+      if (Math.abs(targetX - otherX) < 18) {
+        targetX = otherX > (minX + maxX) / 2 ? Math.max(minX, otherX - 22) : Math.min(maxX, otherX + 22);
+      }
+    }
+
+    this.rooftopVisitors.push({
+      id: this.nextRooftopVisitorId++,
+      variant,
+      isVip,
+      vipRegular,
+      x: roomLeftX + 9,
+      y: ROOFTOP_LOGICAL_HEIGHT - 8,
+      targetX,
+      state: 'ENTERING',
+      stateTimer: 0,
+      relaxDuration: 6.5 + Math.random() * 3.0,
+      walkPhase: Math.random() * Math.PI * 2,
+      facing: 1,
+      baseOrderPayout: Math.max(8, baseOrderPayout),
+      emoteTimer: 1.4 + Math.random() * 1.4,
+    });
+  }
+
+  private updateRooftopVisitors(dt: number): void {
+    const { roomLeftX, roomRightX, rooftopGuitaristX } = this.layout;
+    const walkSpeed = 24;
+
+    for (let i = this.rooftopVisitors.length - 1; i >= 0; i--) {
+      const v = this.rooftopVisitors[i];
+      v.stateTimer += dt;
+      if (v.hopTimer && v.hopTimer > 0) {
+        v.hopTimer = Math.max(0, v.hopTimer - dt);
+      }
+
+      if (v.state === 'ENTERING') {
+        v.walkPhase += dt * 7;
+        const dx = v.targetX - v.x;
+        if (Math.abs(dx) <= 1.5) {
+          v.x = v.targetX;
+          v.state = 'RELAXING';
+          v.stateTimer = 0;
+          v.facing = v.x <= rooftopGuitaristX ? 1 : -1;
+        } else {
+          v.facing = dx >= 0 ? 1 : -1;
+          v.x += Math.sign(dx) * Math.min(Math.abs(dx), walkSpeed * dt);
+        }
+      } else if (v.state === 'RELAXING') {
+        v.emoteTimer -= dt;
+        if (v.emoteTimer <= 0) {
+          v.emoteTimer = 2.8 + Math.random() * 2.0;
+          this.spawnEmote(
+            v.x,
+            v.y - 17,
+            this.upgrades.rooftopGuitarist && Math.random() < 0.65
+              ? 'emote_note'
+              : 'emote_happy',
+            3
+          );
+        }
+        if (v.stateTimer >= v.relaxDuration) {
+          // Leave cozy +10-15% ambiance tip + music/heart emote before heading downstairs
+          const tipRatio = 0.1 + Math.random() * 0.05;
+          const tip = Math.max(2, this.addCoinsWithCarry(v.baseOrderPayout * tipRatio));
+          const textX = Math.max(roomLeftX + 26, Math.min(roomRightX - 26, Math.round(v.x)));
+          this.spawnEmote(
+            v.x,
+            v.y - 17,
+            this.upgrades.rooftopGuitarist && Math.random() < 0.5
+              ? 'emote_note'
+              : 'emote_gold_heart',
+            3
+          );
+          this.spawnBurst(v.x, v.y - 10, 'coin', '#FFE169', 4, 3);
+          this.floatingTexts.push({
+            x: textX,
+            y: v.y - 18,
+            vy: -7,
+            text: `+$${tip} PATIO`,
+            color: '#FFE27A',
+            life: 1.5,
+            maxLife: 1.5,
+            floor: 3,
+          });
+          soundEngine.playCoinChime();
+          v.state = 'EXITING';
+          v.stateTimer = 0;
+          v.facing = -1;
+          this.saveProgress();
+          this.emitHud();
+        }
+      } else if (v.state === 'EXITING') {
+        v.walkPhase += dt * 7;
+        const exitX = roomLeftX + 6;
+        const dx = exitX - v.x;
+        if (Math.abs(dx) <= 1.5) {
+          this.rooftopVisitors.splice(i, 1);
+        } else {
+          v.facing = -1;
+          v.x += Math.sign(dx) * Math.min(Math.abs(dx), walkSpeed * dt);
+        }
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // FLOOR 1 CUSTOMERS
+  // -------------------------------------------------------------------------
+
+  private getOpenSeats(): number[] {
+    const occupied = new Set<number>();
+    for (const c of this.customers) {
+      if (c.state !== 'EXITING') {
+        occupied.add(c.seatIndex);
+      }
+    }
+    const open: number[] = [];
+    for (let i = 0; i < this.layout.seatPositions.length; i++) {
+      if (!occupied.has(i)) open.push(i);
+    }
+    return open;
+  }
+
+  private pickRandomDish(): DishType {
+    const unlocked = getUnlockedDishes(this.upgrades.menuLevel);
+    if (this.resolvedWeather !== 'rainy' || unlocked.length <= 1) {
+      return unlocked[Math.floor(Math.random() * unlocked.length)] ?? 'burger';
+    }
+    // Rainy weather gently boosts order frequency for hot/cozy items (Ramen & Coffee) by +15%
+    const weights = unlocked.map((d) => (d === 'ramen' || d === 'coffee' ? 1.15 : 1.0));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let roll = Math.random() * total;
+    for (let i = 0; i < unlocked.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) return unlocked[i];
+    }
+    return unlocked[0] ?? 'burger';
+  }
+
+  private pickVipRegularType(): VipRegularType {
+    const unlocked = getUnlockedDishes(this.upgrades.menuLevel);
+    const pool: VipRegularType[] = ['food_critic', 'cozy_regular'];
+    // Allow Sleepy Dev from Lv.2+ (orders a special house coffee even before Coffee joins the main menu)
+    if (unlocked.includes('coffee') || this.level >= 2) {
+      pool.push('sleepy_dev');
+    }
+    return pool[Math.floor(Math.random() * pool.length)] ?? 'cozy_regular';
+  }
+
+  private spawnCustomer(startX?: number): void {
+    const openSeats = this.getOpenSeats();
+    if (openSeats.length === 0) return;
+
+    const seatIndex = openSeats[Math.floor(Math.random() * openSeats.length)];
+    const isRude =
+      startX === undefined &&
+      Math.random() < getRudeSpawnChance(this.level, this.dishesServed, this.rushActive);
+    const rudePatience = getRudePatienceSec(
+      this.level,
+      this.upgrades.tableLevel,
+      this.upgrades.decor,
+      this.upgrades.danceFloorLevel
+    );
+
+    // Named VIP Regulars (Sleepy Dev, Food Critic, Cozy Regular) occasionally drop in
+    const activeNamedRegular = this.customers.some(
+      (c) => c.vipRegular !== undefined && c.state !== 'EXITING'
+    );
+    let vipRegular: VipRegularType | undefined;
+    if (!isRude && startX === undefined && !activeNamedRegular && Math.random() < VIP_REGULAR_SPAWN_CHANCE) {
+      vipRegular = this.pickVipRegularType();
+    }
+
+    // Rude guests are impatient; regular guests are forgiving while working
+    const isVip =
+      !isRude &&
+      !vipRegular &&
+      startX === undefined &&
+      this.level >= VIP_UNLOCK_LEVEL &&
+      Math.random() < VIP_SPAWN_CHANCE;
+    const maxPatience = isRude ? rudePatience : rudePatience * 3.4;
+
+    const dish: DishType = vipRegular === 'sleepy_dev' ? 'coffee' : this.pickRandomDish();
+
+    const customer: Customer = {
+      id: this.nextCustomerId++,
+      variant: Math.floor(Math.random() * CUSTOMER_VARIANT_COUNT),
+      x: startX ?? this.layout.roomLeftX - 18,
+      y: 74,
+      seatIndex,
+      dish,
+      state: 'ENTERING',
+      stateTimer: 0,
+      eatDuration: isRude ? 2.5 + Math.random() * 0.5 : 3.1 + Math.random() * 0.9,
+      walkPhase: Math.random() * 4,
+      facing: 'right',
+      orderPlaced: false,
+      served: false,
+      blinkTimer: 0,
+      happyTimer: 0,
+      isRude,
+      isVip,
+      vipRegular,
+      patience: maxPatience,
+      maxPatience,
+      exitMode: 'happy',
+      angryPuffTimer: 0.4,
+    };
+
+    this.customers.push(customer);
+    this.doorBellShake = 0.65;
+    soundEngine.playDoorBell();
+
+    // Arrival '♪' pixel emote when entering during Happy Hour or while the 3F Acoustic Guitarist is playing
+    const happyHourNow = this.rushActive && this.level >= HAPPY_HOUR_UNLOCK_LEVEL;
+    const guitaristPlaying = this.upgrades.rooftopUnlocked && this.upgrades.rooftopGuitarist;
+    if (happyHourNow || guitaristPlaying) {
+      this.spawnEmote(
+        Math.max(this.layout.roomLeftX + 10, customer.x + 12),
+        customer.y - 18,
+        'emote_note',
+        1
+      );
+    }
+  }
+
+  private updateSpawner(dt: number): void {
+    const openSeats = this.getOpenSeats();
+    if (openSeats.length === 0) {
+      this.spawnTimer = 1.0;
+      return;
+    }
+
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.spawnCustomer();
+      const jukeboxFactor = this.upgrades.decor.jukebox ? 0.9 : 1;
+      const tableFactor = Math.max(0.62, 1 - (this.upgrades.tableCount - MIN_TABLES) * 0.09);
+      const levelFactor = getArrivalPaceMultiplier(this.level);
+      const rushFactor = this.rushActive ? RUSH_PACE_MULTIPLIER : 1;
+      const unsatFactor = getUnsatisfactionEffects(this.unsatisfaction).arrivalMultiplier;
+      const baseGap = this.upgrades.tableCount <= 2 ? 1.45 + Math.random() * 0.9 : 1.85 + Math.random() * 1.15;
+      this.spawnTimer =
+        baseGap *
+        jukeboxFactor *
+        tableFactor *
+        levelFactor *
+        rushFactor *
+        unsatFactor;
+    }
+  }
+
+  private updateCustomers(dt: number): void {
+    const baseWalkSpeed = 32;
+    const unsatDrain = getUnsatisfactionEffects(this.unsatisfaction).patienceDrainMultiplier;
+
+    for (let i = this.customers.length - 1; i >= 0; i--) {
+      const c = this.customers[i];
+      if (c.hopTimer && c.hopTimer > 0) {
+        c.hopTimer = Math.max(0, c.hopTimer - dt);
+      }
+      const walkSpeed = c.isRude ? baseWalkSpeed * 1.15 : baseWalkSpeed;
+      const targetSeatX = (this.layout.seatPositions[c.seatIndex] ?? 160) - 7;
+
+      if (c.state === 'ENTERING') {
+        c.facing = 'right';
+        c.walkPhase += dt;
+        const dx = targetSeatX - c.x;
+        if (Math.abs(dx) <= walkSpeed * dt + 0.5) {
+          c.x = targetSeatX;
+          c.y = 68;
+          c.state = 'WAITING_FOR_ORDER';
+          c.stateTimer = 0;
+          c.facing = 'right';
+          if (!c.orderPlaced) {
+            c.orderPlaced = true;
+            this.orderQueue.push({
+              orderId: this.nextOrderId++,
+              customerId: c.id,
+              seatIndex: c.seatIndex,
+              dish: c.dish,
+            });
+          }
+        } else {
+          c.x += Math.sign(dx) * walkSpeed * dt;
+        }
+      } else if (c.state === 'WAITING_FOR_ORDER') {
+        c.stateTimer += dt;
+        if (c.blinkTimer > 0) {
+          c.blinkTimer = Math.max(0, c.blinkTimer - dt);
+        } else if (Math.random() < dt * 0.32) {
+          c.blinkTimer = 0.14;
+        }
+
+        // Calm, stress-free '...' pixel emote if a regular patron has been waiting a while
+        if (!c.isRude && c.stateTimer >= 6.5) {
+          c.waitDotsTimer = (c.waitDotsTimer ?? 0) - dt;
+          if (c.waitDotsTimer <= 0) {
+            c.waitDotsTimer = 6.5;
+            this.spawnEmote(c.x + 10, c.y - 21, 'emote_dots', 1);
+          }
+        }
+
+        const pestDrain = this.pests.length > 0 ? 1 + this.pests.length * 0.1 : 1;
+        if (c.isRude) {
+          c.patience -= dt * pestDrain * unsatDrain;
+          const ratio = c.patience / Math.max(0.1, c.maxPatience);
+          if (ratio < 0.4) {
+            c.angryPuffTimer -= dt;
+            if (c.angryPuffTimer <= 0) {
+              c.angryPuffTimer = ratio < 0.2 ? 0.36 : 0.65;
+              this.particles.push({
+                x: c.x + (Math.random() - 0.5) * 6,
+                y: c.y - 16,
+                vx: (Math.random() - 0.5) * 5,
+                vy: -12,
+                life: 0.55,
+                maxLife: 0.55,
+                kind: 'anger',
+                color: '#FF5C4D',
+                size: 3,
+                floor: 1,
+              });
+            }
+          }
+          if (c.patience <= 0) {
+            this.triggerRudeWalkout(c);
+          }
+        } else if (this.level >= 3) {
+          // Regular customers only lose patience slowly if left waiting very long
+          c.patience -= dt * pestDrain * 0.85;
+          if (c.patience <= 0) {
+            this.triggerRudeWalkout(c);
+          }
+        }
+      } else if (c.state === 'EATING') {
+        c.stateTimer += dt;
+        if (Math.random() < dt * 2.2) {
+          this.particles.push({
+            x: targetSeatX + 12 + (Math.random() - 0.5) * 4,
+            y: 58,
+            vx: (Math.random() - 0.5) * 4,
+            vy: -8 - Math.random() * 5,
+            life: 0.65,
+            maxLife: 0.65,
+            kind: 'steam',
+            color: '#FFF9ED',
+            size: 1,
+            floor: 1,
+          });
+        }
+
+        if (c.stateTimer >= c.eatDuration) {
+          this.completeCustomerMeal(c);
+        }
+      } else if (c.state === 'EXITING') {
+        c.walkPhase += dt;
+        c.y = 74;
+        if (c.exitMode === 'angry') {
+          c.facing = 'left';
+          c.x -= baseWalkSpeed * 1.48 * dt;
+          if (c.x < this.layout.roomLeftX - 22) {
+            this.customers.splice(i, 1);
+          }
+        } else {
+          c.facing = 'right';
+          c.x += baseWalkSpeed * 1.05 * dt;
+          if (c.x > this.layout.roomRightX + 22) {
+            this.customers.splice(i, 1);
+          }
+        }
+      }
+    }
+  }
+
+  private triggerRudeWalkout(c: Customer): void {
+    this.orderQueue = this.orderQueue.filter((o) => o.customerId !== c.id);
+
+    const rawPenalty = getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel);
+    const maxDeductible = Math.max(0, this.coins - WALKOUT_COIN_FLOOR);
+    const penalty = Math.min(maxDeductible, rawPenalty);
+    this.coins -= penalty;
+    this.walkouts += 1;
+
+    const aquariumMult = this.upgrades.decor.aquarium ? 0.8 : 1.0;
+    const unsatGain = Math.round(
+      (c.isRude ? UNSATISFACTION_WALKOUT_GAIN : 14) * aquariumMult
+    );
+    this.unsatisfaction = Math.min(100, this.unsatisfaction + unsatGain);
+    this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+
+    this.condition.tables = Math.max(
+      0,
+      this.condition.tables -
+        2.4 * getWearMultiplier(this.level, this.upgrades.decor.fireplace, this.isRepairmanOnDuty())
+    );
+    this.spawnMessSpot(c.seatIndex);
+
+    c.state = 'EXITING';
+    c.exitMode = 'angry';
+    c.stateTimer = 0;
+    c.y = 74;
+    c.facing = 'left';
+    this.doorBellShake = 0.8;
+
+    soundEngine.playAngryLeave();
+    this.spawnBurst(c.x, c.y - 12, 'anger', '#FF594A', 7, 1);
+    this.floatingTexts.push({
+      x: c.x + 6,
+      y: c.y - 20,
+      vy: -13,
+      text: penalty > 0 ? `UNHAPPY! -$${penalty}` : 'UNHAPPY!',
+      color: '#FF7061',
+      life: 1.55,
+      maxLife: 1.55,
+      floor: 1,
+    });
+
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  private recordRecipeServed(recipe: RecipeId, x: number, y: number, floor: 1 | 2): void {
+    const prevCount = this.dishMastery[recipe] ?? 0;
+    const prevStars = getDishMasteryStars(prevCount, recipe);
+    const nextCount = prevCount + 1;
+    this.dishMastery[recipe] = nextCount;
+    const nextStars = getDishMasteryStars(nextCount, recipe);
+
+    if (nextStars > prevStars) {
+      soundEngine.playMasteryStar();
+      this.spawnBurst(x, y - 10, 'sparkle', '#FFE27A', 9, floor);
+      const starIcons = '★'.repeat(nextStars);
+      this.floatingTexts.push({
+        x,
+        y: y - 28,
+        vy: -9,
+        text: `${getRecipeDisplayName(recipe).toUpperCase()} ${starIcons}!`,
+        color: '#FFE873',
+        life: 2.1,
+        maxLife: 2.1,
+        floor,
+      });
+    }
+  }
+
+  private completeCustomerMeal(c: Customer): void {
+    const breakRushActive = this.breakRushRemainingSec > 0;
+    const breakRushDeep = breakRushActive && this.breakRushTier === 'deep';
+    const rawBase = getDishValueRaw(
+      c.dish,
+      this.upgrades,
+      this.getCleanliness(),
+      this.condition.tables,
+      this.pests.length,
+      this.unsatisfaction,
+      this.level,
+      this.dishMastery[c.dish] ?? 0,
+      this.prestigeLevel,
+      breakRushActive,
+      this.freshHarvestRemainingSec > 0,
+      breakRushDeep
+    );
+    const rudeMult = c.isRude ? RUDE_TIP_MULTIPLIER : 1;
+    const rushMult = this.rushActive ? RUSH_TIP_MULTIPLIER : 1;
+    const vipMult =
+      c.vipRegular === 'sleepy_dev'
+        ? SLEEPY_DEV_TIP_MULTIPLIER
+        : c.isVip
+          ? VIP_TIP_MULTIPLIER
+          : 1;
+    const goldenMult = this.goldenReviewRemainingSec > 0 ? GOLDEN_REVIEW_MULTIPLIER : 1;
+    const payout = this.addCoinsWithCarry(rawBase * rudeMult * rushMult * vipMult * goldenMult);
+
+    const extraXp = c.vipRegular === 'cozy_regular' ? COZY_REGULAR_XP_BURST : 0;
+    const xpGain =
+      getDishXp(c.dish, this.upgrades.decor.bookshelf) +
+      (c.isRude ? 4 : 0) +
+      (c.isVip ? VIP_XP_BONUS : 0) +
+      extraXp;
+    this.dishesServed += 1;
+    this.lifetimeCustomersServed += 1;
+    this.recordRecipeServed(c.dish, c.x + 6, c.y, 1);
+
+    // Food Critic grants a 60s Golden Review (+50% Coin) buff when served cleanly!
+    if (c.vipRegular === 'food_critic' && this.getCleanliness() >= 55 && this.pests.length === 0) {
+      this.goldenReviewRemainingSec = GOLDEN_REVIEW_DURATION_SEC;
+      this.lastEmittedGoldenSec = GOLDEN_REVIEW_DURATION_SEC;
+      soundEngine.playMasteryStar();
+      this.spawnBurst(c.x + 4, c.y - 16, 'sparkle', '#FFE873', 9, 1);
+      this.floatingTexts.push({
+        x: c.x + 4,
+        y: c.y - 26,
+        vy: -10,
+        text: 'GOLDEN REVIEW! +50% COINS (60s)',
+        color: '#FFE873',
+        life: 2.2,
+        maxLife: 2.2,
+        floor: 1,
+      });
+    } else if (c.vipRegular === 'cozy_regular') {
+      this.spawnBurst(c.x + 4, c.y - 15, 'sparkle', '#8FF2A6', 7, 1);
+      this.floatingTexts.push({
+        x: c.x + 4,
+        y: c.y - 26,
+        vy: -10,
+        text: `COZY REGULAR +${COZY_REGULAR_XP_BURST} XP!`,
+        color: '#B4E8A5',
+        life: 1.8,
+        maxLife: 1.8,
+        floor: 1,
+      });
+    }
+
+    // Happy meals soothe the Unsatisfaction Meter
+    const soundTier = getSoundSystemTier(this.upgrades.soundSystemLevel);
+    const calmBonus = 1 + soundTier.moodRecoveryPct / 100;
+    this.unsatisfaction = Math.max(0, this.unsatisfaction - (c.isRude ? 7 : 5) * calmBonus);
+    this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+
+    const wearMult = getWearMultiplier(
+      this.level,
+      this.upgrades.decor.fireplace,
+      this.isRepairmanOnDuty()
+    );
+    this.condition.tables = Math.max(0, this.condition.tables - 1.3 * wearMult);
+    if (Math.random() < getSpillChance(this.level, this.upgrades.decor.chandelier)) {
+      this.spawnMessSpot(c.seatIndex);
+    }
+
+    const leveledUp = this.grantXpAndCheckLevel(xpGain);
+
+    const label =
+      c.vipRegular === 'sleepy_dev'
+        ? `SLEEPY DEV +$${payout}!`
+        : c.vipRegular === 'food_critic'
+          ? `CRITIC +$${payout}!`
+          : c.vipRegular === 'cozy_regular'
+            ? `+$${payout} ♥`
+            : c.isVip
+              ? `VIP +$${payout}!`
+              : c.isRude
+                ? `+$${payout} TIP!`
+                : this.rushActive
+                  ? `+$${payout} RUSH!`
+                  : `+$${payout}`;
+    this.maybeSpawnRooftopVisitor(c.variant, Boolean(c.isVip), c.vipRegular, payout);
+    this.floatingTexts.push({
+      x: c.x + 8,
+      y: c.y - 16,
+      vy: -14,
+      text: label,
+      color:
+        c.vipRegular === 'sleepy_dev'
+          ? '#89E7FF'
+          : c.vipRegular === 'food_critic' || c.isVip
+            ? '#FFE873'
+            : c.isRude
+              ? '#8FF2A6'
+              : this.rushActive
+                ? '#FFD166'
+                : '#FFE169',
+      life: c.isVip || c.vipRegular ? 1.5 : 1.2,
+      maxLife: c.isVip || c.vipRegular ? 1.5 : 1.2,
+      floor: 1,
+    });
+    this.spawnBurst(
+      c.x + 8,
+      c.y - 10,
+      'coin',
+      '#FFE169',
+      c.isVip || c.vipRegular ? 8 : c.isRude ? 6 : 4,
+      1
+    );
+    if (c.isVip || c.vipRegular) {
+      this.spawnBurst(c.x + 4, c.y - 14, 'sparkle', '#FFF099', 5, 1);
+    }
+    // Floating golden '♥' or '★' pixel emote when finishing a 3★ Mastered dish
+    if (getDishMasteryStars(this.dishMastery[c.dish] ?? 0, c.dish) === 3) {
+      this.spawnEmote(
+        c.x + 2,
+        c.y - 19,
+        Math.random() < 0.5 ? 'emote_gold_heart' : 'emote_gold_star',
+        1
+      );
+    }
+    this.particles.push({
+      x: c.x + 2,
+      y: c.y - 17,
+      vx: -3,
+      vy: -13,
+      life: 0.95,
+      maxLife: 0.95,
+      kind: 'heart',
+      color: '#E85D68',
+      size: 3,
+      floor: 1,
+    });
+
+    if (leveledUp) {
+      soundEngine.playLevelUp();
+    } else {
+      soundEngine.playCoinChime();
+    }
+
+    c.state = 'EXITING';
+    c.exitMode = 'happy';
+    c.stateTimer = 0;
+    c.y = 74;
+
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  // -------------------------------------------------------------------------
+  // 2ND FLOOR BAR & LOUNGE SIMULATION
+  // -------------------------------------------------------------------------
+
+  private getOpenBarSeats(): number[] {
+    const occupied = new Set<number>();
+    for (const bc of this.barCustomers) {
+      if (
+        bc.state !== 'DANCING' &&
+        bc.state !== 'WALKING_TO_STAIRS' &&
+        bc.state !== 'CLIMBING_DOWN' &&
+        bc.state !== 'EXITING_F1'
+      ) {
+        occupied.add(bc.seatIndex);
+      }
+    }
+    const open: number[] = [];
+    const unlockedBarSeatCount = Math.min(
+      this.upgrades.barSeatCount,
+      this.layout.barSeatPositions.length
+    );
+    for (let i = 0; i < unlockedBarSeatCount; i++) {
+      if (!occupied.has(i)) open.push(i);
+    }
+    return open;
+  }
+
+  private pickRandomBarDish(): BarDishType {
+    const unlocked = getUnlockedBarDishes(this.upgrades.barMenuLevel);
+    return unlocked[Math.floor(Math.random() * unlocked.length)] ?? 'craft_beer';
+  }
+
+  private spawnBarCustomer(): void {
+    const openSeats = this.getOpenBarSeats();
+    if (openSeats.length === 0) return;
+    const seatIndex = openSeats[Math.floor(Math.random() * openSeats.length)];
+    const isRude = Math.random() < getBarRudeSpawnChance(this.level, this.rushActive);
+    const isVip =
+      !isRude && this.level >= VIP_UNLOCK_LEVEL && Math.random() < VIP_SPAWN_CHANCE;
+    const ropeMult = this.upgrades.barDecor.velvet_rope ? 1.14 : 1.0;
+    const bouncerMult = this.isBouncerActive() ? BOUNCER_PATIENCE_BONUS : 1.0;
+    const maxPatience = isRude
+      ? getRudePatienceSec(
+          this.level,
+          this.upgrades.tableLevel,
+          this.upgrades.decor,
+          this.upgrades.danceFloorLevel
+        ) *
+        1.12 *
+        ropeMult *
+        bouncerMult
+      : 45;
+
+    this.barCustomers.push({
+      id: this.nextBarCustomerId++,
+      variant: Math.floor(Math.random() * CUSTOMER_VARIANT_COUNT),
+      floor: 1,
+      x: this.layout.roomLeftX - 14,
+      y: 72,
+      seatIndex,
+      dish: this.pickRandomBarDish(),
+      state: 'ENTERING_F1',
+      stateTimer: 0,
+      enjoyDuration: 3.2 + Math.random() * 1.1,
+      danceDuration: 5.2 + Math.random() * 2.4,
+      danceTargetX:
+        this.layout.danceFloorLeftX +
+        8 +
+        Math.random() * Math.max(8, this.layout.danceFloorWidth - 16),
+      danceTipTimer: 2.3,
+      walkPhase: Math.random() * 4,
+      facing: 'right',
+      orderPlaced: false,
+      served: false,
+      isRude,
+      isVip,
+      patience: maxPatience,
+      maxPatience,
+      exitMode: 'happy',
+      angryPuffTimer: 0.4,
+      calmedByBouncer: false,
+    });
+
+    this.doorBellShake = 0.45;
+
+    // Arrival '♪' emote during Happy Hour or while the 3F Acoustic Guitarist is playing
+    const happyHourNow = this.rushActive && this.level >= HAPPY_HOUR_UNLOCK_LEVEL;
+    const guitaristPlaying = this.upgrades.rooftopUnlocked && this.upgrades.rooftopGuitarist;
+    if (happyHourNow || guitaristPlaying) {
+      this.spawnEmote(this.layout.roomLeftX + 10, 56, 'emote_note', 1);
+    }
+  }
+
+  private spawnBarTrash(anchorX: number, rowdy = false): void {
+    if (this.level < BAR_TRASH_UNLOCK_LEVEL) return;
+    if (this.barTrash.length >= MAX_BAR_TRASH) return;
+    const minX = this.layout.roomLeftX + 20;
+    const maxX = Math.max(minX + 12, this.layout.roomRightX - 20);
+    const x = Math.max(minX, Math.min(maxX, anchorX + Math.round((Math.random() - 0.5) * 18)));
+    const y = 60 + Math.round(Math.random() * 7);
+
+    const roll = Math.random();
+    let kind: BarTrashKind;
+    if (rowdy) {
+      kind =
+        roll < 0.36
+          ? 'vomit'
+          : roll < 0.64
+            ? 'broken_glass'
+            : roll < 0.84
+              ? 'bottle'
+              : 'spilled_drink';
+    } else {
+      kind =
+        roll < 0.38
+          ? 'bottle'
+          : roll < 0.66
+            ? 'spilled_drink'
+            : roll < 0.84
+              ? 'broken_glass'
+              : 'vomit';
+    }
+
+    this.barTrash.push({
+      id: this.nextBarTrashId++,
+      x,
+      y,
+      kind,
+      age: 0,
+    });
+    soundEngine.playBarTrashDrop();
+    this.emitHud();
+  }
+
+  private updateBarSpawner(dt: number): void {
+    const openSeats = this.getOpenBarSeats();
+    if (openSeats.length === 0) {
+      this.barSpawnTimer = 1.4;
+      return;
+    }
+
+    this.barSpawnTimer -= dt;
+    if (this.barSpawnTimer <= 0) {
+      this.spawnBarCustomer();
+      const soundBoost = 1 - Math.min(0.28, this.upgrades.soundSystemLevel * 0.028);
+      const danceBoost = 1 - Math.min(0.22, this.upgrades.danceFloorLevel * 0.022);
+      const rushFactor = this.rushActive ? 0.78 : 1.0;
+      const unsatFactor = getUnsatisfactionEffects(this.unsatisfaction).arrivalMultiplier;
+      this.barSpawnTimer =
+        (2.8 + Math.random() * 1.6) * soundBoost * danceBoost * rushFactor * unsatFactor;
+    }
+  }
+
+  private updateBarCustomers(dt: number): void {
+    const walkSpeed = 34;
+    const stairsBaseX = this.layout.stairsX + 7;
+    const unsatDrain = getUnsatisfactionEffects(this.unsatisfaction).patienceDrainMultiplier;
+
+    for (let i = this.barCustomers.length - 1; i >= 0; i--) {
+      const bc = this.barCustomers[i];
+      if (bc.hopTimer && bc.hopTimer > 0) {
+        bc.hopTimer = Math.max(0, bc.hopTimer - dt);
+      }
+
+      if (bc.state === 'ENTERING_F1') {
+        bc.floor = 1;
+        bc.y = 72;
+        bc.walkPhase += dt;
+        const dx = stairsBaseX - bc.x;
+        if (Math.abs(dx) <= walkSpeed * dt + 1) {
+          bc.x = stairsBaseX;
+          bc.state = 'CLIMBING_UP';
+          bc.stateTimer = 0;
+        } else {
+          bc.facing = dx >= 0 ? 'right' : 'left';
+          bc.x += Math.sign(dx) * walkSpeed * dt;
+        }
+      } else if (bc.state === 'CLIMBING_UP') {
+        bc.walkPhase += dt * 1.2;
+        bc.stateTimer += dt;
+        // Rise up the staircase onto Floor 2
+        if (bc.stateTimer < 0.55) {
+          bc.floor = 1;
+          bc.y = 72 - (bc.stateTimer / 0.55) * 44;
+          bc.x = stairsBaseX + (bc.stateTimer / 0.55) * 6;
+        } else if (bc.stateTimer < 1.0) {
+          bc.floor = 2;
+          const p = (bc.stateTimer - 0.55) / 0.45;
+          bc.y = 66 - p * 8;
+          bc.x = stairsBaseX + 6;
+        } else {
+          bc.floor = 2;
+          bc.y = 60;
+          bc.state = 'WALKING_TO_SEAT';
+          bc.stateTimer = 0;
+        }
+      } else if (bc.state === 'WALKING_TO_SEAT') {
+        bc.floor = 2;
+        bc.walkPhase += dt;
+        const seatX = this.layout.barSeatPositions[bc.seatIndex] ?? this.layout.barCounterLeftX + 18;
+        const dx = seatX - bc.x;
+        if (Math.abs(dx) <= walkSpeed * dt + 1) {
+          bc.x = seatX;
+          bc.y = 56;
+          bc.facing = 'right';
+          bc.state = 'WAITING_FOR_DRINK';
+          bc.stateTimer = 0;
+          if (!bc.orderPlaced) {
+            bc.orderPlaced = true;
+            this.barOrderQueue.push({
+              orderId: this.nextBarOrderId++,
+              customerId: bc.id,
+              seatIndex: bc.seatIndex,
+              dish: bc.dish,
+            });
+          }
+        } else {
+          bc.facing = dx >= 0 ? 'right' : 'left';
+          bc.x += Math.sign(dx) * walkSpeed * dt;
+        }
+      } else if (bc.state === 'WAITING_FOR_DRINK') {
+        bc.stateTimer += dt;
+        if (!bc.isRude && bc.stateTimer >= 6.5) {
+          bc.waitDotsTimer = (bc.waitDotsTimer ?? 0) - dt;
+          if (bc.waitDotsTimer <= 0) {
+            bc.waitDotsTimer = 6.5;
+            this.spawnEmote(bc.x + 10, bc.y - 21, 'emote_dots', 2);
+          }
+        }
+        const orderAlreadyPlated = this.readyBarDishes.some((r) => r.customerId === bc.id);
+        if (bc.isRude && !orderAlreadyPlated) {
+          bc.patience -= dt * unsatDrain;
+          const ratio = bc.patience / Math.max(0.1, bc.maxPatience);
+          if (ratio < 0.45) {
+            bc.angryPuffTimer = (bc.angryPuffTimer ?? 0.4) - dt;
+            if (bc.angryPuffTimer <= 0) {
+              bc.angryPuffTimer = ratio < 0.22 ? 0.36 : 0.65;
+              this.particles.push({
+                x: bc.x + (Math.random() - 0.5) * 6,
+                y: bc.y - 16,
+                vx: (Math.random() - 0.5) * 5,
+                vy: -12,
+                life: 0.55,
+                maxLife: 0.55,
+                kind: 'anger',
+                color: '#FF5C4D',
+                size: 3,
+                floor: 2,
+              });
+            }
+          }
+          if (bc.patience <= 0) {
+            this.triggerBarWalkout(bc);
+          }
+        }
+      } else if (bc.state === 'ENJOYING') {
+        bc.stateTimer += dt;
+        if (bc.stateTimer >= bc.enjoyDuration) {
+          this.completeBarOrder(bc);
+        }
+      } else if (bc.state === 'DANCING') {
+        bc.floor = 2;
+        bc.walkPhase += dt * 1.6;
+        bc.stateTimer += dt;
+        bc.danceTipTimer -= dt;
+
+        // Groove smoothly back and forth across the dance floor
+        const dx = bc.danceTargetX - bc.x;
+        if (Math.abs(dx) > 2) {
+          bc.facing = dx >= 0 ? 'right' : 'left';
+          bc.x += Math.sign(dx) * 18 * dt;
+        } else if (Math.random() < dt * 1.2) {
+          bc.danceTargetX =
+            this.layout.danceFloorLeftX +
+            7 +
+            Math.random() * Math.max(8, this.layout.danceFloorWidth - 14);
+        }
+
+        // Drop bonus dance floor tips while grooving!
+        if (bc.danceTipTimer <= 0) {
+          bc.danceTipTimer = 2.4;
+          const danceTier = getDanceFloorTier(this.upgrades.danceFloorLevel);
+          if (danceTier.danceTipBase > 0) {
+            const soundBonus = 1 + getSoundSystemTier(this.upgrades.soundSystemLevel).tipBonusPct / 100;
+            const tip = this.addCoinsWithCarry(danceTier.danceTipBase * soundBonus);
+            this.unsatisfaction = Math.max(0, this.unsatisfaction - 2);
+            this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+            this.spawnBurst(bc.x, bc.y - 12, 'note', '#FF9AE0', 3, 2);
+            this.floatingTexts.push({
+              x: bc.x,
+              y: bc.y - 20,
+              vy: -12,
+              text: `+$${tip} GROOVE!`,
+              color: '#FF9AE0',
+              life: 1.05,
+              maxLife: 1.05,
+              floor: 2,
+            });
+            this.saveProgress();
+            this.emitHud();
+          }
+        }
+
+        if (bc.stateTimer >= bc.danceDuration) {
+          if (
+            this.level >= BAR_TRASH_UNLOCK_LEVEL &&
+            Math.random() < getBarTrashChance(this.level, this.upgrades.barDecor.dartboard) * 0.55
+          ) {
+            this.spawnBarTrash(bc.x, bc.isRude);
+          }
+          bc.state = 'WALKING_TO_STAIRS';
+          bc.stateTimer = 0;
+        }
+      } else if (bc.state === 'WALKING_TO_STAIRS') {
+        bc.floor = 2;
+        bc.y = 60;
+        bc.walkPhase += dt;
+        const speed = bc.exitMode === 'angry' ? walkSpeed * 1.4 : walkSpeed;
+        const dx = stairsBaseX + 6 - bc.x;
+        if (Math.abs(dx) <= speed * dt + 1) {
+          bc.x = stairsBaseX + 6;
+          bc.state = 'CLIMBING_DOWN';
+          bc.stateTimer = 0;
+        } else {
+          bc.facing = dx >= 0 ? 'right' : 'left';
+          bc.x += Math.sign(dx) * speed * dt;
+        }
+      } else if (bc.state === 'CLIMBING_DOWN') {
+        bc.walkPhase += dt * 1.2;
+        bc.stateTimer += dt;
+        if (bc.stateTimer < 0.45) {
+          bc.floor = 2;
+          bc.y = 60 + (bc.stateTimer / 0.45) * 10;
+        } else if (bc.stateTimer < 0.95) {
+          bc.floor = 1;
+          const p = (bc.stateTimer - 0.45) / 0.5;
+          bc.y = 28 + p * 44;
+          bc.x = stairsBaseX + 6 - p * 6;
+        } else {
+          bc.floor = 1;
+          bc.y = 74;
+          bc.state = 'EXITING_F1';
+          bc.stateTimer = 0;
+        }
+      } else if (bc.state === 'EXITING_F1') {
+        bc.floor = 1;
+        bc.y = 74;
+        bc.walkPhase += dt;
+        if (bc.exitMode === 'angry') {
+          bc.facing = 'left';
+          bc.x -= walkSpeed * 1.4 * dt;
+          if (bc.x < this.layout.roomLeftX - 20) {
+            this.barCustomers.splice(i, 1);
+          }
+        } else {
+          bc.facing = 'right';
+          bc.x += walkSpeed * 1.05 * dt;
+          if (bc.x > this.layout.roomRightX + 20) {
+            this.barCustomers.splice(i, 1);
+          }
+        }
+      }
+    }
+  }
+
+  private triggerBarWalkout(bc: BarCustomer): void {
+    this.barOrderQueue = this.barOrderQueue.filter((o) => o.customerId !== bc.id);
+    const rawPenalty = getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel);
+    const maxDeductible = Math.max(0, this.coins - WALKOUT_COIN_FLOOR);
+    const penalty = Math.min(maxDeductible, rawPenalty);
+    this.coins -= penalty;
+    this.walkouts += 1;
+
+    const aquariumMult = this.upgrades.decor.aquarium ? 0.8 : 1.0;
+    this.unsatisfaction = Math.min(100, this.unsatisfaction + Math.round(18 * aquariumMult));
+    this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+
+    if (this.level >= BAR_TRASH_UNLOCK_LEVEL) {
+      this.spawnBarTrash(bc.x, true);
+    }
+
+    bc.exitMode = 'angry';
+    bc.state = 'WALKING_TO_STAIRS';
+    bc.stateTimer = 0;
+
+    soundEngine.playAngryLeave();
+    this.spawnBurst(bc.x, bc.y - 12, 'anger', '#FF594A', 6, 2);
+    this.floatingTexts.push({
+      x: bc.x,
+      y: bc.y - 20,
+      vy: -12,
+      text: penalty > 0 ? `ROWDY! -$${penalty}` : 'ROWDY!',
+      color: '#FF7061',
+      life: 1.5,
+      maxLife: 1.5,
+      floor: 2,
+    });
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  private completeBarOrder(bc: BarCustomer): void {
+    const breakRushActive = this.breakRushRemainingSec > 0;
+    const breakRushDeep = breakRushActive && this.breakRushTier === 'deep';
+    const rawBase = getBarDishValueRaw(
+      bc.dish,
+      this.upgrades,
+      this.condition.bar,
+      this.unsatisfaction,
+      this.level,
+      this.barTrash.length,
+      this.dishMastery[bc.dish] ?? 0,
+      this.prestigeLevel,
+      breakRushActive,
+      this.freshHarvestRemainingSec > 0,
+      breakRushDeep
+    );
+    const rudeMult = bc.isRude ? RUDE_TIP_MULTIPLIER : 1;
+    const isHappyHour = this.rushActive && this.level >= HAPPY_HOUR_UNLOCK_LEVEL;
+    const rushMult = this.rushActive
+      ? isHappyHour
+        ? HAPPY_HOUR_TIP_MULTIPLIER
+        : RUSH_TIP_MULTIPLIER
+      : 1;
+    const vipMult = bc.isVip ? VIP_TIP_MULTIPLIER : 1;
+    const goldenMult = this.goldenReviewRemainingSec > 0 ? GOLDEN_REVIEW_MULTIPLIER : 1;
+    const payout = this.addCoinsWithCarry(rawBase * rudeMult * rushMult * vipMult * goldenMult);
+
+    this.barOrdersServed += 1;
+    this.lifetimeCustomersServed += 1;
+    this.recordRecipeServed(bc.dish, bc.x, bc.y, 2);
+    const xpGain =
+      BAR_DISHES[bc.dish].baseXp +
+      (bc.isRude ? 5 : 0) +
+      (bc.isVip ? VIP_XP_BONUS : 0);
+    const leveledUp = this.grantXpAndCheckLevel(xpGain);
+
+    const soundTier = getSoundSystemTier(this.upgrades.soundSystemLevel);
+    const calmBonus = 1 + soundTier.moodRecoveryPct / 100;
+    this.unsatisfaction = Math.max(0, this.unsatisfaction - 6 * calmBonus);
+    this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+
+    if (
+      this.level >= BAR_TRASH_UNLOCK_LEVEL &&
+      Math.random() <
+        getBarTrashChance(this.level, this.upgrades.barDecor.dartboard) *
+          (bc.isRude ? 1.45 : 1.0)
+    ) {
+      this.spawnBarTrash(bc.x, bc.isRude);
+    }
+
+    const barLabel = bc.isVip
+      ? `VIP +$${payout}!`
+      : isHappyHour
+        ? `+$${payout} HAPPY HR!`
+        : `+$${payout}`;
+    this.floatingTexts.push({
+      x: bc.x,
+      y: bc.y - 18,
+      vy: -13,
+      text: barLabel,
+      color: bc.isVip ? '#FFE873' : isHappyHour ? '#FF9AE0' : '#FFE169',
+      life: bc.isVip ? 1.4 : 1.2,
+      maxLife: bc.isVip ? 1.4 : 1.2,
+      floor: 2,
+    });
+    this.spawnBurst(bc.x, bc.y - 10, 'coin', '#FFE169', bc.isVip ? 8 : 5, 2);
+    if (bc.isVip) {
+      this.spawnBurst(bc.x, bc.y - 14, 'sparkle', '#FFF099', 5, 2);
+    }
+    if (getDishMasteryStars(this.dishMastery[bc.dish] ?? 0, bc.dish) === 3) {
+      this.spawnEmote(
+        bc.x,
+        bc.y - 18,
+        Math.random() < 0.5 ? 'emote_gold_heart' : 'emote_gold_star',
+        2
+      );
+    }
+
+    if (leveledUp) {
+      soundEngine.playLevelUp();
+    } else {
+      soundEngine.playCocktailServe();
+    }
+
+    // If Dance Floor is built, guests love hopping over to dance!
+    if (this.upgrades.danceFloorLevel > 0 && Math.random() < 0.72) {
+      bc.state = 'DANCING';
+      bc.stateTimer = 0;
+      bc.y = 61;
+      bc.danceTargetX =
+        this.layout.danceFloorLeftX +
+        8 +
+        Math.random() * Math.max(8, this.layout.danceFloorWidth - 16);
+    } else {
+      bc.state = 'WALKING_TO_STAIRS';
+      bc.stateTimer = 0;
+    }
+
+    this.maybeSpawnRooftopVisitor(bc.variant, Boolean(bc.isVip), undefined, payout);
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  private updateBouncer(dt: number): void {
+    const b = this.bouncer;
+    if (!b) return;
+    b.animTimer += dt;
+    if (b.hopTimer && b.hopTimer > 0) {
+      b.hopTimer = Math.max(0, b.hopTimer - dt);
+    }
+    if (b.boostTimer && b.boostTimer > 0) {
+      b.boostTimer = Math.max(0, b.boostTimer - dt);
+    }
+    const moveSpeed = BOUNCER_MOVE_SPEED * ((b.boostTimer ?? 0) > 0 ? 1.45 : 1);
+    const stairsBaseX = this.layout.stairsX + 7;
+
+    if (b.state === 'ENTERING_F1') {
+      b.floor = 1;
+      b.y = 72;
+      const dx = stairsBaseX - b.x;
+      if (Math.abs(dx) <= BOUNCER_MOVE_SPEED * dt + 1) {
+        b.x = stairsBaseX;
+        b.state = 'CLIMBING_UP';
+        b.climbTimer = 0;
+      } else {
+        b.facing = dx >= 0 ? 'right' : 'left';
+        b.x += Math.sign(dx) * BOUNCER_MOVE_SPEED * dt;
+      }
+      return;
+    }
+
+    if (b.state === 'CLIMBING_UP') {
+      b.climbTimer += dt;
+      if (b.climbTimer < 0.5) {
+        b.floor = 1;
+        const p = b.climbTimer / 0.5;
+        b.y = 72 - p * 44;
+        b.x = stairsBaseX + p * 6;
+      } else if (b.climbTimer < 0.9) {
+        b.floor = 2;
+        const p = (b.climbTimer - 0.5) / 0.4;
+        b.y = 66 - p * 7;
+        b.x = stairsBaseX + 6;
+      } else {
+        b.floor = 2;
+        b.y = 59;
+        b.x = stairsBaseX + 8;
+        b.climbTimer = 0;
+        b.state = 'PATROL';
+      }
+      return;
+    }
+
+    if (b.state === 'CLIMBING_DOWN') {
+      b.climbTimer += dt;
+      if (b.climbTimer < 0.4) {
+        b.floor = 2;
+        const p = b.climbTimer / 0.4;
+        b.y = 59 + p * 10;
+        b.x = stairsBaseX + 6;
+      } else if (b.climbTimer < 0.9) {
+        b.floor = 1;
+        const p = (b.climbTimer - 0.4) / 0.5;
+        b.y = 28 + p * 44;
+        b.x = stairsBaseX + 6 - p * 6;
+      } else {
+        b.floor = 1;
+        b.y = 72;
+        b.x = stairsBaseX;
+        b.climbTimer = 0;
+        b.state = 'EXITING_F1';
+      }
+      return;
+    }
+
+    if (b.state === 'EXITING_F1') {
+      b.floor = 1;
+      b.y = 72;
+      b.facing = 'right';
+      b.x += BOUNCER_MOVE_SPEED * 1.1 * dt;
+      if (b.x > this.layout.roomRightX + 20) {
+        this.bouncer = null;
+        this.lastEmittedBouncerSec = 0;
+        this.emitHud();
+      }
+      return;
+    }
+
+    if (b.state === 'WALKING_TO_EXIT') {
+      b.floor = 2;
+      b.y = 59;
+      const dx = stairsBaseX + 6 - b.x;
+      if (Math.abs(dx) <= BOUNCER_MOVE_SPEED * dt + 2) {
+        b.x = stairsBaseX + 6;
+        b.state = 'CLIMBING_DOWN';
+        b.climbTimer = 0;
+      } else {
+        b.facing = dx >= 0 ? 'right' : 'left';
+        b.x += Math.sign(dx) * BOUNCER_MOVE_SPEED * dt;
+      }
+      return;
+    }
+
+    if (!b.isPermanent) {
+      b.shiftRemainingSec = Math.max(0, b.shiftRemainingSec - dt);
+      const ceilSec = Math.ceil(b.shiftRemainingSec);
+      if (b.shiftRemainingSec <= 0) {
+        b.targetCustomerId = null;
+        b.interveneElapsed = 0;
+        b.state = 'WALKING_TO_EXIT';
+        this.lastEmittedBouncerSec = 0;
+        this.floatingTexts.push({
+          x: b.x,
+          y: b.y - 18,
+          vy: -10,
+          text: 'SHIFT DONE!',
+          color: '#7CE8FF',
+          life: 1.3,
+          maxLife: 1.3,
+          floor: 2,
+        });
+        this.emitHud();
+        return;
+      }
+      if (ceilSec !== this.lastEmittedBouncerSec) {
+        this.lastEmittedBouncerSec = ceilSec;
+        this.emitHud();
+      }
+    }
+
+    if (b.state === 'PATROL') {
+      b.floor = 2;
+      b.y = 59;
+      // Spot any rowdy guest getting impatient on Floor 2
+      const rowdyCandidate = this.barCustomers
+        .filter(
+          (c) =>
+            c.floor === 2 &&
+            c.isRude &&
+            c.state === 'WAITING_FOR_DRINK' &&
+            (!c.calmedByBouncer || c.patience <= 3.0) &&
+            (c.patience < c.maxPatience * 0.72 || c.patience <= 4.2)
+        )
+        .sort((a, bCust) => a.patience - bCust.patience)[0];
+
+      if (rowdyCandidate) {
+        b.targetCustomerId = rowdyCandidate.id;
+        b.state = 'MOVING_TO_ROWDY';
+        return;
+      }
+
+      // Guard post near stairs & bar entrance
+      const guardX = Math.min(
+        this.layout.barCounterLeftX - 8,
+        Math.max(this.layout.stairsX + 26, this.layout.roomLeftX + 42)
+      );
+      const dx = guardX - b.x;
+      if (Math.abs(dx) > 3) {
+        b.facing = dx >= 0 ? 'right' : 'left';
+        b.x += Math.sign(dx) * moveSpeed * 0.5 * dt;
+      } else {
+        b.facing = 'right';
+      }
+      return;
+    }
+
+    if (b.state === 'MOVING_TO_ROWDY') {
+      const target = this.barCustomers.find(
+        (c) => c.id === b.targetCustomerId && c.state === 'WAITING_FOR_DRINK' && c.floor === 2
+      );
+      if (!target) {
+        b.targetCustomerId = null;
+        b.state = 'PATROL';
+        return;
+      }
+      const stopX = target.x + (b.x <= target.x ? -9 : 9);
+      const dx = stopX - b.x;
+      if (Math.abs(dx) <= moveSpeed * dt + 1) {
+        b.x = stopX;
+        b.facing = target.x >= b.x ? 'right' : 'left';
+        b.state = 'INTERVENING';
+        b.interveneElapsed = 0;
+      } else {
+        b.facing = dx >= 0 ? 'right' : 'left';
+        b.x += Math.sign(dx) * moveSpeed * 1.15 * dt;
+      }
+      return;
+    }
+
+    if (b.state === 'INTERVENING') {
+      const target = this.barCustomers.find(
+        (c) => c.id === b.targetCustomerId && c.state === 'WAITING_FOR_DRINK' && c.floor === 2
+      );
+      if (!target) {
+        b.targetCustomerId = null;
+        b.interveneElapsed = 0;
+        b.state = 'PATROL';
+        return;
+      }
+      // Pause patience drain while the bouncer is stepping in
+      target.patience = Math.max(0.6, target.patience + dt * 0.9);
+      b.interveneElapsed += dt;
+      if (b.interveneElapsed >= b.interveneDuration) {
+        if (target.calmedByBouncer) {
+          // Second strike: cleanly bounce troublemaker out with ZERO penalty!
+          this.barOrderQueue = this.barOrderQueue.filter((o) => o.customerId !== target.id);
+          target.exitMode = 'angry';
+          target.state = 'WALKING_TO_STAIRS';
+          target.stateTimer = 0;
+          this.spawnBurst(target.x, target.y - 12, 'sparkle', '#7CE8FF', 6, 2);
+          this.floatingTexts.push({
+            x: target.x,
+            y: target.y - 20,
+            vy: -12,
+            text: 'BOUNCED!',
+            color: '#7CE8FF',
+            life: 1.35,
+            maxLife: 1.35,
+            floor: 2,
+          });
+        } else {
+          // First warning: calm them down so we still earn the +25% rude tip!
+          target.patience = target.maxPatience;
+          target.calmedByBouncer = true;
+          this.spawnBurst(target.x, target.y - 14, 'sparkle', '#8FF2A6', 6, 2);
+          this.floatingTexts.push({
+            x: target.x,
+            y: target.y - 20,
+            vy: -12,
+            text: 'CHILL OUT!',
+            color: '#8FF2A6',
+            life: 1.3,
+            maxLife: 1.3,
+            floor: 2,
+          });
+        }
+        soundEngine.playBouncerTap();
+        b.targetCustomerId = null;
+        b.interveneElapsed = 0;
+        b.state = 'PATROL';
+      }
+    }
+  }
+
+  private updateBartenders(dt: number): void {
+    const repairmanOnDuty = this.isRepairmanOnDuty();
+    const wearMult = getWearMultiplier(
+      this.level,
+      this.upgrades.decor.fireplace,
+      repairmanOnDuty
+    );
+    for (const bt of this.bartenders) {
+      bt.animTimer += dt;
+      if (bt.hopTimer && bt.hopTimer > 0) {
+        bt.hopTimer = Math.max(0, bt.hopTimer - dt);
+      }
+      if (bt.boostTimer && bt.boostTimer > 0) {
+        bt.boostTimer = Math.max(0, bt.boostTimer - dt);
+      }
+      if (bt.wipeTimer && bt.wipeTimer > 0) {
+        bt.wipeTimer = Math.max(0, bt.wipeTimer - dt);
+      }
+      bt.x = this.layout.bartenderPositions[bt.stationIndex] ?? bt.x;
+
+      if (bt.state === 'IDLE') {
+        if (this.barOrderQueue.length > 0) {
+          const next = this.barOrderQueue.shift()!;
+          const exists = this.barCustomers.some(
+            (c) => c.id === next.customerId && c.state === 'WAITING_FOR_DRINK'
+          );
+          if (exists) {
+            bt.currentOrder = next;
+            bt.mixElapsed = 0;
+            bt.mixDuration = getBarMixTimeSec(
+              this.upgrades.barSpeedLevel,
+              this.condition.bar,
+              repairmanOnDuty
+            );
+            bt.state = 'MIXING';
+          }
+        } else {
+          // Rare cozy idle emote ('♪' or forehead wipe) between rounds
+          if (bt.idleEmoteTimer === undefined) {
+            bt.idleEmoteTimer = 10 + Math.random() * 12;
+          } else {
+            bt.idleEmoteTimer -= dt;
+            if (bt.idleEmoteTimer <= 0) {
+              bt.idleEmoteTimer = 14 + Math.random() * 14;
+              if (Math.random() < 0.55) {
+                this.spawnEmote(bt.x + 5, 16, 'emote_note', 2);
+              } else {
+                bt.wipeTimer = 0.75;
+                this.spawnEmote(bt.x + 5, 18, 'emote_wipe', 2);
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      if (bt.state === 'MIXING' && bt.currentOrder) {
+        bt.mixElapsed += dt * ((bt.boostTimer ?? 0) > 0 ? 1.45 : 1);
+        if (Math.random() < dt * 3.5) {
+          this.particles.push({
+            x: bt.x + 5,
+            y: 26,
+            vx: (Math.random() - 0.5) * 6,
+            vy: -9,
+            life: 0.55,
+            maxLife: 0.55,
+            kind: 'sparkle',
+            color: '#9CF5C4',
+            size: 2,
+            floor: 2,
+          });
+        }
+        if (bt.mixElapsed >= bt.mixDuration) {
+          const finished = bt.currentOrder;
+          const target = this.barCustomers.find(
+            (c) => c.id === finished.customerId && c.state === 'WAITING_FOR_DRINK'
+          );
+          if (target) {
+            this.readyBarDishes.push({
+              orderId: finished.orderId,
+              customerId: target.id,
+              seatIndex: target.seatIndex,
+              dish: finished.dish,
+              bartenderId: bt.id,
+              bartenderStationIndex: bt.stationIndex,
+              remainingSec: 0.85,
+            });
+            soundEngine.playCookDone();
+          }
+          this.condition.bar = Math.max(0, this.condition.bar - 1.4 * wearMult);
+          bt.currentOrder = null;
+          bt.mixElapsed = 0;
+          bt.state = 'IDLE';
+          this.emitHud();
+        }
+      }
+    }
+
+    // Serve plated drinks & fingerfoods resting beside bartenders to their seated guests
+    for (let i = this.readyBarDishes.length - 1; i >= 0; i--) {
+      const plated = this.readyBarDishes[i];
+      plated.remainingSec -= dt;
+      if (plated.remainingSec <= 0) {
+        this.readyBarDishes.splice(i, 1);
+        const target = this.barCustomers.find(
+          (c) => c.id === plated.customerId && c.state === 'WAITING_FOR_DRINK'
+        );
+        if (target) {
+          target.served = true;
+          target.state = 'ENJOYING';
+          target.stateTimer = 0;
+          this.spawnBurst(target.x, target.y - 10, 'sparkle', '#FFE07D', 4, 2);
+          soundEngine.playCocktailServe();
+        }
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // FLOOR 1 CHEFS, WAITERS, ROBOT, CLEANER, REPAIRMAN, TRAPS, PESTS, EXT
+  // -------------------------------------------------------------------------
+
+  private updateChefs(dt: number): void {
+    const maxPassCapacity = Math.max(3, this.upgrades.chefCount + 2);
+    this.steamTimer -= dt;
+    const emitSteamNow = this.steamTimer <= 0;
+    if (emitSteamNow) {
+      this.steamTimer = 0.24;
+    }
+
+    for (const chef of this.chefs) {
+      chef.animTimer += dt;
+      if (chef.hopTimer && chef.hopTimer > 0) {
+        chef.hopTimer = Math.max(0, chef.hopTimer - dt);
+      }
+      if (chef.boostTimer && chef.boostTimer > 0) {
+        chef.boostTimer = Math.max(0, chef.boostTimer - dt);
+      }
+      if (chef.wipeTimer && chef.wipeTimer > 0) {
+        chef.wipeTimer = Math.max(0, chef.wipeTimer - dt);
+      }
+      const sx = this.layout.stovePositions[chef.stationIndex] ?? chef.x;
+      chef.x = sx;
+
+      if (chef.state === 'IDLE') {
+        if (this.orderQueue.length > 0 && this.readyDishes.length < maxPassCapacity) {
+          const nextOrder = this.orderQueue.shift()!;
+          const customerExists = this.customers.some(
+            (c) => c.id === nextOrder.customerId && c.state === 'WAITING_FOR_ORDER'
+          );
+          if (customerExists) {
+            chef.currentOrder = nextOrder;
+            chef.cookElapsed = 0;
+            chef.cookDuration = getCookTimeSec(
+              this.upgrades.chefSpeedLevel,
+              this.upgrades.stoveLevel,
+              this.condition.stoves,
+              this.upgrades.prepLevel,
+              this.upgrades.decor.espresso,
+              this.isRepairmanOnDuty()
+            );
+            chef.state = 'COOKING';
+          }
+        } else {
+          // Rare cozy idle emote ('♪' or forehead wipe) between orders
+          if (chef.idleEmoteTimer === undefined) {
+            chef.idleEmoteTimer = 9 + Math.random() * 11;
+          } else {
+            chef.idleEmoteTimer -= dt;
+            if (chef.idleEmoteTimer <= 0) {
+              chef.idleEmoteTimer = 13 + Math.random() * 13;
+              if (Math.random() < 0.5) {
+                this.spawnEmote(sx + 5, 16, 'emote_note', 1);
+              } else {
+                chef.wipeTimer = 0.75;
+                this.spawnEmote(sx + 5, 18, 'emote_wipe', 1);
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      if (chef.state === 'COOKING' && chef.currentOrder) {
+        chef.cookElapsed += dt * ((chef.boostTimer ?? 0) > 0 ? 1.45 : 1);
+
+        if (emitSteamNow) {
+          this.particles.push({
+            x: sx - 5 + (Math.random() - 0.5) * 6,
+            y: 30,
+            vx: (Math.random() - 0.5) * 4,
+            vy: -9 - Math.random() * 4,
+            life: 0.75,
+            maxLife: 0.75,
+            kind: 'steam',
+            color: '#FFF9ED',
+            size: 2,
+            floor: 1,
+          });
+        }
+
+        if (chef.cookElapsed >= chef.cookDuration) {
+          const finished = chef.currentOrder;
+          let targetCustomer = this.customers.find(
+            (c) => c.id === finished.customerId && c.state === 'WAITING_FOR_ORDER'
+          );
+
+          if (!targetCustomer) {
+            const candidates = this.customers
+              .filter(
+                (c) =>
+                  c.state === 'WAITING_FOR_ORDER' &&
+                  c.dish === finished.dish &&
+                  !this.readyDishes.some((r) => r.customerId === c.id)
+              )
+              .sort((a, b) => Number(b.isRude) - Number(a.isRude) || a.patience - b.patience);
+            targetCustomer = candidates[0];
+          }
+
+          if (targetCustomer) {
+            this.readyDishes.push({
+              orderId: finished.orderId,
+              customerId: targetCustomer.id,
+              seatIndex: targetCustomer.seatIndex,
+              dish: finished.dish,
+              slotIndex: this.readyDishes.length,
+              claimedByWaiterId: null,
+              chefId: chef.id,
+              chefStationIndex: chef.stationIndex,
+            });
+            this.serviceBellPulse = 0.35;
+            soundEngine.playCookDone();
+          } else {
+            this.spawnBurst(sx, 29, 'steam', '#D9CFC1', 3, 1);
+          }
+
+          this.condition.stoves = Math.max(
+            0,
+            this.condition.stoves -
+              1.5 *
+                getWearMultiplier(
+                  this.level,
+                  this.upgrades.decor.fireplace,
+                  this.isRepairmanOnDuty()
+                )
+          );
+          chef.currentOrder = null;
+          chef.cookElapsed = 0;
+          chef.state = 'IDLE';
+          this.emitHud();
+        }
+      }
+    }
+  }
+
+  private getReadyDishPickupX(orderId: number | null): number {
+    if (orderId === null || this.readyDishes.length === 0) return this.layout.pickupX;
+    const positions = computeReadyDishPositions(this.layout, this.readyDishes);
+    const pos = positions.get(orderId);
+    return pos !== undefined ? pos + 5 : this.layout.pickupX;
+  }
+
+  private claimNextDishForWaiter(waiter: Waiter): boolean {
+    const unclaimed = this.readyDishes.find((d) => d.claimedByWaiterId === null);
+    if (!unclaimed) return false;
+    unclaimed.claimedByWaiterId = waiter.id;
+    waiter.targetOrderId = unclaimed.orderId;
+    waiter.targetX = this.getReadyDishPickupX(unclaimed.orderId);
+    waiter.state = 'TO_COUNTER';
+    return true;
+  }
+
+  private updateWaiters(dt: number): void {
+    const baseSpeed = getWaiterSpeed(this.upgrades.chefSpeedLevel);
+
+    for (const waiter of this.waiters) {
+      if (waiter.hopTimer && waiter.hopTimer > 0) {
+        waiter.hopTimer = Math.max(0, waiter.hopTimer - dt);
+      }
+      if (waiter.boostTimer && waiter.boostTimer > 0) {
+        waiter.boostTimer = Math.max(0, waiter.boostTimer - dt);
+      }
+      const speed = baseSpeed * ((waiter.boostTimer ?? 0) > 0 ? 1.45 : 1);
+      const homeX = this.layout.pickupX + waiter.homeOffset;
+
+      if (waiter.pauseTimer > 0) {
+        waiter.pauseTimer = Math.max(0, waiter.pauseTimer - dt);
+        continue;
+      }
+
+      if (waiter.state === 'IDLE') {
+        if (!this.claimNextDishForWaiter(waiter)) {
+          // Rare idle staff emote ('♪' or forehead wipe) between deliveries
+          if (waiter.idleEmoteTimer === undefined) {
+            waiter.idleEmoteTimer = 11 + Math.random() * 12;
+          } else {
+            waiter.idleEmoteTimer -= dt;
+            if (waiter.idleEmoteTimer <= 0) {
+              waiter.idleEmoteTimer = 15 + Math.random() * 14;
+              this.spawnEmote(
+                waiter.x,
+                waiter.y - 21,
+                Math.random() < 0.6 ? 'emote_note' : 'emote_wipe',
+                1
+              );
+            }
+          }
+        }
+        continue;
+      }
+
+      if (waiter.state === 'TO_COUNTER') {
+        const pickupTargetX = this.getReadyDishPickupX(waiter.targetOrderId);
+        waiter.targetX = pickupTargetX;
+        if (this.moveWaiterToward(waiter, pickupTargetX, speed, dt)) {
+          let dishIndex = this.readyDishes.findIndex(
+            (d) => d.orderId === waiter.targetOrderId
+          );
+          if (dishIndex === -1) {
+            dishIndex = this.readyDishes.findIndex((d) => d.claimedByWaiterId === null);
+          }
+
+          if (dishIndex !== -1) {
+            const [dish] = this.readyDishes.splice(dishIndex, 1);
+            waiter.carryingDish = dish;
+            waiter.targetOrderId = null;
+            const seatX = this.layout.seatPositions[dish.seatIndex] ?? this.layout.pickupX;
+            waiter.targetX = seatX;
+            waiter.state = 'DELIVERING';
+            waiter.pauseTimer = 0.1;
+          } else {
+            waiter.targetOrderId = null;
+            waiter.targetX = homeX;
+            waiter.state = 'RETURNING';
+          }
+        }
+        continue;
+      }
+
+      if (waiter.state === 'DELIVERING') {
+        const carried = waiter.carryingDish;
+        if (!carried) {
+          waiter.targetX = homeX;
+          waiter.state = 'RETURNING';
+          continue;
+        }
+
+        let targetCustomer = this.customers.find(
+          (c) => c.id === carried.customerId && c.state === 'WAITING_FOR_ORDER'
+        );
+
+        if (!targetCustomer) {
+          const fallback = this.customers
+            .filter((c) => c.state === 'WAITING_FOR_ORDER' && c.dish === carried.dish)
+            .sort((a, b) => Number(b.isRude) - Number(a.isRude) || a.patience - b.patience)[0];
+          if (fallback) {
+            carried.customerId = fallback.id;
+            carried.seatIndex = fallback.seatIndex;
+            targetCustomer = fallback;
+          } else {
+            this.spawnBurst(waiter.x, waiter.y - 10, 'steam', '#D9CFC1', 3, 1);
+            waiter.carryingDish = null;
+            waiter.pauseTimer = 0.08;
+            if (!this.claimNextDishForWaiter(waiter)) {
+              waiter.targetX = homeX;
+              waiter.state = 'RETURNING';
+            }
+            continue;
+          }
+        }
+
+        const seatX = this.layout.seatPositions[targetCustomer.seatIndex] ?? this.layout.pickupX;
+        if (this.moveWaiterToward(waiter, seatX, speed, dt)) {
+          targetCustomer.served = true;
+          targetCustomer.state = 'EATING';
+          targetCustomer.stateTimer = 0;
+          this.spawnBurst(
+            seatX + 8,
+            targetCustomer.isRude ? 57 : 59,
+            'sparkle',
+            targetCustomer.isRude ? '#8FF2A6' : '#FFF2B2',
+            targetCustomer.isRude ? 4 : 3,
+            1
+          );
+          soundEngine.playServeTick();
+          waiter.carryingDish = null;
+          waiter.pauseTimer = 0.12;
+          if (!this.claimNextDishForWaiter(waiter)) {
+            waiter.targetX = homeX;
+            waiter.state = 'RETURNING';
+          }
+        }
+        continue;
+      }
+
+      if (waiter.state === 'RETURNING') {
+        if (this.claimNextDishForWaiter(waiter)) {
+          continue;
+        }
+        if (this.moveWaiterToward(waiter, homeX, speed * 0.9, dt)) {
+          waiter.state = 'IDLE';
+        }
+      }
+    }
+  }
+
+  private spawnMessSpot(seatIndex: number): void {
+    if (this.messSpots.length >= MAX_MESS_SPOTS) return;
+    const seatX = this.layout.seatPositions[seatIndex] ?? Math.round(this.layout.width / 2);
+    const kinds: MessSpot['kind'][] = ['spill', 'crumbs', 'cup'];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const x = Math.max(
+      this.layout.doorLeftX + 18,
+      Math.min(this.layout.doorRightX - 18, seatX + Math.round((Math.random() - 0.5) * 20))
+    );
+    const y = 66 + Math.round(Math.random() * 6);
+    this.messSpots.push({
+      id: this.nextMessId++,
+      x,
+      y,
+      kind,
+      seatIndex,
+      age: 0,
+    });
+  }
+
+  private updateRobot(dt: number): void {
+    for (const mess of this.messSpots) {
+      mess.age += dt;
+    }
+    for (const trash of this.barTrash) {
+      trash.age += dt;
+    }
+
+    if (!this.upgrades.robotHired || this.robots.length === 0) return;
+
+    const stairsBaseX = this.layout.stairsX + 7;
+    const tier = getRobotTier(this.upgrades.robotLevel);
+    const wearSpeedFactor =
+      this.condition.robot <= 0 ? 0.55 : this.condition.robot < 40 ? 0.78 : 1.0;
+
+    // Coordinate targets across all TidyBots & Temp Cleaner so two bots never target the same mess
+    const claimedMessIds = new Set<number>();
+    const claimedBarTrashIds = new Set<number>();
+    if (this.cleaner?.targetMessId != null) claimedMessIds.add(this.cleaner.targetMessId);
+    if (this.cleaner?.targetBarTrashId != null) claimedBarTrashIds.add(this.cleaner.targetBarTrashId);
+    for (const r of this.robots) {
+      if (r.targetMessId != null) claimedMessIds.add(r.targetMessId);
+      if (r.targetBarTrashId != null) claimedBarTrashIds.add(r.targetBarTrashId);
+    }
+
+    const dualFloorSplit = this.robots.length >= 2 && this.upgrades.secondFloorUnlocked;
+
+    for (const robot of this.robots) {
+      robot.animTimer += dt;
+      if (robot.hopTimer && robot.hopTimer > 0) {
+        robot.hopTimer = Math.max(0, robot.hopTimer - dt);
+      }
+      if (robot.boostTimer && robot.boostTimer > 0) {
+        robot.boostTimer = Math.max(0, robot.boostTimer - dt);
+      }
+
+      const speed = tier.moveSpeed * wearSpeedFactor * ((robot.boostTimer ?? 0) > 0 ? 1.45 : 1);
+
+      if (robot.state === 'CLIMBING_UP') {
+        robot.climbTimer += dt;
+        if (robot.climbTimer < 0.5) {
+          robot.floor = 1;
+          const p = robot.climbTimer / 0.5;
+          robot.y = 66 - p * 38;
+          robot.x = stairsBaseX + p * 6;
+        } else if (robot.climbTimer < 0.9) {
+          robot.floor = 2;
+          const p = (robot.climbTimer - 0.5) / 0.4;
+          robot.y = 66 - p * 6;
+          robot.x = stairsBaseX + 6;
+        } else {
+          robot.floor = 2;
+          robot.y = 60;
+          robot.x = stairsBaseX + 6;
+          robot.climbTimer = 0;
+          robot.state = robot.targetBarTrashId !== null ? 'MOVING_TO_MESS' : 'IDLE';
+        }
+        continue;
+      }
+
+      if (robot.state === 'CLIMBING_DOWN') {
+        robot.climbTimer += dt;
+        if (robot.climbTimer < 0.4) {
+          robot.floor = 2;
+          const p = robot.climbTimer / 0.4;
+          robot.y = 60 + p * 8;
+          robot.x = stairsBaseX + 6;
+        } else if (robot.climbTimer < 0.9) {
+          robot.floor = 1;
+          const p = (robot.climbTimer - 0.4) / 0.5;
+          robot.y = 28 + p * 38;
+          robot.x = stairsBaseX + 6 - p * 6;
+        } else {
+          robot.floor = 1;
+          robot.y = 66;
+          robot.x = stairsBaseX;
+          robot.climbTimer = 0;
+          robot.state = robot.targetMessId !== null ? 'MOVING_TO_MESS' : 'IDLE';
+        }
+        continue;
+      }
+
+      if (robot.state === 'IDLE') {
+        const assignMess = (target: MessSpot) => {
+          robot.targetMessId = target.id;
+          robot.targetBarTrashId = null;
+          robot.targetX = target.x;
+          robot.targetY = target.y;
+          robot.state = 'MOVING_TO_MESS';
+          claimedMessIds.add(target.id);
+        };
+
+        const assignBarTrash = (target: BarTrashSpot) => {
+          robot.targetBarTrashId = target.id;
+          robot.targetMessId = null;
+          robot.targetX = target.x;
+          robot.targetY = target.y;
+          robot.state = 'MOVING_TO_MESS';
+          claimedBarTrashIds.add(target.id);
+        };
+
+        const pickBarTrash = () =>
+          this.barTrash
+            .filter((t) => !claimedBarTrashIds.has(t.id))
+            .sort((a, b) => {
+              const vomitDiff = (b.kind === 'vomit' ? 1 : 0) - (a.kind === 'vomit' ? 1 : 0);
+              if (vomitDiff !== 0) return vomitDiff;
+              if (robot.floor === 2) {
+                return Math.abs(a.x - robot.x) - Math.abs(b.x - robot.x) || b.age - a.age;
+              }
+              return b.age - a.age;
+            })[0];
+
+        const pickMess = () =>
+          this.messSpots
+            .filter((m) => !claimedMessIds.has(m.id))
+            .sort(
+              (a, b) => Math.abs(a.x - robot.x) - Math.abs(b.x - robot.x) || b.age - a.age
+            )[0];
+
+        if (dualFloorSplit && robot.variant === 1) {
+          // TidyBot #2 specializes in 2F Bar & Lounge first, then helps with unclaimed 1F spills
+          const barTarget = pickBarTrash();
+          if (barTarget) {
+            assignBarTrash(barTarget);
+            continue;
+          }
+          const messTarget = pickMess();
+          if (messTarget) {
+            assignMess(messTarget);
+            continue;
+          }
+          // When both floors are clean, TidyBot #2 patrols back up to its 2F home station
+          if (robot.floor === 1) {
+            const dx = stairsBaseX - robot.x;
+            const dy = 66 - robot.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist <= speed * dt + 1) {
+              robot.x = stairsBaseX;
+              robot.y = 66;
+              robot.state = 'CLIMBING_UP';
+              robot.climbTimer = 0;
+            } else {
+              robot.facing = dx >= 0 ? 'right' : 'left';
+              robot.x += (dx / dist) * speed * dt;
+              robot.y += (dy / dist) * speed * dt;
+            }
+          }
+          continue;
+        }
+
+        // Check current floor first if already on Floor 2
+        if (robot.floor === 2) {
+          const barTarget = pickBarTrash();
+          if (barTarget) {
+            assignBarTrash(barTarget);
+            continue;
+          }
+        }
+
+        // Smart 2F priority when solo or when urgent unclaimed 2F trash needs backup
+        const unclaimedBarTrash = this.barTrash.filter((t) => !claimedBarTrashIds.has(t.id));
+        const urgentBarTrash =
+          this.upgrades.secondFloorUnlocked &&
+          unclaimedBarTrash.length > 0 &&
+          (!dualFloorSplit
+            ? unclaimedBarTrash.some((t) => t.kind === 'vomit' || t.age >= 12) ||
+              unclaimedBarTrash.length >= 2
+            : unclaimedBarTrash.some((t) => t.kind === 'vomit') &&
+              this.messSpots.every((m) => claimedMessIds.has(m.id)));
+        if (urgentBarTrash) {
+          const target = pickBarTrash();
+          if (target) {
+            assignBarTrash(target);
+            continue;
+          }
+        }
+
+        const messTarget = pickMess();
+        if (messTarget) {
+          assignMess(messTarget);
+          continue;
+        }
+
+        if (this.upgrades.secondFloorUnlocked) {
+          const barTarget = pickBarTrash();
+          if (barTarget) {
+            assignBarTrash(barTarget);
+            continue;
+          }
+        }
+
+        // Return TidyBot #1 to Floor 1 if idle on Floor 2
+        if (robot.floor === 2) {
+          const dx = stairsBaseX + 6 - robot.x;
+          if (Math.abs(dx) <= speed * dt + 1) {
+            robot.x = stairsBaseX + 6;
+            robot.state = 'CLIMBING_DOWN';
+            robot.climbTimer = 0;
+          } else {
+            robot.facing = dx >= 0 ? 'right' : 'left';
+            robot.x += Math.sign(dx) * speed * dt;
+          }
+        }
+        continue;
+      }
+
+      if (robot.state === 'MOVING_TO_MESS') {
+        const targetFloor: 1 | 2 = robot.targetBarTrashId !== null ? 2 : 1;
+        const target =
+          targetFloor === 2
+            ? this.barTrash.find((t) => t.id === robot.targetBarTrashId)
+            : this.messSpots.find((m) => m.id === robot.targetMessId);
+        if (!target) {
+          robot.targetMessId = null;
+          robot.targetBarTrashId = null;
+          robot.state = 'IDLE';
+          continue;
+        }
+
+        if (robot.floor === 1 && targetFloor === 2) {
+          const dx = stairsBaseX - robot.x;
+          const dy = 66 - robot.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= speed * dt + 1) {
+            robot.x = stairsBaseX;
+            robot.y = 66;
+            robot.state = 'CLIMBING_UP';
+            robot.climbTimer = 0;
+          } else {
+            robot.facing = dx >= 0 ? 'right' : 'left';
+            robot.x += (dx / dist) * speed * dt;
+            robot.y += (dy / dist) * speed * dt;
+          }
+          continue;
+        }
+
+        if (robot.floor === 2 && targetFloor === 1) {
+          const dx = stairsBaseX + 6 - robot.x;
+          if (Math.abs(dx) <= speed * dt + 1) {
+            robot.x = stairsBaseX + 6;
+            robot.y = 60;
+            robot.state = 'CLIMBING_DOWN';
+            robot.climbTimer = 0;
+          } else {
+            robot.facing = dx >= 0 ? 'right' : 'left';
+            robot.x += Math.sign(dx) * speed * dt;
+          }
+          continue;
+        }
+
+        robot.targetX = target.x;
+        robot.targetY = target.y;
+        const dx = target.x - robot.x;
+        const dy = target.y - robot.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= speed * dt + 1) {
+          robot.x = target.x;
+          robot.y = target.y;
+          robot.state = 'CLEANING';
+          robot.cleanElapsed = 0;
+          robot.cleanDuration = getRobotCleanTimeSec(
+            this.upgrades.robotLevel,
+            this.condition.robot
+          );
+        } else {
+          robot.facing = dx >= 0 ? 'right' : 'left';
+          robot.x += (dx / dist) * speed * dt;
+          robot.y += (dy / dist) * speed * dt;
+        }
+        continue;
+      }
+
+      if (robot.state === 'CLEANING') {
+        const isBarTrash = robot.targetBarTrashId !== null;
+        const targetIdx = isBarTrash
+          ? this.barTrash.findIndex((t) => t.id === robot.targetBarTrashId)
+          : this.messSpots.findIndex((m) => m.id === robot.targetMessId);
+        if (targetIdx === -1) {
+          robot.targetMessId = null;
+          robot.targetBarTrashId = null;
+          robot.cleanElapsed = 0;
+          robot.state = 'IDLE';
+          continue;
+        }
+        robot.cleanElapsed += dt;
+        if (Math.random() < dt * 5.2) {
+          this.particles.push({
+            x: robot.x + (Math.random() - 0.5) * 8,
+            y: robot.y - 3,
+            vx: (Math.random() - 0.5) * 8,
+            vy: -8 - Math.random() * 6,
+            life: 0.55,
+            maxLife: 0.55,
+            kind: 'bubble',
+            color: robot.variant === 1 ? '#FFEBA8' : '#A8F5FF',
+            size: 2,
+            floor: robot.floor,
+          });
+        }
+        if (robot.cleanElapsed >= robot.cleanDuration) {
+          if (isBarTrash) {
+            const [removed] = this.barTrash.splice(targetIdx, 1);
+            if (removed) {
+              claimedBarTrashIds.delete(removed.id);
+              if (this.cleaner && this.cleaner.targetBarTrashId === removed.id) {
+                this.cleaner.targetBarTrashId = null;
+                this.cleaner.state = 'IDLE';
+                this.cleaner.cleanElapsed = 0;
+              }
+              for (const other of this.robots) {
+                if (other !== robot && other.targetBarTrashId === removed.id) {
+                  other.targetBarTrashId = null;
+                  other.state = 'IDLE';
+                  other.cleanElapsed = 0;
+                }
+              }
+              this.spawnBurst(removed.x, removed.y - 2, 'sparkle', '#89E7FF', 5, 2);
+            }
+          } else {
+            const [removed] = this.messSpots.splice(targetIdx, 1);
+            if (removed) {
+              claimedMessIds.delete(removed.id);
+              if (this.cleaner && this.cleaner.targetMessId === removed.id) {
+                this.cleaner.targetMessId = null;
+                this.cleaner.state = 'IDLE';
+                this.cleaner.cleanElapsed = 0;
+              }
+              for (const other of this.robots) {
+                if (other !== robot && other.targetMessId === removed.id) {
+                  other.targetMessId = null;
+                  other.state = 'IDLE';
+                  other.cleanElapsed = 0;
+                }
+              }
+              this.spawnBurst(removed.x, removed.y - 2, 'sparkle', '#89E7FF', 5, 1);
+            }
+          }
+          this.condition.robot = Math.max(
+            0,
+            this.condition.robot -
+              2.6 *
+                getWearMultiplier(
+                  this.level,
+                  this.upgrades.decor.fireplace,
+                  this.isRepairmanOnDuty()
+                )
+          );
+          robot.targetMessId = null;
+          robot.targetBarTrashId = null;
+          robot.cleanElapsed = 0;
+          robot.state = 'IDLE';
+          soundEngine.playCleanDone();
+          this.saveProgress();
+          this.emitHud();
+        }
+      }
+    }
+  }
+
+  private updateCleaner(dt: number): void {
+    const cleaner = this.cleaner;
+    if (!cleaner) return;
+    cleaner.animTimer += dt;
+    const stairsBaseX = this.layout.stairsX + 7;
+
+    if (cleaner.state === 'CLIMBING_UP') {
+      cleaner.climbTimer += dt;
+      if (cleaner.climbTimer < 0.5) {
+        cleaner.floor = 1;
+        const p = cleaner.climbTimer / 0.5;
+        cleaner.y = 66 - p * 38;
+        cleaner.x = stairsBaseX + p * 6;
+      } else if (cleaner.climbTimer < 0.9) {
+        cleaner.floor = 2;
+        const p = (cleaner.climbTimer - 0.5) / 0.4;
+        cleaner.y = 66 - p * 6;
+        cleaner.x = stairsBaseX + 6;
+      } else {
+        cleaner.floor = 2;
+        cleaner.y = 60;
+        cleaner.x = stairsBaseX + 6;
+        cleaner.climbTimer = 0;
+        cleaner.state = cleaner.targetBarTrashId !== null ? 'MOVING_TO_MESS' : 'IDLE';
+      }
+      return;
+    }
+
+    if (cleaner.state === 'CLIMBING_DOWN') {
+      cleaner.climbTimer += dt;
+      if (cleaner.climbTimer < 0.4) {
+        cleaner.floor = 2;
+        const p = cleaner.climbTimer / 0.4;
+        cleaner.y = 60 + p * 8;
+        cleaner.x = stairsBaseX + 6;
+      } else if (cleaner.climbTimer < 0.9) {
+        cleaner.floor = 1;
+        const p = (cleaner.climbTimer - 0.4) / 0.5;
+        cleaner.y = 28 + p * 38;
+        cleaner.x = stairsBaseX + 6 - p * 6;
+      } else {
+        cleaner.floor = 1;
+        cleaner.y = 66;
+        cleaner.x = stairsBaseX;
+        cleaner.climbTimer = 0;
+        if (cleaner.shiftRemainingSec <= 0) {
+          cleaner.state = 'EXITING';
+        } else if (cleaner.targetMessId !== null) {
+          cleaner.state = 'MOVING_TO_MESS';
+        } else {
+          cleaner.state = 'IDLE';
+        }
+      }
+      return;
+    }
+
+    if (cleaner.state === 'EXITING') {
+      if (cleaner.floor === 2) {
+        const dx = stairsBaseX + 6 - cleaner.x;
+        if (Math.abs(dx) <= CLEANER_MOVE_SPEED * 1.15 * dt + 1) {
+          cleaner.x = stairsBaseX + 6;
+          cleaner.state = 'CLIMBING_DOWN';
+          cleaner.climbTimer = 0;
+        } else {
+          cleaner.facing = dx >= 0 ? 'right' : 'left';
+          cleaner.x += Math.sign(dx) * CLEANER_MOVE_SPEED * 1.15 * dt;
+        }
+        return;
+      }
+      cleaner.facing = 'right';
+      cleaner.x += CLEANER_MOVE_SPEED * 1.15 * dt;
+      if (cleaner.x > this.layout.roomRightX + 20) {
+        this.cleaner = null;
+        this.lastEmittedCleanerSec = 0;
+        this.emitHud();
+      }
+      return;
+    }
+
+    if (cleaner.state === 'ENTERING') {
+      const targetX = this.layout.doorLeftX + 24;
+      cleaner.facing = 'right';
+      cleaner.x += CLEANER_MOVE_SPEED * 1.15 * dt;
+      if (cleaner.x >= targetX) {
+        cleaner.x = targetX;
+        cleaner.state = 'IDLE';
+      }
+      return;
+    }
+
+    cleaner.shiftRemainingSec = Math.max(0, cleaner.shiftRemainingSec - dt);
+    const ceilSec = Math.ceil(cleaner.shiftRemainingSec);
+    if (cleaner.shiftRemainingSec <= 0) {
+      cleaner.state = 'EXITING';
+      cleaner.targetMessId = null;
+      cleaner.targetBarTrashId = null;
+      cleaner.cleanElapsed = 0;
+      this.lastEmittedCleanerSec = 0;
+      this.floatingTexts.push({
+        x: cleaner.x,
+        y: cleaner.y - 18,
+        vy: -10,
+        text: 'SHIFT DONE!',
+        color: '#FFE07D',
+        life: 1.3,
+        maxLife: 1.3,
+        floor: cleaner.floor,
+      });
+      this.emitHud();
+      return;
+    }
+    if (ceilSec !== this.lastEmittedCleanerSec) {
+      this.lastEmittedCleanerSec = ceilSec;
+      this.emitHud();
+    }
+
+    if (cleaner.state === 'IDLE') {
+      const pickBarTrashForCleaner = () => {
+        const claimedByBots = new Set(
+          this.robots
+            .map((r) => r.targetBarTrashId)
+            .filter((id): id is number => id !== null)
+        );
+        const unclaimed = this.barTrash.filter((t) => !claimedByBots.has(t.id));
+        const pool = unclaimed.length > 0 ? unclaimed : this.barTrash;
+        return [...pool].sort((a, b) => {
+          const vomitDiff = (b.kind === 'vomit' ? 1 : 0) - (a.kind === 'vomit' ? 1 : 0);
+          if (vomitDiff !== 0) return vomitDiff;
+          if (cleaner.floor === 2) {
+            return Math.abs(a.x - cleaner.x) - Math.abs(b.x - cleaner.x) || b.age - a.age;
+          }
+          return b.age - a.age;
+        })[0];
+      };
+
+      // If on Floor 2 and bar trash remains, keep cleaning 2F first
+      if (cleaner.floor === 2 && this.barTrash.length > 0) {
+        const target = pickBarTrashForCleaner();
+        if (target) {
+          cleaner.targetBarTrashId = target.id;
+          cleaner.targetMessId = null;
+          cleaner.targetX = target.x;
+          cleaner.targetY = target.y;
+          cleaner.state = 'MOVING_TO_MESS';
+          return;
+        }
+      }
+
+      // Smart 2F priority: handle vomit or aged/multiple 2F trash before looping forever on 1F
+      const urgentBarTrash =
+        this.upgrades.secondFloorUnlocked &&
+        this.barTrash.length > 0 &&
+        (this.barTrash.some((t) => t.kind === 'vomit' || t.age >= 12) ||
+          this.barTrash.length >= 2);
+      if (urgentBarTrash) {
+        const target = pickBarTrashForCleaner();
+        if (target) {
+          cleaner.targetBarTrashId = target.id;
+          cleaner.targetMessId = null;
+          cleaner.targetX = target.x;
+          cleaner.targetY = target.y;
+          cleaner.state = 'MOVING_TO_MESS';
+          return;
+        }
+      }
+
+      if (this.messSpots.length > 0) {
+        const claimedByBots = new Set(
+          this.robots
+            .map((r) => r.targetMessId)
+            .filter((id): id is number => id !== null)
+        );
+        const unclaimed = this.messSpots.filter((m) => !claimedByBots.has(m.id));
+        const pool = unclaimed.length > 0 ? unclaimed : this.messSpots;
+        const sorted = [...pool].sort(
+          (a, b) => Math.abs(a.x - cleaner.x) - Math.abs(b.x - cleaner.x) || b.age - a.age
+        );
+        const target = sorted[0];
+        if (target) {
+          cleaner.targetMessId = target.id;
+          cleaner.targetBarTrashId = null;
+          cleaner.targetX = target.x;
+          cleaner.targetY = target.y;
+          cleaner.state = 'MOVING_TO_MESS';
+          return;
+        }
+      }
+
+      if (this.upgrades.secondFloorUnlocked && this.barTrash.length > 0) {
+        const claimedByBots = new Set(
+          this.robots
+            .map((r) => r.targetBarTrashId)
+            .filter((id): id is number => id !== null)
+        );
+        const unclaimed = this.barTrash.filter((t) => !claimedByBots.has(t.id));
+        const pool = unclaimed.length > 0 ? unclaimed : this.barTrash;
+        const target = [...pool].sort((a, b) => b.age - a.age)[0];
+        if (target) {
+          cleaner.targetBarTrashId = target.id;
+          cleaner.targetMessId = null;
+          cleaner.targetX = target.x;
+          cleaner.targetY = target.y;
+          cleaner.state = 'MOVING_TO_MESS';
+          return;
+        }
+      }
+
+      if (cleaner.floor === 2) {
+        const dx = stairsBaseX + 6 - cleaner.x;
+        if (Math.abs(dx) <= CLEANER_MOVE_SPEED * dt + 1) {
+          cleaner.x = stairsBaseX + 6;
+          cleaner.state = 'CLIMBING_DOWN';
+          cleaner.climbTimer = 0;
+        } else {
+          cleaner.facing = dx >= 0 ? 'right' : 'left';
+          cleaner.x += Math.sign(dx) * CLEANER_MOVE_SPEED * dt;
+        }
+        return;
+      }
+
+      const restX = Math.max(this.layout.doorLeftX + 24, this.layout.pickupX - 28);
+      const dx = restX - cleaner.x;
+      if (Math.abs(dx) > 3) {
+        cleaner.facing = dx >= 0 ? 'right' : 'left';
+        cleaner.x += Math.sign(dx) * CLEANER_MOVE_SPEED * 0.5 * dt;
+      }
+      return;
+    }
+
+    if (cleaner.state === 'MOVING_TO_MESS') {
+      const targetFloor: 1 | 2 = cleaner.targetBarTrashId !== null ? 2 : 1;
+      const target =
+        targetFloor === 2
+          ? this.barTrash.find((t) => t.id === cleaner.targetBarTrashId)
+          : this.messSpots.find((m) => m.id === cleaner.targetMessId);
+      if (!target) {
+        cleaner.targetMessId = null;
+        cleaner.targetBarTrashId = null;
+        cleaner.state = 'IDLE';
+        return;
+      }
+
+      if (cleaner.floor === 1 && targetFloor === 2) {
+        const dx = stairsBaseX - cleaner.x;
+        const dy = 66 - cleaner.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= CLEANER_MOVE_SPEED * dt + 1) {
+          cleaner.x = stairsBaseX;
+          cleaner.y = 66;
+          cleaner.state = 'CLIMBING_UP';
+          cleaner.climbTimer = 0;
+        } else {
+          cleaner.facing = dx >= 0 ? 'right' : 'left';
+          cleaner.x += (dx / dist) * CLEANER_MOVE_SPEED * dt;
+          cleaner.y += (dy / dist) * CLEANER_MOVE_SPEED * dt;
+        }
+        return;
+      }
+
+      if (cleaner.floor === 2 && targetFloor === 1) {
+        const dx = stairsBaseX + 6 - cleaner.x;
+        if (Math.abs(dx) <= CLEANER_MOVE_SPEED * dt + 1) {
+          cleaner.x = stairsBaseX + 6;
+          cleaner.y = 60;
+          cleaner.state = 'CLIMBING_DOWN';
+          cleaner.climbTimer = 0;
+        } else {
+          cleaner.facing = dx >= 0 ? 'right' : 'left';
+          cleaner.x += Math.sign(dx) * CLEANER_MOVE_SPEED * dt;
+        }
+        return;
+      }
+
+      const dx = target.x - cleaner.x;
+      const dy = target.y - cleaner.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= CLEANER_MOVE_SPEED * dt + 1) {
+        cleaner.x = target.x;
+        cleaner.y = target.y;
+        cleaner.state = 'CLEANING';
+        cleaner.cleanElapsed = 0;
+        cleaner.cleanDuration = CLEANER_CLEAN_TIME_SEC;
+      } else {
+        cleaner.facing = dx >= 0 ? 'right' : 'left';
+        cleaner.x += (dx / dist) * CLEANER_MOVE_SPEED * dt;
+        cleaner.y += (dy / dist) * CLEANER_MOVE_SPEED * dt;
+      }
+      return;
+    }
+
+    if (cleaner.state === 'CLEANING') {
+      const isBarTrash = cleaner.targetBarTrashId !== null;
+      const targetIdx = isBarTrash
+        ? this.barTrash.findIndex((t) => t.id === cleaner.targetBarTrashId)
+        : this.messSpots.findIndex((m) => m.id === cleaner.targetMessId);
+      if (targetIdx === -1) {
+        cleaner.targetMessId = null;
+        cleaner.targetBarTrashId = null;
+        cleaner.cleanElapsed = 0;
+        cleaner.state = 'IDLE';
+        return;
+      }
+      cleaner.cleanElapsed += dt;
+      if (Math.random() < dt * 4.5) {
+        this.particles.push({
+          x: cleaner.x + (Math.random() - 0.5) * 8,
+          y: cleaner.y - 2,
+          vx: (Math.random() - 0.5) * 6,
+          vy: -7 - Math.random() * 5,
+          life: 0.5,
+          maxLife: 0.5,
+          kind: 'bubble',
+          color: '#A8F5FF',
+          size: 2,
+          floor: cleaner.floor,
+        });
+      }
+      if (cleaner.cleanElapsed >= cleaner.cleanDuration) {
+        if (isBarTrash) {
+          const [removed] = this.barTrash.splice(targetIdx, 1);
+          for (const bot of this.robots) {
+            if (removed && bot.targetBarTrashId === removed.id) {
+              bot.targetBarTrashId = null;
+              bot.state = 'IDLE';
+              bot.cleanElapsed = 0;
+            }
+          }
+          if (removed) {
+            this.spawnBurst(removed.x, removed.y - 2, 'sparkle', '#FFE07D', 5, 2);
+          }
+        } else {
+          const [removed] = this.messSpots.splice(targetIdx, 1);
+          for (const bot of this.robots) {
+            if (removed && bot.targetMessId === removed.id) {
+              bot.targetMessId = null;
+              bot.state = 'IDLE';
+              bot.cleanElapsed = 0;
+            }
+          }
+          if (removed) {
+            this.spawnBurst(removed.x, removed.y - 2, 'sparkle', '#FFE07D', 5, 1);
+          }
+        }
+        cleaner.targetMessId = null;
+        cleaner.targetBarTrashId = null;
+        cleaner.cleanElapsed = 0;
+        cleaner.state = 'IDLE';
+        soundEngine.playCleanDone();
+        this.saveProgress();
+        this.emitHud();
+      }
+    }
+  }
+
+  private pickRepairmanTarget(): {
+    system: 'stoves' | 'tables' | 'robot' | 'bar';
+    floor: 1 | 2;
+    x: number;
+    y: number;
+  } | null {
+    const candidates: {
+      system: 'stoves' | 'tables' | 'robot' | 'bar';
+      floor: 1 | 2;
+      pct: number;
+      x: number;
+      y: number;
+    }[] = [
+      {
+        system: 'stoves',
+        floor: 1,
+        pct: this.condition.stoves,
+        x: this.layout.stovePositions[0] ?? this.layout.pickupX,
+        y: 53,
+      },
+      {
+        system: 'tables',
+        floor: 1,
+        pct: this.condition.tables,
+        x:
+          this.layout.seatPositions[Math.floor(this.layout.seatPositions.length / 2)] ??
+          Math.round(this.layout.width / 2),
+        y: 62,
+      },
+    ];
+    if (this.upgrades.robotHired) {
+      const botTarget = this.robots.find((r) => r.floor === 1) ?? this.robots[0];
+      candidates.push({
+        system: 'robot',
+        floor: botTarget ? botTarget.floor : 1,
+        pct: this.condition.robot,
+        x: botTarget ? botTarget.x : this.layout.doorLeftX + 34,
+        y: botTarget && botTarget.floor === 2 ? 58 : 64,
+      });
+    }
+    if (this.upgrades.secondFloorUnlocked) {
+      candidates.push({
+        system: 'bar',
+        floor: 2,
+        pct: this.condition.bar,
+        x: this.layout.bartenderPositions[0] ?? this.layout.barCounterLeftX + 20,
+        y: 58,
+      });
+    }
+    const worn = candidates.filter((c) => c.pct < 92).sort((a, b) => a.pct - b.pct);
+    return worn[0] ?? null;
+  }
+
+  private updateRepairman(dt: number): void {
+    const rm = this.repairman;
+    if (!rm) return;
+    rm.animTimer += dt;
+    const stairsBaseX = this.layout.stairsX + 7;
+
+    if (rm.state === 'CLIMBING_UP') {
+      rm.climbTimer += dt;
+      if (rm.climbTimer < 0.5) {
+        rm.floor = 1;
+        const p = rm.climbTimer / 0.5;
+        rm.y = 58 - p * 32;
+        rm.x = stairsBaseX + p * 6;
+      } else if (rm.climbTimer < 0.9) {
+        rm.floor = 2;
+        const p = (rm.climbTimer - 0.5) / 0.4;
+        rm.y = 66 - p * 8;
+        rm.x = stairsBaseX + 6;
+      } else {
+        rm.floor = 2;
+        rm.y = 58;
+        rm.x = stairsBaseX + 6;
+        rm.climbTimer = 0;
+        rm.state = rm.targetSystem === 'bar' ? 'MOVING_TO_TARGET' : 'IDLE';
+      }
+      return;
+    }
+
+    if (rm.state === 'CLIMBING_DOWN') {
+      rm.climbTimer += dt;
+      if (rm.climbTimer < 0.4) {
+        rm.floor = 2;
+        const p = rm.climbTimer / 0.4;
+        rm.y = 58 + p * 10;
+        rm.x = stairsBaseX + 6;
+      } else if (rm.climbTimer < 0.9) {
+        rm.floor = 1;
+        const p = (rm.climbTimer - 0.4) / 0.5;
+        rm.y = 26 + p * 32;
+        rm.x = stairsBaseX + 6 - p * 6;
+      } else {
+        rm.floor = 1;
+        rm.y = 58;
+        rm.x = stairsBaseX;
+        rm.climbTimer = 0;
+        if (rm.shiftRemainingSec <= 0) {
+          rm.state = 'EXITING';
+        } else if (rm.targetSystem && rm.targetSystem !== 'bar') {
+          rm.state = 'MOVING_TO_TARGET';
+        } else {
+          rm.state = 'IDLE';
+        }
+      }
+      return;
+    }
+
+    if (rm.state === 'EXITING') {
+      if (rm.floor === 2) {
+        const dx = stairsBaseX + 6 - rm.x;
+        if (Math.abs(dx) <= REPAIRMAN_MOVE_SPEED * 1.15 * dt + 1) {
+          rm.x = stairsBaseX + 6;
+          rm.state = 'CLIMBING_DOWN';
+          rm.climbTimer = 0;
+        } else {
+          rm.facing = dx >= 0 ? 'right' : 'left';
+          rm.x += Math.sign(dx) * REPAIRMAN_MOVE_SPEED * 1.15 * dt;
+        }
+        return;
+      }
+      rm.facing = 'right';
+      rm.x += REPAIRMAN_MOVE_SPEED * 1.15 * dt;
+      if (rm.x > this.layout.roomRightX + 20) {
+        this.repairman = null;
+        this.lastEmittedRepairmanSec = 0;
+        this.refreshStaffSpeeds();
+        this.emitHud();
+      }
+      return;
+    }
+
+    if (rm.state === 'ENTERING') {
+      const targetX = this.layout.doorLeftX + 26;
+      rm.facing = 'right';
+      rm.x += REPAIRMAN_MOVE_SPEED * 1.15 * dt;
+      if (rm.x >= targetX) {
+        rm.x = targetX;
+        rm.state = 'IDLE';
+      }
+      return;
+    }
+
+    if (!rm.isPermanent) {
+      rm.shiftRemainingSec = Math.max(0, rm.shiftRemainingSec - dt);
+      const ceilSec = Math.ceil(rm.shiftRemainingSec);
+      if (rm.shiftRemainingSec <= 0) {
+        rm.state = 'EXITING';
+        rm.targetSystem = null;
+        rm.repairElapsed = 0;
+        this.lastEmittedRepairmanSec = 0;
+        this.refreshStaffSpeeds();
+        this.floatingTexts.push({
+          x: rm.x,
+          y: rm.y - 18,
+          vy: -10,
+          text: 'SHIFT DONE!',
+          color: '#FFD166',
+          life: 1.3,
+          maxLife: 1.3,
+          floor: rm.floor,
+        });
+        this.emitHud();
+        return;
+      }
+      if (ceilSec !== this.lastEmittedRepairmanSec) {
+        this.lastEmittedRepairmanSec = ceilSec;
+        this.emitHud();
+      }
+    }
+
+    if (rm.state === 'IDLE') {
+      const next = this.pickRepairmanTarget();
+      if (!next) {
+        if (rm.floor === 2) {
+          const dx = stairsBaseX + 6 - rm.x;
+          if (Math.abs(dx) <= REPAIRMAN_MOVE_SPEED * dt + 1) {
+            rm.x = stairsBaseX + 6;
+            rm.state = 'CLIMBING_DOWN';
+            rm.climbTimer = 0;
+          } else {
+            rm.facing = dx >= 0 ? 'right' : 'left';
+            rm.x += Math.sign(dx) * REPAIRMAN_MOVE_SPEED * dt;
+          }
+          return;
+        }
+        const restX = Math.max(this.layout.doorLeftX + 24, this.layout.counterLeftX + 10);
+        const dx = restX - rm.x;
+        if (Math.abs(dx) > 3) {
+          rm.facing = dx >= 0 ? 'right' : 'left';
+          rm.x += Math.sign(dx) * REPAIRMAN_MOVE_SPEED * 0.45 * dt;
+        }
+        return;
+      }
+      rm.targetSystem = next.system;
+      rm.targetX = next.x;
+      rm.targetY = next.y;
+      rm.state = 'MOVING_TO_TARGET';
+      return;
+    }
+
+    if (rm.state === 'MOVING_TO_TARGET') {
+      if (!rm.targetSystem) {
+        rm.state = 'IDLE';
+        return;
+      }
+      const targetFloor: 1 | 2 = rm.targetSystem === 'bar' ? 2 : 1;
+      if (rm.floor === 1 && targetFloor === 2) {
+        const dx = stairsBaseX - rm.x;
+        const dy = 58 - rm.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= REPAIRMAN_MOVE_SPEED * dt + 1) {
+          rm.x = stairsBaseX;
+          rm.y = 58;
+          rm.state = 'CLIMBING_UP';
+          rm.climbTimer = 0;
+        } else {
+          rm.facing = dx >= 0 ? 'right' : 'left';
+          rm.x += (dx / dist) * REPAIRMAN_MOVE_SPEED * dt;
+          rm.y += (dy / dist) * REPAIRMAN_MOVE_SPEED * dt;
+        }
+        return;
+      }
+      if (rm.floor === 2 && targetFloor === 1) {
+        const dx = stairsBaseX + 6 - rm.x;
+        if (Math.abs(dx) <= REPAIRMAN_MOVE_SPEED * dt + 1) {
+          rm.x = stairsBaseX + 6;
+          rm.y = 58;
+          rm.state = 'CLIMBING_DOWN';
+          rm.climbTimer = 0;
+        } else {
+          rm.facing = dx >= 0 ? 'right' : 'left';
+          rm.x += Math.sign(dx) * REPAIRMAN_MOVE_SPEED * dt;
+        }
+        return;
+      }
+
+      const dx = rm.targetX - rm.x;
+      const dy = rm.targetY - rm.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= REPAIRMAN_MOVE_SPEED * dt + 1) {
+        rm.x = rm.targetX;
+        rm.y = rm.targetY;
+        rm.state = 'REPAIRING';
+        rm.repairElapsed = 0;
+        rm.repairDuration = REPAIRMAN_REPAIR_TIME_SEC;
+      } else {
+        rm.facing = dx >= 0 ? 'right' : 'left';
+        rm.x += (dx / dist) * REPAIRMAN_MOVE_SPEED * dt;
+        rm.y += (dy / dist) * REPAIRMAN_MOVE_SPEED * dt;
+      }
+      return;
+    }
+
+    if (rm.state === 'REPAIRING') {
+      rm.repairElapsed += dt;
+      if (Math.random() < dt * 5.0) {
+        this.particles.push({
+          x: rm.x + (rm.facing === 'right' ? 5 : -5),
+          y: rm.y - 7,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -10 - Math.random() * 6,
+          life: 0.45,
+          maxLife: 0.45,
+          kind: 'sparkle',
+          color: '#FFD166',
+          size: 2,
+          floor: rm.floor,
+        });
+      }
+      if (rm.repairElapsed >= rm.repairDuration) {
+        const sys = rm.targetSystem;
+        if (sys) {
+          this.condition[sys] = 100;
+          if (sys === 'stoves' || sys === 'bar') {
+            this.refreshStaffSpeeds();
+          } else if (sys === 'robot') {
+            this.syncRobot();
+          }
+          const labels: Record<typeof sys, string> = {
+            stoves: 'STOVES FIXED!',
+            tables: 'TABLES FIXED!',
+            robot: 'BOT FIXED!',
+            bar: '2F BAR FIXED!',
+          };
+          this.spawnBurst(rm.x, rm.y - 8, 'sparkle', '#8FF2A6', 7, rm.floor);
+          this.floatingTexts.push({
+            x: rm.x,
+            y: rm.y - 18,
+            vy: -11,
+            text: labels[sys],
+            color: '#8FF2A6',
+            life: 1.2,
+            maxLife: 1.2,
+            floor: rm.floor,
+          });
+          soundEngine.playRepairClank();
+        }
+        rm.targetSystem = null;
+        rm.repairElapsed = 0;
+        rm.state = 'IDLE';
+        this.saveProgress();
+        this.emitHud();
+      }
+    }
+  }
+
+  private removePestAt(index: number, byExterminator: boolean, byTrap = false): void {
+    const pest = this.pests[index];
+    if (!pest) return;
+    this.pests.splice(index, 1);
+
+    for (const ext of this.exterminators) {
+      if (ext.targetPestId === pest.id) {
+        ext.targetPestId = null;
+        ext.sprayElapsed = 0;
+        if (ext.state === 'CHASING' || ext.state === 'SPRAYING') {
+          ext.state = 'IDLE';
+        }
+      }
+    }
+
+    this.spawnBurst(
+      pest.x,
+      pest.y - 3,
+      byExterminator ? 'spray' : 'sparkle',
+      byTrap ? '#FFE07D' : byExterminator ? '#98F5C2' : '#FFE07D',
+      6,
+      1
+    );
+    soundEngine.playPestZap();
+
+    if (byTrap) {
+      this.coins += TRAP_CATCH_BOUNTY;
+      this.floatingTexts.push({
+        x: pest.x,
+        y: pest.y - 12,
+        vy: -12,
+        text: `TRAPPED! +$${TRAP_CATCH_BOUNTY}`,
+        color: '#FFE07D',
+        life: 1.05,
+        maxLife: 1.05,
+        floor: 1,
+      });
+    } else if (byExterminator) {
+      this.coins += PEST_BOUNTY;
+      this.floatingTexts.push({
+        x: pest.x,
+        y: pest.y - 12,
+        vy: -12,
+        text: `+$${PEST_BOUNTY}`,
+        color: '#8FF2A6',
+        life: 0.95,
+        maxLife: 0.95,
+        floor: 1,
+      });
+    } else {
+      this.xp += 2;
+      this.floatingTexts.push({
+        x: pest.x,
+        y: pest.y - 10,
+        vy: -11,
+        text: 'SHOO!',
+        color: '#FFE07D',
+        life: 0.85,
+        maxLife: 0.85,
+        floor: 1,
+      });
+    }
+    this.emitHud();
+  }
+
+  private updateTraps(dt: number): void {
+    const hadCd = this.bugTrapCooldown > 0 || this.ratTrapCooldown > 0;
+    if (this.bugTrapCooldown > 0) {
+      this.bugTrapCooldown = Math.max(0, this.bugTrapCooldown - dt);
+    }
+    if (this.ratTrapCooldown > 0) {
+      this.ratTrapCooldown = Math.max(0, this.ratTrapCooldown - dt);
+    }
+
+    const trapKey = `${Math.ceil(this.bugTrapCooldown)}:${Math.ceil(this.ratTrapCooldown)}`;
+    if ((hadCd || trapKey !== this.lastEmittedTrapKey) && trapKey !== this.lastEmittedTrapKey) {
+      this.lastEmittedTrapKey = trapKey;
+      this.emitHud();
+    }
+
+    for (let i = this.pestTraps.length - 1; i >= 0; i--) {
+      const trap = this.pestTraps[i];
+      if (trap.snapFlash > 0) {
+        trap.snapFlash = Math.max(0, trap.snapFlash - dt);
+      }
+      if (trap.chargesLeft <= 0) {
+        if (trap.snapFlash <= 0) {
+          this.pestTraps.splice(i, 1);
+          this.emitHud();
+        }
+        continue;
+      }
+
+      for (let pIdx = this.pests.length - 1; pIdx >= 0; pIdx--) {
+        const pest = this.pests[pIdx];
+        if (pest.kind !== trap.kind) continue;
+        if (Math.hypot(pest.x - trap.x, pest.y - trap.y) <= 13) {
+          trap.chargesLeft -= 1;
+          trap.snapFlash = 0.45;
+          this.removePestAt(pIdx, false, true);
+          break;
+        }
+      }
+    }
+  }
+
+  private spawnPest(): void {
+    const stage = getPestUnlockStage(this.level);
+    if (stage === 'none' || this.pests.length >= MAX_PESTS) return;
+    const fromLeft = Math.random() < 0.5;
+    const kind: PestKind =
+      stage === 'insects' ? 'insect' : Math.random() < 0.45 ? 'rat' : 'insect';
+    const anchorMess =
+      this.messSpots.length > 0
+        ? this.messSpots[Math.floor(Math.random() * this.messSpots.length)]
+        : null;
+    const x = fromLeft ? this.layout.doorLeftX + 12 : this.layout.doorRightX - 12;
+    const y = anchorMess
+      ? Math.max(58, Math.min(73, anchorMess.y + (Math.random() - 0.5) * 6))
+      : 60 + Math.round(Math.random() * 12);
+
+    this.pests.push({
+      id: this.nextPestId++,
+      kind,
+      x,
+      y,
+      vx: fromLeft ? 16 : -16,
+      vy: 0,
+      facing: fromLeft ? 'right' : 'left',
+      animTimer: Math.random() * 2,
+      dirTimer: 0.8 + Math.random() * 1.4,
+      targetedById: null,
+      scared: false,
+    });
+
+    soundEngine.playPestSpawn();
+    this.floatingTexts.push({
+      x: Math.max(this.layout.doorLeftX + 26, Math.min(this.layout.doorRightX - 26, x)),
+      y: y - 10,
+      vy: -9,
+      text: kind === 'rat' ? 'RAT!' : 'BUG!',
+      color: '#FF9478',
+      life: 1.0,
+      maxLife: 1.0,
+      floor: 1,
+    });
+    this.emitHud();
+  }
+
+  private updatePests(dt: number): void {
+    const stage = getPestUnlockStage(this.level);
+    const staleMessCount = this.messSpots.filter((m) => m.age > 6).length;
+    // Taskbar-friendly cap: a spotless floor never floods beyond 2 pests while working
+    const dynamicPestCap =
+      this.messSpots.length === 0 ? 2 : this.messSpots.length <= 2 ? 4 : MAX_PESTS;
+
+    if (stage !== 'none' && this.pests.length < dynamicPestCap) {
+      const levelPressure = 1 + Math.max(0, this.level - 4) * 0.12;
+      const deterrentMult = 1 - getExterminatorDeterrentPct(this.upgrades.exterminatorLevel) / 100;
+      const sonicMult = this.upgrades.sonicRepellerOwned ? SONIC_REPELLER_DETERRENT_MULT : 1.0;
+      const rate =
+        (1 + this.messSpots.length * 0.28 + staleMessCount * 0.2) *
+        levelPressure *
+        deterrentMult *
+        sonicMult;
+      this.pestSpawnTimer -= dt * rate;
+      if (this.pestSpawnTimer <= 0) {
+        this.spawnPest();
+        const baseInterval = Math.max(14, 24 - Math.max(0, this.level - 4) * 1.3);
+        this.pestSpawnTimer =
+          this.messSpots.length > 0
+            ? baseInterval + Math.random() * 8
+            : baseInterval * 1.85 + Math.random() * 10;
+      }
+    }
+
+    // Permanent Sonic Pest Repeller periodically zaps pests automatically (faster with Exterminator levels)
+    if (this.upgrades.sonicRepellerOwned && this.pests.length > 0) {
+      this.sonicRepellerTimer -= dt;
+      if (this.sonicRepellerTimer <= 0) {
+        this.sonicRepellerTimer = getSonicRepellerZapIntervalSec(
+          this.upgrades.exterminatorLevel
+        );
+        const zapped = this.pests.shift();
+        if (zapped) {
+          this.coins += PEST_BOUNTY;
+          this.unsatisfaction = Math.max(0, this.unsatisfaction - 2);
+          this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+          soundEngine.playPestZap();
+          this.spawnBurst(zapped.x, zapped.y - 4, 'sparkle', '#7CE8FF', 7, 1);
+          this.floatingTexts.push({
+            x: zapped.x,
+            y: zapped.y - 12,
+            vy: -12,
+            text: `SONIC ZAP! +$${PEST_BOUNTY}`,
+            color: '#7CE8FF',
+            life: 1.0,
+            maxLife: 1.0,
+            floor: 1,
+          });
+          this.saveProgress();
+          this.emitHud();
+        }
+      }
+    } else if (this.upgrades.sonicRepellerOwned) {
+      this.sonicRepellerTimer = Math.min(this.sonicRepellerTimer, 2.5);
+    }
+
+    const minX = this.layout.doorLeftX + 12;
+    const maxX = this.layout.doorRightX - 12;
+    const minY = 56;
+    const maxY = 74;
+
+    for (const p of this.pests) {
+      p.animTimer += dt;
+      p.dirTimer -= dt;
+      const baseSpd = p.kind === 'rat' ? 22 : 14;
+
+      if (p.dirTimer <= 0) {
+        p.dirTimer = 0.9 + Math.random() * 1.6;
+        const matchingTrap = this.pestTraps.find(
+          (t) => t.kind === p.kind && t.chargesLeft > 0
+        );
+        const targetMess =
+          this.messSpots.length > 0 && Math.random() < 0.6
+            ? this.messSpots[Math.floor(Math.random() * this.messSpots.length)]
+            : null;
+        const lure = matchingTrap && Math.random() < 0.55 ? matchingTrap : targetMess;
+        if (lure) {
+          const dx = lure.x - p.x;
+          const dy = lure.y - p.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          p.vx = (dx / dist) * baseSpd;
+          p.vy = (dy / dist) * (baseSpd * 0.45);
+        } else {
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          p.vx = dir * baseSpd * (0.7 + Math.random() * 0.5);
+          p.vy = (Math.random() - 0.5) * baseSpd * 0.5;
+        }
+      }
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      if (p.x < minX) {
+        p.x = minX;
+        p.vx = Math.abs(p.vx);
+      } else if (p.x > maxX) {
+        p.x = maxX;
+        p.vx = -Math.abs(p.vx);
+      }
+      if (p.y < minY) {
+        p.y = minY;
+        p.vy = Math.abs(p.vy);
+      } else if (p.y > maxY) {
+        p.y = maxY;
+        p.vy = -Math.abs(p.vy);
+      }
+
+      if (Math.abs(p.vx) > 0.5) {
+        p.facing = p.vx >= 0 ? 'right' : 'left';
+      }
+    }
+  }
+
+  private updateExterminators(dt: number): void {
+    if (this.exterminators.length === 0) return;
+
+    const tier = getExterminatorTier(this.upgrades.exterminatorLevel);
+    const speed = tier.moveSpeed;
+
+    for (let i = this.exterminators.length - 1; i >= 0; i--) {
+      const ext = this.exterminators[i];
+      ext.animTimer += dt;
+
+      if (ext.state === 'EXITING') {
+        ext.facing = 'right';
+        ext.x += speed * 1.15 * dt;
+        if (ext.x > this.layout.roomRightX + 20) {
+          this.exterminators.splice(i, 1);
+          this.lastEmittedExtSec = 0;
+          this.emitHud();
+        }
+        continue;
+      }
+
+      if (ext.state === 'ENTERING') {
+        const entryX = this.layout.doorLeftX + 24;
+        ext.facing = 'right';
+        ext.x += speed * 1.15 * dt;
+        if (ext.x >= entryX) {
+          ext.x = entryX;
+          ext.state = 'IDLE';
+        }
+        continue;
+      }
+
+      ext.shiftRemainingSec = Math.max(0, ext.shiftRemainingSec - dt);
+      const ceilSec = Math.ceil(ext.shiftRemainingSec);
+      if (ext.shiftRemainingSec <= 0) {
+        ext.state = 'EXITING';
+        ext.targetPestId = null;
+        ext.sprayElapsed = 0;
+        this.lastEmittedExtSec = 0;
+        this.floatingTexts.push({
+          x: ext.x,
+          y: 44,
+          vy: -10,
+          text: 'SHIFT DONE!',
+          color: '#8FF2A6',
+          life: 1.3,
+          maxLife: 1.3,
+          floor: 1,
+        });
+        this.emitHud();
+        continue;
+      }
+      if (ceilSec !== this.lastEmittedExtSec) {
+        this.lastEmittedExtSec = ceilSec;
+        this.emitHud();
+      }
+
+      if (ext.state === 'IDLE') {
+        if (this.pests.length === 0) {
+          const homeX = Math.max(
+            this.layout.doorLeftX + 18,
+            Math.min(this.layout.doorRightX - 18, this.layout.pickupX + ext.homeOffset)
+          );
+          const dx = homeX - ext.x;
+          if (Math.abs(dx) > 2) {
+            ext.facing = dx >= 0 ? 'right' : 'left';
+            ext.x += Math.sign(dx) * speed * 0.55 * dt;
+          }
+          continue;
+        }
+
+        // Explicitly targets BOTH rats and insects (nearest pest of either kind)
+        const available = this.pests
+          .filter((p) => p.targetedById === null || p.targetedById === ext.id)
+          .sort((a, b) => Math.hypot(a.x - ext.x, a.y - ext.y) - Math.hypot(b.x - ext.x, b.y - ext.y));
+        const target = available[0] ?? this.pests[0];
+        if (target) {
+          target.targetedById = ext.id;
+          ext.targetPestId = target.id;
+          ext.state = 'CHASING';
+        }
+        continue;
+      }
+
+      if (ext.state === 'CHASING') {
+        const target = this.pests.find((p) => p.id === ext.targetPestId);
+        if (!target) {
+          ext.targetPestId = null;
+          ext.state = 'IDLE';
+          continue;
+        }
+        const dx = target.x - ext.x;
+        const dy = target.y - ext.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 11) {
+          ext.facing = dx >= 0 ? 'right' : 'left';
+          ext.state = 'SPRAYING';
+          ext.sprayElapsed = 0;
+          ext.sprayDuration = getExterminatorSprayTimeSec(
+            this.upgrades.exterminatorLevel,
+            100
+          );
+        } else {
+          ext.facing = dx >= 0 ? 'right' : 'left';
+          ext.x += (dx / dist) * speed * dt;
+          ext.y += (dy / dist) * speed * 0.6 * dt;
+        }
+        continue;
+      }
+
+      if (ext.state === 'SPRAYING') {
+        const targetIdx = this.pests.findIndex((p) => p.id === ext.targetPestId);
+        if (targetIdx === -1) {
+          ext.targetPestId = null;
+          ext.sprayElapsed = 0;
+          ext.state = 'IDLE';
+          continue;
+        }
+        const target = this.pests[targetIdx];
+        ext.facing = target.x >= ext.x ? 'right' : 'left';
+        target.vx *= 0.86;
+        target.vy *= 0.86;
+        ext.sprayElapsed += dt;
+
+        if (Math.random() < dt * 6.5) {
+          const dir = ext.facing === 'right' ? 1 : -1;
+          this.particles.push({
+            x: ext.x + dir * 7,
+            y: ext.y - 7 + (Math.random() - 0.5) * 3,
+            vx: dir * (10 + Math.random() * 10),
+            vy: -4 + (Math.random() - 0.5) * 6,
+            life: 0.45,
+            maxLife: 0.45,
+            kind: 'spray',
+            color: '#9CF5C4',
+            size: 2,
+            floor: 1,
+          });
+        }
+
+        if (ext.sprayElapsed >= ext.sprayDuration) {
+          this.removePestAt(targetIdx, true);
+          ext.targetPestId = null;
+          ext.sprayElapsed = 0;
+          ext.state = 'IDLE';
+          this.saveProgress();
+        }
+      }
+    }
+  }
+
+  private moveWaiterToward(
+    waiter: Waiter,
+    targetX: number,
+    speed: number,
+    dt: number
+  ): boolean {
+    const dx = targetX - waiter.x;
+    if (Math.abs(dx) <= speed * dt + 0.5) {
+      waiter.x = targetX;
+      return true;
+    }
+    waiter.facing = dx >= 0 ? 'right' : 'left';
+    waiter.walkPhase += dt;
+    waiter.x += Math.sign(dx) * speed * dt;
+    return false;
+  }
+
+  private spawnJukeboxNote(): void {
+    const colors = ['#FFDC6B', '#FF8566', '#72E8D8'];
+    this.particles.push({
+      x: this.layout.jukeboxX + 5 + Math.random() * 6,
+      y: 33,
+      vx: (Math.random() - 0.5) * 6,
+      vy: -10 - Math.random() * 4,
+      life: 1.35,
+      maxLife: 1.35,
+      kind: 'note',
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: 3,
+      floor: 1,
+    });
+  }
+
+  private updateAmbientParticles(dt: number): void {
+    if (this.upgrades.decor.jukebox) {
+      this.jukeboxTimer -= dt;
+      if (this.jukeboxTimer <= 0) {
+        this.jukeboxTimer = 1.6 + Math.random() * 1.4;
+        this.spawnJukeboxNote();
+      }
+    }
+
+    if (this.upgrades.secondFloorUnlocked && this.upgrades.soundSystemLevel > 0) {
+      this.soundNoteTimer -= dt;
+      if (this.soundNoteTimer <= 0) {
+        this.soundNoteTimer = Math.max(0.55, 1.8 - this.upgrades.soundSystemLevel * 0.11);
+        const colors = ['#72E8D8', '#FF9AE0', '#FFE066'];
+        this.particles.push({
+          x: this.layout.soundSystemX + 4 + Math.random() * 10,
+          y: 26,
+          vx: (Math.random() - 0.5) * 8,
+          vy: -10 - Math.random() * 4,
+          life: 1.25,
+          maxLife: 1.25,
+          kind: 'note',
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 3,
+          floor: 2,
+        });
+      }
+    }
+
+    if (this.upgrades.rooftopUnlocked && this.upgrades.rooftopGuitarist) {
+      this.rooftopNoteTimer -= dt;
+      if (this.rooftopNoteTimer <= 0) {
+        this.rooftopNoteTimer = 2.0 + Math.random() * 1.4;
+        const colors = ['#FFE27A', '#B4E8A5', '#FFD6A5'];
+        this.particles.push({
+          x: this.layout.rooftopGuitaristX + 4 + (Math.random() - 0.5) * 4,
+          y: 22,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -7 - Math.random() * 3,
+          life: 1.4,
+          maxLife: 1.4,
+          kind: 'note',
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 3,
+          floor: 3,
+        });
+      }
+    }
+
+    if (this.readyDishes.length > 0 && Math.random() < dt * 2.5) {
+      const positions = computeReadyDishPositions(this.layout, this.readyDishes);
+      const dish = this.readyDishes[Math.floor(Math.random() * this.readyDishes.length)];
+      const px = (dish ? positions.get(dish.orderId) : undefined) ?? this.layout.pickupX;
+      this.particles.push({
+        x: Math.min(this.layout.counterRightX - 8, px + 5),
+        y: 31,
+        vx: (Math.random() - 0.5) * 3,
+        vy: -7,
+        life: 0.65,
+        maxLife: 0.65,
+        kind: 'steam',
+        color: '#FFF9ED',
+        size: 1,
+        floor: 1,
+      });
+    }
+  }
+
+  private spawnBurst(
+    x: number,
+    y: number,
+    kind: Particle['kind'],
+    color: string,
+    count: number,
+    floor: 1 | 2 | 3 = 1
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+      const spd = 10 + Math.random() * 18;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 4,
+        y: y + (Math.random() - 0.5) * 3,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 0.6 + Math.random() * 0.35,
+        maxLife: 0.95,
+        kind,
+        color,
+        size: 2,
+        floor,
+      });
+    }
+  }
+
+  private spawnEmote(
+    x: number,
+    y: number,
+    kind:
+      | 'emote_note'
+      | 'emote_dots'
+      | 'emote_gold_heart'
+      | 'emote_gold_star'
+      | 'emote_happy'
+      | 'emote_wipe',
+    floor: 1 | 2 | 3 = 1
+  ): void {
+    const clampedX = Math.max(
+      this.layout.roomLeftX + 6,
+      Math.min(this.layout.roomRightX - 6, x)
+    );
+    this.particles.push({
+      x: clampedX,
+      y,
+      vx: 0,
+      vy: -8,
+      life: 1.15,
+      maxLife: 1.15,
+      kind,
+      color: '#FFE27A',
+      size: 8,
+      floor,
+    });
+  }
+
+  private updateParticles(dt: number): void {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.kind === 'coin') {
+        p.vy += 32 * dt;
+      } else if (p.kind === 'note') {
+        p.x += Math.sin(this.time * 5 + i) * 5 * dt;
+      }
+    }
+  }
+
+  private updateFloatingTexts(dt: number): void {
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.life -= dt;
+      if (ft.life <= 0) {
+        this.floatingTexts.splice(i, 1);
+        continue;
+      }
+      ft.y += ft.vy * dt;
+      ft.vy *= 0.96;
+    }
+  }
+
+  private saveProgress(immediate = false): void {
+    if (immediate) {
+      this.flushSaveNow();
+      return;
+    }
+    this.saveDirty = true;
+  }
+
+  private buildSavePayload(): SavedProgress {
+    return {
+      coins: this.coins,
+      xp: this.xp,
+      level: this.level,
+      dishesServed: this.dishesServed,
+      barOrdersServed: this.barOrdersServed,
+      walkouts: this.walkouts,
+      unsatisfaction: Math.round(this.unsatisfaction),
+      condition: {
+        stoves: this.condition.stoves,
+        tables: this.condition.tables,
+        robot: this.condition.robot,
+        bar: this.condition.bar,
+        exterminator: this.condition.exterminator,
+      },
+      upgrades: this.upgrades,
+      muted: this.muted,
+      soundMode: this.soundMode,
+      lastSavedAt: Date.now(),
+      coinCarry: this.coinCarry,
+      dinerName: this.dinerName,
+      weatherSetting: this.weatherSetting,
+      dishMastery: { ...this.dishMastery },
+      crew: {
+        chef: { ...this.crew.chef },
+        waiter: { ...this.crew.waiter },
+        bouncer: { ...this.crew.bouncer },
+      },
+      prestigeLevel: this.prestigeLevel,
+      storefrontTheme: this.storefrontTheme,
+      lifetimeCustomersServed: Math.max(
+        this.lifetimeCustomersServed,
+        this.dishesServed + this.barOrdersServed
+      ),
+      focusMode: this.focusMode,
+      focusRemainingSec: Math.round(this.focusRemainingSec),
+      breakRushRemainingSec: Math.round(this.breakRushRemainingSec),
+      breakRushTier: this.breakRushTier,
+      freshHarvestRemainingSec: Math.round(this.freshHarvestRemainingSec),
+      seenUnlocks: Array.from(this.seenUnlocks),
+      barStools: this.upgrades.barSeatCount,
+      tidyBotCount: this.upgrades.robotHired
+        ? Math.max(1, Math.min(MAX_ROBOTS, this.upgrades.tidyBotCount || 1))
+        : 0,
+    };
+  }
+
+  public flushSaveNow(): void {
+    this.saveDirty = false;
+    this.saveDebounceTimer = 0;
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.buildSavePayload()));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  private estimatePassiveCoinsPerMin(): number {
+    const f1Dishes = getUnlockedDishes(this.upgrades.menuLevel);
+    const avgF1Dish =
+      f1Dishes.reduce(
+        (sum, d) =>
+          sum +
+          getDishValue(
+            d,
+            this.upgrades,
+            95,
+            95,
+            0,
+            0,
+            this.level,
+            this.dishMastery[d] ?? 0,
+            this.prestigeLevel,
+            false
+          ),
+        0
+      ) / Math.max(1, f1Dishes.length);
+    const f1OrdersPerMin = Math.min(this.upgrades.tableCount * 3.6, this.upgrades.chefCount * 11);
+    let rate = avgF1Dish * f1OrdersPerMin;
+
+    if (this.upgrades.secondFloorUnlocked) {
+      const f2Dishes = getUnlockedBarDishes(this.upgrades.barMenuLevel);
+      const avgF2Dish =
+        f2Dishes.reduce(
+          (sum, d) =>
+            sum +
+            getBarDishValue(
+              d,
+              this.upgrades,
+              95,
+              0,
+              this.level,
+              0,
+              this.dishMastery[d] ?? 0,
+              this.prestigeLevel,
+              false
+            ),
+          0
+        ) / Math.max(1, f2Dishes.length);
+      const f2OrdersPerMin = Math.min(
+        this.upgrades.barSeatCount * 2.8,
+        this.upgrades.bartenderCount * 9
+      );
+      rate += avgF2Dish * f2OrdersPerMin;
+    }
+    return Math.max(24, rate);
+  }
+
+  private loadProgress(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<SavedProgress>;
+      if (typeof parsed.coins === 'number' && Number.isFinite(parsed.coins)) {
+        this.coins = Math.max(0, Math.floor(parsed.coins));
+      }
+      if (typeof parsed.coinCarry === 'number' && Number.isFinite(parsed.coinCarry)) {
+        this.coinCarry = Math.max(0, Math.min(0.9999, parsed.coinCarry));
+      }
+      if (typeof parsed.xp === 'number' && Number.isFinite(parsed.xp)) {
+        this.xp = Math.max(0, Math.floor(parsed.xp));
+      }
+      if (typeof parsed.level === 'number' && parsed.level >= 1) {
+        this.level = Math.floor(parsed.level);
+      }
+      if (typeof parsed.dishesServed === 'number' && parsed.dishesServed >= 0) {
+        this.dishesServed = Math.floor(parsed.dishesServed);
+      }
+      if (typeof parsed.barOrdersServed === 'number' && parsed.barOrdersServed >= 0) {
+        this.barOrdersServed = Math.floor(parsed.barOrdersServed);
+      }
+      if (typeof parsed.walkouts === 'number' && parsed.walkouts >= 0) {
+        this.walkouts = Math.floor(parsed.walkouts);
+      }
+      if (typeof parsed.unsatisfaction === 'number' && Number.isFinite(parsed.unsatisfaction)) {
+        this.unsatisfaction = Math.max(0, Math.min(100, parsed.unsatisfaction));
+        this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+      }
+      if (parsed.soundMode === 'normal' || parsed.soundMode === 'quiet' || parsed.soundMode === 'muted') {
+        this.soundMode = parsed.soundMode;
+        this.muted = parsed.soundMode === 'muted';
+      } else if (typeof parsed.muted === 'boolean') {
+        this.muted = parsed.muted;
+        this.soundMode = parsed.muted ? 'muted' : 'normal';
+      }
+
+      // Migrate Living Diner & Prestige fields safely with sensible defaults
+      if (typeof parsed.dinerName === 'string' && parsed.dinerName.trim().length > 0) {
+        this.dinerName = parsed.dinerName.trim().slice(0, 28);
+      } else {
+        this.dinerName = DEFAULT_DINER_NAME;
+      }
+      if (
+        parsed.weatherSetting === 'auto' ||
+        parsed.weatherSetting === 'sunny' ||
+        parsed.weatherSetting === 'rainy'
+      ) {
+        this.weatherSetting = parsed.weatherSetting;
+      } else {
+        this.weatherSetting = 'auto';
+      }
+      const baseMastery = createInitialDishMastery();
+      if (parsed.dishMastery && typeof parsed.dishMastery === 'object') {
+        (Object.keys(baseMastery) as RecipeId[]).forEach((key) => {
+          const val = parsed.dishMastery?.[key];
+          if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+            baseMastery[key] = Math.floor(val);
+          }
+        });
+      }
+      this.dishMastery = baseMastery;
+
+      const defaultCrew = createInitialCrew();
+      const sanitizeRole = (role: StaffRole): StaffMemberStyle => {
+        const saved = parsed.crew?.[role];
+        const fallback = defaultCrew[role];
+        if (!saved || typeof saved !== 'object') return { ...fallback };
+        return {
+          name:
+            typeof saved.name === 'string' && saved.name.trim()
+              ? saved.name.trim().slice(0, 18)
+              : fallback.name,
+          hat: STAFF_HAT_OPTIONS.some((h) => h.id === saved.hat) ? saved.hat : fallback.hat,
+          color: STAFF_COLOR_PRESETS.some((c) => c.id === saved.color)
+            ? saved.color
+            : fallback.color,
+        };
+      };
+      this.crew = {
+        chef: sanitizeRole('chef'),
+        waiter: sanitizeRole('waiter'),
+        bouncer: sanitizeRole('bouncer'),
+      };
+
+      if (typeof parsed.prestigeLevel === 'number' && parsed.prestigeLevel >= 0) {
+        this.prestigeLevel = Math.floor(parsed.prestigeLevel);
+      } else {
+        this.prestigeLevel = 0;
+      }
+      if (
+        parsed.storefrontTheme &&
+        STOREFRONT_THEMES.some((t) => t.id === parsed.storefrontTheme)
+      ) {
+        this.storefrontTheme = parsed.storefrontTheme;
+      } else {
+        this.storefrontTheme = 'retro_diner';
+      }
+      if (
+        typeof parsed.lifetimeCustomersServed === 'number' &&
+        parsed.lifetimeCustomersServed >= 0
+      ) {
+        this.lifetimeCustomersServed = Math.max(
+          Math.floor(parsed.lifetimeCustomersServed),
+          this.dishesServed + this.barOrdersServed
+        );
+      } else {
+        this.lifetimeCustomersServed = this.dishesServed + this.barOrdersServed;
+      }
+
+      // Safely hydrate optional v1.3.0 Pomodoro, Fresh Harvest, and first-unlock dot flags
+      if (parsed.focusMode === 'off' || parsed.focusMode === '25m' || parsed.focusMode === '50m') {
+        this.focusMode = parsed.focusMode;
+      } else {
+        this.focusMode = 'off';
+      }
+      if (
+        this.focusMode !== 'off' &&
+        typeof parsed.focusRemainingSec === 'number' &&
+        Number.isFinite(parsed.focusRemainingSec) &&
+        parsed.focusRemainingSec > 0
+      ) {
+        this.focusRemainingSec = Math.min(
+          FOCUS_BLOCK_SECONDS[this.focusMode],
+          Math.floor(parsed.focusRemainingSec)
+        );
+        this.lastEmittedFocusSec = Math.ceil(this.focusRemainingSec);
+      } else {
+        this.focusMode = 'off';
+        this.focusRemainingSec = 0;
+        this.lastEmittedFocusSec = 0;
+      }
+      this.breakRushTier = parsed.breakRushTier === 'deep' ? 'deep' : 'standard';
+      if (
+        typeof parsed.breakRushRemainingSec === 'number' &&
+        Number.isFinite(parsed.breakRushRemainingSec) &&
+        parsed.breakRushRemainingSec > 0
+      ) {
+        const maxBreakDur =
+          this.breakRushTier === 'deep'
+            ? BREAK_RUSH_DEEP_DURATION_SEC
+            : BREAK_RUSH_DURATION_SEC;
+        this.breakRushRemainingSec = Math.min(
+          maxBreakDur,
+          Math.floor(parsed.breakRushRemainingSec)
+        );
+        this.lastEmittedBreakSec = Math.ceil(this.breakRushRemainingSec);
+      } else {
+        this.breakRushRemainingSec = 0;
+        this.lastEmittedBreakSec = 0;
+        this.breakRushTier = 'standard';
+      }
+      if (
+        typeof parsed.freshHarvestRemainingSec === 'number' &&
+        Number.isFinite(parsed.freshHarvestRemainingSec) &&
+        parsed.freshHarvestRemainingSec > 0
+      ) {
+        this.freshHarvestRemainingSec = Math.min(
+          FRESH_HARVEST_DURATION_SEC,
+          Math.floor(parsed.freshHarvestRemainingSec)
+        );
+        this.lastEmittedHarvestSec = Math.ceil(this.freshHarvestRemainingSec);
+      } else {
+        this.freshHarvestRemainingSec = 0;
+        this.lastEmittedHarvestSec = 0;
+      }
+      this.seenUnlocks = new Set<string>(
+        Array.isArray(parsed.seenUnlocks)
+          ? parsed.seenUnlocks.filter((v): v is string => typeof v === 'string')
+          : []
+      );
+
+      if (parsed.condition) {
+        this.condition = {
+          stoves: Math.max(0, Math.min(100, parsed.condition.stoves ?? 100)),
+          tables: Math.max(0, Math.min(100, parsed.condition.tables ?? 100)),
+          robot: Math.max(0, Math.min(100, parsed.condition.robot ?? 100)),
+          bar: Math.max(0, Math.min(100, parsed.condition.bar ?? 100)),
+          exterminator: Math.max(0, Math.min(100, parsed.condition.exterminator ?? 100)),
+        };
+      }
+      if (parsed.upgrades) {
+        const defaultOwned = createInitialOwnedStyles();
+        const defaultActive = createInitialActiveStyles();
+        const savedOwned = parsed.upgrades.ownedStyles;
+        const savedActive = parsed.upgrades.activeStyles;
+
+        const wallpapers = Array.from(
+          new Set<WallpaperId>([
+            ...defaultOwned.wallpapers,
+            ...(savedOwned?.wallpapers ?? []),
+          ])
+        );
+        const floors = Array.from(
+          new Set<FloorId>([...defaultOwned.floors, ...(savedOwned?.floors ?? [])])
+        );
+        const tables = Array.from(
+          new Set<TableDesignId>([...defaultOwned.tables, ...(savedOwned?.tables ?? [])])
+        );
+        const uniforms = Array.from(
+          new Set<UniformId>([...defaultOwned.uniforms, ...(savedOwned?.uniforms ?? [])])
+        );
+        const barWalls = Array.from(
+          new Set<BarWallId>([...defaultOwned.barWalls, ...(savedOwned?.barWalls ?? [])])
+        );
+        const barCounters = Array.from(
+          new Set<BarCounterStyleId>([
+            ...defaultOwned.barCounters,
+            ...(savedOwned?.barCounters ?? []),
+          ])
+        );
+        const barLightings = Array.from(
+          new Set<BarLightingId>([
+            ...defaultOwned.barLightings,
+            ...(savedOwned?.barLightings ?? []),
+          ])
+        );
+
+        const clampedTables = Math.max(
+          MIN_TABLES,
+          Math.min(MAX_TABLES, parsed.upgrades.tableCount ?? MIN_TABLES)
+        );
+        const secondFloorUnlocked = Boolean(parsed.upgrades.secondFloorUnlocked);
+        const rawTidyBotCount =
+          typeof parsed.tidyBotCount === 'number' && Number.isFinite(parsed.tidyBotCount)
+            ? Math.floor(parsed.tidyBotCount)
+            : typeof parsed.upgrades.tidyBotCount === 'number' &&
+                Number.isFinite(parsed.upgrades.tidyBotCount)
+              ? Math.floor(parsed.upgrades.tidyBotCount)
+              : parsed.upgrades.robotHired
+                ? 1
+                : 0;
+        const clampedTidyBotCount = Math.max(0, Math.min(MAX_ROBOTS, rawTidyBotCount));
+        const rawBarStools =
+          typeof parsed.barStools === 'number' && Number.isFinite(parsed.barStools)
+            ? Math.floor(parsed.barStools)
+            : typeof parsed.upgrades.barSeatCount === 'number' &&
+                Number.isFinite(parsed.upgrades.barSeatCount)
+              ? Math.floor(parsed.upgrades.barSeatCount)
+              : MIN_BAR_SEATS;
+        const clampedBarStools = Math.max(MIN_BAR_SEATS, Math.min(MAX_BAR_SEATS, rawBarStools));
+
+        this.upgrades = {
+          chefSpeedLevel: Math.max(
+            1,
+            Math.min(CHEF_SPEED_TIERS.length, parsed.upgrades.chefSpeedLevel ?? 1)
+          ),
+          menuLevel: Math.max(
+            1,
+            Math.min(MENU_TIERS.length, parsed.upgrades.menuLevel ?? 1)
+          ),
+          tableLevel: Math.max(
+            1,
+            Math.min(TABLE_TIERS.length, parsed.upgrades.tableLevel ?? 1)
+          ),
+          stoveLevel: Math.max(
+            1,
+            Math.min(STOVE_TIERS.length, parsed.upgrades.stoveLevel ?? 1)
+          ),
+          tipJarLevel: Math.max(
+            1,
+            Math.min(MAX_SMALL_PERK_LEVEL, parsed.upgrades.tipJarLevel ?? 1)
+          ),
+          prepLevel: Math.max(
+            1,
+            Math.min(MAX_SMALL_PERK_LEVEL, parsed.upgrades.prepLevel ?? 1)
+          ),
+          tableCount: clampedTables,
+          spaceLevel: Math.max(
+            getMinSpaceLevelForTables(clampedTables),
+            Math.min(SPACE_TIERS.length, parsed.upgrades.spaceLevel ?? 1)
+          ),
+          chefCount: Math.max(1, Math.min(MAX_CHEFS, parsed.upgrades.chefCount ?? 1)),
+          waiterCount: Math.max(1, Math.min(MAX_WAITERS, parsed.upgrades.waiterCount ?? 1)),
+          robotHired: clampedTidyBotCount >= 1,
+          tidyBotCount: clampedTidyBotCount,
+          robotLevel: Math.max(1, Math.min(ROBOT_TIERS.length, parsed.upgrades.robotLevel ?? 1)),
+          exterminatorCount: Math.max(
+            0,
+            Math.min(MAX_EXTERMINATORS, parsed.upgrades.exterminatorCount ?? 0)
+          ),
+          exterminatorLevel: Math.max(
+            1,
+            Math.min(EXTERMINATOR_TIERS.length, parsed.upgrades.exterminatorLevel ?? 1)
+          ),
+          sonicRepellerOwned: Boolean(parsed.upgrades.sonicRepellerOwned),
+          repairmanPermanent: Boolean(parsed.upgrades.repairmanPermanent),
+          decor: {
+            plant: Boolean(parsed.upgrades.decor?.plant),
+            neon: Boolean(parsed.upgrades.decor?.neon),
+            jukebox: Boolean(parsed.upgrades.decor?.jukebox),
+            aquarium: Boolean(parsed.upgrades.decor?.aquarium),
+            bookshelf: Boolean(parsed.upgrades.decor?.bookshelf),
+            espresso: Boolean(parsed.upgrades.decor?.espresso),
+            fireplace: Boolean(parsed.upgrades.decor?.fireplace),
+            chandelier: Boolean(parsed.upgrades.decor?.chandelier),
+          },
+          ownedStyles: {
+            wallpapers,
+            floors,
+            tables,
+            uniforms,
+            barWalls,
+            barCounters,
+            barLightings,
+          },
+          activeStyles: {
+            wallpaper:
+              savedActive?.wallpaper && wallpapers.includes(savedActive.wallpaper)
+                ? savedActive.wallpaper
+                : defaultActive.wallpaper,
+            floor:
+              savedActive?.floor && floors.includes(savedActive.floor)
+                ? savedActive.floor
+                : defaultActive.floor,
+            tableDesign:
+              savedActive?.tableDesign && tables.includes(savedActive.tableDesign)
+                ? savedActive.tableDesign
+                : defaultActive.tableDesign,
+            uniform:
+              savedActive?.uniform && uniforms.includes(savedActive.uniform)
+                ? savedActive.uniform
+                : defaultActive.uniform,
+            barWall:
+              savedActive?.barWall && barWalls.includes(savedActive.barWall)
+                ? savedActive.barWall
+                : defaultActive.barWall,
+            barCounter:
+              savedActive?.barCounter && barCounters.includes(savedActive.barCounter)
+                ? savedActive.barCounter
+                : defaultActive.barCounter,
+            barLighting:
+              savedActive?.barLighting && barLightings.includes(savedActive.barLighting)
+                ? savedActive.barLighting
+                : defaultActive.barLighting,
+          },
+          secondFloorUnlocked,
+          barMenuLevel: Math.max(
+            1,
+            Math.min(BAR_MENU_TIERS.length, parsed.upgrades.barMenuLevel ?? 1)
+          ),
+          barSpeedLevel: Math.max(
+            1,
+            Math.min(BAR_SPEED_TIERS.length, parsed.upgrades.barSpeedLevel ?? 1)
+          ),
+          bartenderCount: Math.max(
+            1,
+            Math.min(MAX_BARTENDERS, parsed.upgrades.bartenderCount ?? 1)
+          ),
+          barSeatCount: clampedBarStools,
+          soundSystemLevel: Math.max(
+            0,
+            Math.min(SOUND_SYSTEM_TIERS.length - 1, parsed.upgrades.soundSystemLevel ?? 0)
+          ),
+          danceFloorLevel: Math.max(
+            0,
+            Math.min(DANCE_FLOOR_TIERS.length - 1, parsed.upgrades.danceFloorLevel ?? 0)
+          ),
+          bouncerPermanent: Boolean(parsed.upgrades.bouncerPermanent),
+          barDecor: {
+            neon_cocktail: Boolean(parsed.upgrades.barDecor?.neon_cocktail),
+            velvet_rope: Boolean(parsed.upgrades.barDecor?.velvet_rope),
+            dartboard: Boolean(parsed.upgrades.barDecor?.dartboard),
+            bottle_display: Boolean(parsed.upgrades.barDecor?.bottle_display),
+          },
+          rooftopUnlocked: secondFloorUnlocked && Boolean(parsed.upgrades.rooftopUnlocked),
+          rooftopGuitarist:
+            parsed.upgrades.rooftopGuitarist === undefined
+              ? true
+              : Boolean(parsed.upgrades.rooftopGuitarist),
+          rooftopStyle: {
+            lighting:
+              parsed.upgrades.rooftopStyle?.lighting &&
+              ROOFTOP_LIGHTING_OPTIONS.some(
+                (o) => o.id === parsed.upgrades?.rooftopStyle?.lighting
+              )
+                ? parsed.upgrades.rooftopStyle.lighting
+                : 'fairy',
+            floor:
+              parsed.upgrades.rooftopStyle?.floor &&
+              ROOFTOP_FLOOR_OPTIONS.some((o) => o.id === parsed.upgrades?.rooftopStyle?.floor)
+                ? parsed.upgrades.rooftopStyle.floor
+                : 'wood',
+            greenery:
+              parsed.upgrades.rooftopStyle?.greenery &&
+              ROOFTOP_GREENERY_OPTIONS.some(
+                (o) => o.id === parsed.upgrades?.rooftopStyle?.greenery
+              )
+                ? parsed.upgrades.rooftopStyle.greenery
+                : 'herbs',
+          },
+        };
+      }
+
+      // Cozy capped offline/away earnings (zero pests, walkouts, or wear while away)
+      if (
+        typeof parsed.lastSavedAt === 'number' &&
+        Number.isFinite(parsed.lastSavedAt) &&
+        this.dishesServed > 0
+      ) {
+        const elapsedSec = Math.floor((Date.now() - parsed.lastSavedAt) / 1000);
+        if (elapsedSec >= AWAY_MIN_SECONDS) {
+          const cappedSec = Math.min(AWAY_MAX_SECONDS, elapsedSec);
+          const awayMinutes = Math.max(2, Math.round(cappedSec / 60));
+          const coinsPerMin = this.estimatePassiveCoinsPerMin();
+          const earned = Math.max(
+            10,
+            Math.round(coinsPerMin * (cappedSec / 60) * AWAY_RATE_MULTIPLIER)
+          );
+          this.coins += earned;
+          this.welcomeBackNotice = { coins: earned, minutes: awayMinutes };
+          this.saveDirty = true;
+        }
+      }
+    } catch {
+      // Start fresh on malformed storage
+    }
+  }
+}
