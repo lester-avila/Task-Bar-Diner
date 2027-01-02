@@ -646,7 +646,7 @@ export function computeProjectedDailyExpenses(
       role: '1F Floor Waiter',
       tierBadge:
         (upgrades.waiterTrayLevel ?? 0) > 0
-          ? `Tray Lv.${upgrades.waiterTrayLevel}`
+          ? `Lv.${upgrades.chefSpeedLevel} · Tray ${upgrades.waiterTrayLevel}`
           : `Lv.${upgrades.chefSpeedLevel}`,
       floorTag: '1F',
       count: Math.max(1, upgrades.waiterCount),

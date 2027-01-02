@@ -2886,8 +2886,14 @@ export class DinerEngine {
     this.takeoutSpawnTimer = 5.5;
     this.takeoutOrdersServed = 0;
     this.dinerCat = null;
-    this.mealsDonated = 0;
+    // Keep lifetime mealsDonated (preserving Charity Milestone titles) while resetting branch donation tier & today's ledger
     this.donationTier = 0;
+    this.todayLedger = createEmptyDailyLedger();
+    this.dayElapsedSec = 0;
+    this.lastEmittedDayProgressPct = 0;
+    this.payrollNotice = null;
+    this.payrollNoticeTimer = 0;
+    this.rooftopVisitors = [];
     this.arcadeVisitors = [];
     this.arcadePlaysCompleted = 0;
     this.arcadeSpawnTimer = 1.6;
@@ -2997,9 +3003,12 @@ export class DinerEngine {
       this.takeoutCourier = null;
       this.takeoutSpawnTimer = 5.5;
       this.dinerCat = null;
+      this.rooftopVisitors = [];
       this.arcadeVisitors = [];
       this.shootingStars = [];
       this.welcomeBackNotice = null;
+      this.payrollNotice = null;
+      this.payrollNoticeTimer = 0;
       this.paused = false;
 
       this.loadProgress();
@@ -5671,6 +5680,39 @@ export class DinerEngine {
         soundEngine.playUpgradeChime();
         this.saveProgress();
         this.emitHud();
+        return;
+      }
+      // Tap Brass Telescope on 4F for star glint & -2s skywatch cooldown
+      if (
+        this.upgrades.hasTelescope &&
+        Math.abs(logicalX - this.layout.telescopeX) <= 10 &&
+        logicalY >= 14
+      ) {
+        this.shootingStarCooldown = Math.max(1.2, this.shootingStarCooldown - 2.0);
+        this.spawnBurst(this.layout.telescopeX, 22, 'sparkle', '#FFF2A8', 6, 3);
+        this.spawnEmote(this.layout.telescopeX, 16, 'emote_gold_star', 3);
+        soundEngine.playServeTick();
+        return;
+      }
+      // Tap Cozy Fire Pit on 4F for warm crackling ember burst
+      if (
+        this.upgrades.hasFirePit &&
+        Math.abs(logicalX - this.layout.firePitX) <= 11 &&
+        logicalY >= 18
+      ) {
+        this.spawnBurst(this.layout.firePitX, 28, 'sparkle', '#FFD27D', 7, 3);
+        soundEngine.playServeTick();
+        return;
+      }
+      // Tap Beehive Box on 4F for golden honey sparkle & -2s harvest nudge
+      if (
+        this.upgrades.hasBeehiveBox &&
+        Math.abs(logicalX - this.layout.beehiveX) <= 10 &&
+        logicalY >= 18
+      ) {
+        this.honeyHarvestTimer = Math.max(1.5, this.honeyHarvestTimer - 2.0);
+        this.spawnBurst(this.layout.beehiveX, 24, 'sparkle', '#FFE169', 6, 3);
+        soundEngine.playServeTick();
         return;
       }
       // Gentle cozy sparkle tap anywhere else inside 4F patio

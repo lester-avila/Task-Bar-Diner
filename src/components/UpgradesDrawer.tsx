@@ -3667,7 +3667,7 @@ export function UpgradesDrawer({
                   </div>
                   <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#7A6454]">
                     {nextExtTier
-                      ? `+8s shift · -${hud.exterminatorDeterrentPct + 4}% pests · -${SONIC_REPELLER_EXT_SYNERGY_SEC.toFixed(1)}s zap`
+                      ? `+8s shift · -${hud.exterminatorDeterrentPct + 4}% pests · -${SONIC_REPELLER_EXT_SYNERGY_SEC.toFixed(1)}s zap${hud.repairmanPermanent ? ' · +$2/day mechanic' : ''}`
                       : `${hud.exterminatorShiftDurationSec}s shift · -${hud.exterminatorDeterrentPct}% pests · ${hud.sonicRepellerZapIntervalSec.toFixed(1)}s zap`}
                   </div>
                 </div>
