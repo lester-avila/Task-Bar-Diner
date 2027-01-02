@@ -4,15 +4,17 @@ import { DinerCanvas } from './components/DinerCanvas';
 import { FloatingHudBar } from './components/FloatingHudBar';
 import type { DrawerTab } from './components/UpgradesDrawer';
 import { DinerEngine } from './game/engine';
+import { getDinerCssHeight, PIXEL_SCALE, STRIP_CSS_HEIGHT } from './game/config';
 import { downloadDinerCardSnapshot } from './game/snapshot';
 import { soundEngine } from './game/sound';
-import type { DecorId, HudSnapshot } from './game/types';
+import type { DecorId, HudSnapshot, ViewMode } from './game/types';
 
 const UpgradesDrawer = lazy(() =>
   import('./components/UpgradesDrawer').then((m) => ({ default: m.UpgradesDrawer }))
 );
 
 const OVERLAY_STORAGE_KEY = 'cozy_strip_diner_overlay_v1';
+const VIEW_MODE_STORAGE_KEY = 'cozy_strip_diner_view_mode_v1';
 
 function readInitialOverlayMode(): boolean {
   if (typeof window === 'undefined') return false;
@@ -27,6 +29,19 @@ function readInitialOverlayMode(): boolean {
   }
 }
 
+function readInitialViewMode(): ViewMode {
+  if (typeof window === 'undefined') return 'full';
+  try {
+    const stored = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+    if (stored === 'full' || stored === 'compact' || stored === 'pill') {
+      return stored;
+    }
+  } catch {
+    // Ignore storage failures
+  }
+  return 'full';
+}
+
 export default function App() {
   const [engine] = useState(() => new DinerEngine(typeof window !== 'undefined' ? window.innerWidth / 2 : 640));
   const [hud, setHud] = useState<HudSnapshot>(() => engine.getHudSnapshot());
@@ -34,6 +49,7 @@ export default function App() {
   const [hasOpenedDrawer, setHasOpenedDrawer] = useState(false);
   const [activeTab, setActiveTab] = useState<DrawerTab>('upgrades');
   const [overlayMode, setOverlayMode] = useState<boolean>(readInitialOverlayMode);
+  const [viewMode, setViewMode] = useState<ViewMode>(readInitialViewMode);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -125,9 +141,47 @@ export default function App() {
     engine.resetProgress();
   };
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, viewMode);
+    } catch {
+      // Ignore storage failures
+    }
+  }, [viewMode]);
+
+  const handleCycleViewMode = () => {
+    const hasUpperFloors =
+      hud.secondFloorUnlocked || hud.hasArcadeFloor || hud.rooftopUnlocked;
+    setViewMode((prev) => {
+      if (prev === 'full') return hasUpperFloors ? 'compact' : 'pill';
+      if (prev === 'compact') return 'pill';
+      return 'full';
+    });
+  };
+
+  const fullCssHeight = getDinerCssHeight(
+    hud.secondFloorUnlocked,
+    hud.hasArcadeFloor,
+    hud.rooftopUnlocked
+  );
+  const activeStripCssHeight =
+    viewMode === 'pill'
+      ? 0
+      : viewMode === 'compact'
+        ? STRIP_CSS_HEIGHT
+        : fullCssHeight;
+
   const handleDownloadSnapshot = (): boolean => {
     const canvas = canvasRef.current;
     if (!canvas) return false;
+    if (viewMode === 'pill') {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        engine.render(ctx, overlayMode);
+      }
+    }
     return downloadDinerCardSnapshot(canvas, engine.getLayout(), engine.getHudSnapshot());
   };
 
@@ -140,26 +194,21 @@ export default function App() {
       {!overlayMode && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(#DDD9D0_1px,transparent_1px)] [background-size:24px_24px] opacity-45 ${
-            hud.rooftopUnlocked
-              ? 'bottom-[408px]'
-              : hud.secondFloorUnlocked
-                ? 'bottom-[320px]'
-                : 'bottom-[160px]'
-          }`}
+          style={{ bottom: `${activeStripCssHeight}px` }}
+          className="pointer-events-none absolute inset-x-0 top-0 bg-[radial-gradient(#DDD9D0_1px,transparent_1px)] [background-size:24px_24px] opacity-45"
         />
       )}
 
       {!isDrawerOpen && hud.welcomeBackNotice && (
         <div
           role="status"
-          className={`fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 rounded-full border border-[#5B4031] bg-[#2B1D17] px-3.5 py-1.5 text-xs text-[#FAF1E4] shadow-[0_6px_18px_rgba(43,29,23,0.2)] whitespace-nowrap select-none ${
-            hud.rooftopUnlocked
-              ? 'bottom-[464px]'
-              : hud.secondFloorUnlocked
-                ? 'bottom-[376px]'
-                : 'bottom-[216px]'
-          }`}
+          style={{
+            bottom:
+              viewMode === 'pill'
+                ? '58px'
+                : `min(${activeStripCssHeight + 56}px, calc(100vh - 96px))`,
+          }}
+          className="fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 rounded-full border border-[#5B4031] bg-[#2B1D17] px-3.5 py-1.5 text-xs text-[#FAF1E4] shadow-[0_6px_18px_rgba(43,29,23,0.2)] whitespace-nowrap select-none"
         >
           <span className="font-semibold text-[#FFE27A] font-mono tabular-nums">
             Welcome back! +${hud.welcomeBackNotice.coins.toLocaleString()}
@@ -182,6 +231,7 @@ export default function App() {
         hud={hud}
         isDrawerOpen={isDrawerOpen}
         overlayMode={overlayMode}
+        viewMode={viewMode}
         onToggleDrawer={() => {
           setHasOpenedDrawer(true);
           setIsDrawerOpen((prev) => !prev);
@@ -190,6 +240,7 @@ export default function App() {
         onTogglePause={() => engine.togglePause()}
         onToggleMute={() => engine.toggleMute()}
         onToggleOverlay={() => setOverlayMode((prev) => !prev)}
+        onCycleViewMode={handleCycleViewMode}
         onCycleFocus={() => engine.cycleFocusMode()}
       />
 
@@ -200,6 +251,7 @@ export default function App() {
             activeTab={activeTab}
             onTabChange={setActiveTab}
             hud={hud}
+            viewMode={viewMode}
             onClose={() => setIsDrawerOpen(false)}
             onBuyChefSpeed={handleBuyChefSpeed}
             onBuyTipJar={() => engine.buyTipJarUpgrade()}
@@ -215,6 +267,9 @@ export default function App() {
             onBuyTakeoutWindow={() => engine.buyTakeoutWindowUpgrade()}
             onBuyAutoHarvester={() => engine.buyAutoHarvester()}
             onBuyDinerCat={() => engine.buyDinerCat()}
+            onBuyRooftopPlanter={() => engine.buyRooftopPlanterUpgrade()}
+            onBuyWallPlaque={(id) => engine.buyWallPlaque(id)}
+            onDonateFeedTheBlock={() => engine.donateFeedTheBlock()}
             onBuyDecor={handleBuyDecor}
             onHireCleaner={() => engine.hireTempCleaner()}
             onHireRepairman={() => engine.hireTempRepairman()}
@@ -256,6 +311,10 @@ export default function App() {
             onUnlockRooftop={() => engine.unlockRooftop()}
             onToggleRooftopGuitarist={() => engine.toggleRooftopGuitarist()}
             onSelectRooftopStyle={(patch) => engine.setRooftopStyle(patch)}
+            onUnlockArcadeFloor={() => engine.unlockArcadeFloor()}
+            onBuyArcadeCabinet={() => engine.buyArcadeCabinet()}
+            onBuyClawMachine={() => engine.buyClawMachine()}
+            onBuyArcadeRevenue={() => engine.buyArcadeRevenueUpgrade()}
             onPrestigeNewBranch={(theme) => engine.prestigeNewBranch(theme)}
           />
         </Suspense>
@@ -264,8 +323,10 @@ export default function App() {
       <DinerCanvas
         engine={engine}
         secondFloorUnlocked={hud.secondFloorUnlocked}
+        hasArcadeFloor={hud.hasArcadeFloor}
         rooftopUnlocked={hud.rooftopUnlocked}
         overlayMode={overlayMode}
+        viewMode={viewMode}
         canvasRef={canvasRef}
       />
     </main>

@@ -1,15 +1,33 @@
-import { ChevronUp, Eye, EyeOff, Pause, Play, Sprout, Star, Timer, Volume1, Volume2, VolumeX } from 'lucide-react';
-import type { HudSnapshot } from '../game/types';
+import {
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  Sprout,
+  Star,
+  Timer,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { getDinerCssHeight, STRIP_CSS_HEIGHT } from '../game/config';
+import type { HudSnapshot, ViewMode } from '../game/types';
 
 interface FloatingHudBarProps {
   hud: HudSnapshot;
   isDrawerOpen: boolean;
   overlayMode: boolean;
+  viewMode: ViewMode;
   onToggleDrawer: () => void;
   onOpenCare: () => void;
   onTogglePause: () => void;
   onToggleMute: () => void;
   onToggleOverlay: () => void;
+  onCycleViewMode: () => void;
   onCycleFocus: () => void;
 }
 
@@ -24,11 +42,13 @@ export function FloatingHudBar({
   hud,
   isDrawerOpen,
   overlayMode,
+  viewMode,
   onToggleDrawer,
   onOpenCare,
   onTogglePause,
   onToggleMute,
   onToggleOverlay,
+  onCycleViewMode,
   onCycleFocus,
 }: FloatingHudBarProps) {
   const xpRatio = Math.min(100, Math.round((hud.xp / Math.max(1, hud.xpForNextLevel)) * 100));
@@ -83,17 +103,35 @@ export function FloatingHudBar({
           ? `Focus Timer: 25m (${formatClock(hud.focusRemainingSec)} left) — click for 50m`
           : `Focus Timer: 50m (${formatClock(hud.focusRemainingSec)} left) — click to turn Off`;
 
-  const bottomClass = hud.rooftopUnlocked
-    ? 'bottom-[418px]'
-    : hud.secondFloorUnlocked
-      ? 'bottom-[330px]'
-      : 'bottom-[170px]';
+  const hasUpperFloors =
+    hud.secondFloorUnlocked || hud.hasArcadeFloor || hud.rooftopUnlocked;
+  const viewModeTitle =
+    viewMode === 'full'
+      ? hasUpperFloors
+        ? 'View: Full Diner — click for 1F Compact view'
+        : 'View: Full Diner — click for Pill Bar only'
+      : viewMode === 'compact'
+        ? 'View: 1F Compact — click for Pill Bar only'
+        : 'View: Pill Bar only — click to expand Diner';
+
+  const fullCssHeight = getDinerCssHeight(
+    hud.secondFloorUnlocked,
+    hud.hasArcadeFloor,
+    hud.rooftopUnlocked
+  );
+  const barBottomStyle =
+    viewMode === 'pill'
+      ? '12px'
+      : viewMode === 'compact'
+        ? `${STRIP_CSS_HEIGHT + 10}px`
+        : `min(${fullCssHeight + 10}px, calc(100vh - 52px))`;
 
   return (
     <div
       role="region"
       aria-label="Diner status and controls"
-      className={`fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 max-w-[calc(100vw-16px)] rounded-full border border-[#4E3529] bg-[#2B1D17] px-3 py-1.5 text-[#FAF1E4] shadow-[0_6px_18px_rgba(43,29,23,0.18)] select-none ${bottomClass}`}
+      style={{ bottom: barBottomStyle }}
+      className="fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 max-w-[calc(100vw-16px)] rounded-full border border-[#4E3529] bg-[#2B1D17] px-3 py-1.5 text-[#FAF1E4] shadow-[0_6px_18px_rgba(43,29,23,0.18)] select-none"
     >
       <div className="flex items-center gap-1.5 pl-0.5 shrink-0" title="Diner Coins">
         <svg
@@ -355,6 +393,28 @@ export function FloatingHudBar({
           }`}
         >
           {overlayMode ? <EyeOff size={14} strokeWidth={2} /> : <Eye size={14} strokeWidth={2} />}
+        </button>
+
+        <button
+          type="button"
+          onClick={onCycleViewMode}
+          aria-label={viewModeTitle}
+          title={viewModeTitle}
+          className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4BC3F] cursor-pointer shrink-0 ${
+            viewMode === 'pill'
+              ? 'bg-[#462F24] text-[#FFE27A] hover:bg-[#573A2C]'
+              : viewMode === 'compact'
+                ? 'bg-[#3C2F26] text-[#9EF5AE] hover:bg-[#4D3C30]'
+                : 'text-[#C9B49F] hover:bg-[#3F2A20] hover:text-[#FAF1E4]'
+          }`}
+        >
+          {viewMode === 'pill' ? (
+            <Maximize2 size={13} strokeWidth={2.2} />
+          ) : viewMode === 'compact' ? (
+            <Minimize2 size={13} strokeWidth={2.2} />
+          ) : (
+            <ChevronDown size={14} strokeWidth={2.3} />
+          )}
         </button>
       </div>
     </div>

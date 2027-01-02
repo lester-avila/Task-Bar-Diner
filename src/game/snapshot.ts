@@ -97,9 +97,24 @@ export function downloadDinerCardSnapshot(
     ctx.fillStyle = theme.awningA;
     ctx.fillRect(skyX, footY, sceneW, 4);
 
-    // Left: Diner Name + Branch/Theme badge (clamped so it never overlaps right-hand stats)
-    const statColGap = 88;
-    const maxTitleWidth = Math.max(180, sceneW - statColGap * 3 - 44);
+    // Right: Stats columns (Level, Served, Mastery, and Meals Donated)
+    const starsText =
+      hud.highestMasteryStars > 0
+        ? `${'★'.repeat(hud.highestMasteryStars)}${'☆'.repeat(3 - hud.highestMasteryStars)}`
+        : '☆☆☆';
+    const hasDonations = (hud.mealsDonated ?? 0) > 0;
+    const stats = [
+      { label: 'LEVEL', value: `Lv.${hud.level}`, color: '#FAF1E4' },
+      { label: 'SERVED', value: hud.lifetimeCustomersServed.toLocaleString(), color: '#FAF1E4' },
+      { label: 'MASTERY', value: starsText, color: '#FFE27A' },
+      ...(hasDonations
+        ? [{ label: 'DONATED', value: `♥ ${hud.mealsDonated.toLocaleString()}`, color: '#FF94A6' }]
+        : []),
+    ];
+
+    // Left: Diner Name + Branch/Theme/Plaque badge (clamped so it never overlaps right-hand stats)
+    const statColGap = hasDonations ? 82 : 88;
+    const maxTitleWidth = Math.max(165, sceneW - statColGap * stats.length - 44);
     const displayName = (hud.dinerName || 'Cozy Strip Diner').trim();
     ctx.fillStyle = '#FFF7E8';
     ctx.font = 'bold 20px "JetBrains Mono", ui-monospace, monospace';
@@ -107,24 +122,17 @@ export function downloadDinerCardSnapshot(
     ctx.textBaseline = 'top';
     ctx.fillText(displayName, skyX + 16, footY + 14, maxTitleWidth);
 
+    const plaqueSuffix =
+      hud.wallPlaques && hud.wallPlaques.length > 0
+        ? ` · ${hud.wallPlaques.length}/3 Plaques`
+        : '';
     const branchLabel =
       hud.prestigeLevel > 0
-        ? `Branch #${hud.prestigeLevel + 1} · ${theme.label} (+${hud.prestigeTipBonusPct}% Tips)`
-        : `Original Branch · ${theme.label}`;
+        ? `Branch #${hud.prestigeLevel + 1} · ${theme.label} (+${hud.prestigeTipBonusPct}% Tips)${plaqueSuffix}`
+        : `Original Branch · ${theme.label}${plaqueSuffix}`;
     ctx.fillStyle = theme.accent;
     ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(branchLabel, skyX + 16, footY + 42, maxTitleWidth);
-
-    // Right: Stats columns (Level, Served, Mastery)
-    const starsText =
-      hud.highestMasteryStars > 0
-        ? `${'★'.repeat(hud.highestMasteryStars)}${'☆'.repeat(3 - hud.highestMasteryStars)}`
-        : '☆☆☆';
-    const stats = [
-      { label: 'LEVEL', value: `Lv.${hud.level}` },
-      { label: 'SERVED', value: hud.lifetimeCustomersServed.toLocaleString() },
-      { label: 'MASTERY', value: starsText },
-    ];
 
     let rightCursor = skyX + sceneW - 16;
     ctx.textAlign = 'right';
@@ -134,7 +142,7 @@ export function downloadDinerCardSnapshot(
       ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
       ctx.fillText(st.label, rightCursor, footY + 16);
 
-      ctx.fillStyle = st.label === 'MASTERY' ? '#FFE27A' : '#FAF1E4';
+      ctx.fillStyle = st.color;
       ctx.font = 'bold 16px "JetBrains Mono", ui-monospace, monospace';
       ctx.fillText(st.value, rightCursor, footY + 32);
 

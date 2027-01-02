@@ -1,4 +1,9 @@
 import {
+  ARCADE_CABINET_THEMES,
+  ARCADE_FLOOR_LOGICAL_HEIGHT,
+  ARCADE_FLOOR_TOTAL_HEIGHT,
+  ARCADE_PLAY_Y,
+  ARCADE_WALK_Y,
   FIVE_STAR_UNLOCK_LEVEL,
   FLOOR1_SEAT_Y,
   FLOOR1_TABLE_Y,
@@ -13,20 +18,24 @@ import {
   getStorefrontTheme,
   HAPPY_HOUR_UNLOCK_LEVEL,
   LOGICAL_HEIGHT,
+  MAX_ARCADE_CABINETS,
   MAX_BAR_SEATS,
   MAX_ROOM_LOGICAL_WIDTH,
+  MIN_ARCADE_CABINETS,
   MIN_BAR_SEATS,
   ROOFTOP_LOGICAL_HEIGHT,
   SECOND_FLOOR_LOGICAL_HEIGHT,
 } from './config';
 import {
   getAquariumSprite,
+  getArcadeCabinetSprite,
   getBarDishSprite,
   getBartenderSprite,
   getBookshelfSprite,
   getBouncerSprite,
   getCatSprite,
   getChefSprite,
+  getClawMachineSprite,
   getCleanerSprite,
   getCourierSprite,
   getCustomerSprite,
@@ -41,9 +50,11 @@ import {
   getRatSprite,
   getRepairmanSprite,
   getRobotSprite,
+  getTokenMachineSprite,
   getWaiterSprite,
 } from './sprites';
 import type {
+  ArcadeVisitor,
   BarCounterStyleId,
   BarCustomer,
   BarDishType,
@@ -84,6 +95,7 @@ import type {
   UniformId,
   UpgradeState,
   Waiter,
+  WallPlaqueId,
 } from './types';
 
 export interface RenderState {
@@ -109,6 +121,7 @@ export interface RenderState {
   barCustomers: BarCustomer[];
   barTrash: BarTrashSpot[];
   bouncer: Bouncer | null;
+  arcadeVisitors?: ArcadeVisitor[];
   rooftopVisitors?: RooftopVisitor[];
   herbSparkleReady?: boolean;
   freshHarvestActive?: boolean;
@@ -240,7 +253,10 @@ export function computeDinerLayout(
   secondFloorUnlocked = false,
   barSeatCount = MIN_BAR_SEATS,
   bartenderCount = 1,
-  rooftopUnlocked = false
+  rooftopUnlocked = false,
+  hasArcadeFloor = false,
+  arcadeCabinets = MIN_ARCADE_CABINETS,
+  hasClawMachine = false
 ): DinerLayout {
   const width = Math.max(220, Math.round(logicalWidth));
   const centerX = Math.round(width / 2);
@@ -352,15 +368,20 @@ export function computeDinerLayout(
     roomRightX - 36,
     Math.max(roomLeftX + 10, doorLeftX + 12)
   );
+  const stairs2FRightX = Math.round(Math.max(stairsX + 70, roomRightX - 22));
+  const hasUpperAbove2F = rooftopUnlocked || hasArcadeFloor;
 
-  const usableLeft2F = stairsX + 28;
-  const usableRight2F = roomRightX - 8;
+  const usableLeft2F = stairsX + 26;
+  const usableRight2F = hasUpperAbove2F ? stairs2FRightX - 4 : roomRightX - 8;
   const usableSpan2F = Math.max(120, usableRight2F - usableLeft2F);
 
-  const danceFloorWidth = Math.max(46, Math.min(124, Math.round(usableSpan2F * 0.3)));
+  const danceFloorWidth = Math.max(
+    46,
+    Math.min(hasUpperAbove2F ? 116 : 124, Math.round(usableSpan2F * 0.29))
+  );
   const danceFloorLeftX = Math.max(usableLeft2F + 64, usableRight2F - danceFloorWidth);
 
-  const soundSystemGap = roomWidth >= 400 ? 26 : 24;
+  const soundSystemGap = roomWidth >= 400 ? 25 : 23;
   const soundSystemX = Math.max(usableLeft2F + 48, danceFloorLeftX - soundSystemGap);
 
   const barCounterLeftX = usableLeft2F + 2;
@@ -403,20 +424,54 @@ export function computeDinerLayout(
     }
   }
 
+  const arcadeActive = secondFloorUnlocked && hasArcadeFloor;
   const rooftopActive = secondFloorUnlocked && rooftopUnlocked;
-  const floor2OffsetY = rooftopActive ? ROOFTOP_LOGICAL_HEIGHT : 0;
+  const arcadeOffsetY = rooftopActive ? ROOFTOP_LOGICAL_HEIGHT : 0;
+  const floor2OffsetY = arcadeOffsetY + (arcadeActive ? ARCADE_FLOOR_TOTAL_HEIGHT : 0);
   const floor1OffsetY =
     floor2OffsetY + (secondFloorUnlocked ? SECOND_FLOOR_LOGICAL_HEIGHT + FLOOR_DIVIDER_HEIGHT : 0);
   const totalLogicalHeight = floor1OffsetY + LOGICAL_HEIGHT;
-  const rooftopGuitaristX = Math.round(roomLeftX + roomWidth * 0.72);
+
+  // 3rd Floor Retro Arcade anchors (zig-zag: enters right via 2F stairs, exits left up to 4F Rooftop)
+  const stairs3FLeftX = Math.round(roomLeftX + 10);
+  const tokenMachineX = Math.round(Math.max(stairs3FLeftX + 60, stairs2FRightX - 15));
+  const clawMachineX = Math.round(Math.max(stairs3FLeftX + 40, tokenMachineX - 24));
+  const safeCabinetCount = Math.max(
+    MIN_ARCADE_CABINETS,
+    Math.min(MAX_ARCADE_CABINETS, arcadeCabinets)
+  );
+  const cabMinX = Math.round(stairs3FLeftX + (rooftopActive ? 24 : 18));
+  const cabMaxX = Math.round(
+    Math.max(cabMinX + 28, (hasClawMachine ? clawMachineX - 20 : tokenMachineX - 18))
+  );
+  const arcadeCabinetPositions: number[] = [];
+  if (safeCabinetCount === 1) {
+    arcadeCabinetPositions.push(Math.round((cabMinX + cabMaxX) / 2));
+  } else {
+    const cabSpan = cabMaxX - cabMinX;
+    const inset = safeCabinetCount <= 3 && cabSpan > 80 ? Math.round(cabSpan * 0.08) : 0;
+    const leftC = cabMinX + inset;
+    const rightC = Math.max(leftC + 20, cabMaxX - inset);
+    for (let i = 0; i < safeCabinetCount; i++) {
+      const t = i / (safeCabinetCount - 1);
+      arcadeCabinetPositions.push(Math.round(leftC + t * (rightC - leftC)));
+    }
+  }
+
+  const rooftopGuitaristX = Math.min(
+    arcadeActive ? roomRightX - 22 : stairs2FRightX - 18,
+    Math.round(roomLeftX + roomWidth * 0.72)
+  );
 
   return {
     width,
     height: LOGICAL_HEIGHT,
     totalLogicalHeight,
+    arcadeOffsetY,
     floor2OffsetY,
     floor1OffsetY,
     secondFloorActive: secondFloorUnlocked,
+    arcadeActive,
     rooftopActive,
     roomLeftX,
     roomRightX,
@@ -439,6 +494,7 @@ export function computeDinerLayout(
     floor1SeatY: FLOOR1_SEAT_Y,
     floor1WalkY: FLOOR1_WALK_Y,
     stairsX,
+    stairs2FRightX,
     barCounterLeftX,
     barCounterRightX,
     bartenderPositions,
@@ -449,6 +505,12 @@ export function computeDinerLayout(
     soundSystemX,
     danceFloorLeftX,
     danceFloorWidth,
+    arcadeWalkY: ARCADE_WALK_Y,
+    arcadePlayY: ARCADE_PLAY_Y,
+    stairs3FLeftX,
+    tokenMachineX,
+    clawMachineX,
+    arcadeCabinetPositions,
     rooftopGuitaristX,
   };
 }
@@ -1102,6 +1164,76 @@ function drawBackWall(ctx: CanvasRenderingContext2D, state: RenderState): void {
   // Warm Wooden Staircase leading up to 2nd Floor Bar & Lounge
   if (layout.secondFloorActive) {
     drawStairsF1(ctx, layout);
+  }
+
+  // Collectible Framed Wall Plaques mounted on open 1F upper back wall (zero overlap with doors, windows, neon, or jukebox)
+  const ownedPlaques = state.upgrades.wallPlaques ?? [];
+  if (ownedPlaques.length > 0) {
+    if (ownedPlaques.includes('golden_spatula')) {
+      const gx = Math.round(Math.max(roomLeftX + 5, Math.min(roomRightX - 16, roomLeftX + 6)));
+      drawWallPlaque(ctx, gx, 5, 'golden_spatula', time, false);
+    }
+    if (ownedPlaques.includes('block_legend')) {
+      const bx = Math.round(Math.max(roomLeftX + 5, roomRightX - 18));
+      drawWallPlaque(ctx, bx, 5, 'block_legend', time, false);
+    }
+    if (ownedPlaques.includes('platinum_record') && !layout.secondFloorActive) {
+      const px = Math.round(
+        Math.max(roomLeftX + 20, Math.min(roomRightX - 32, counterLeftX + 3))
+      );
+      drawWallPlaque(ctx, px, 5, 'platinum_record', time, false);
+    }
+  }
+}
+
+function drawWallPlaque(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  plaque: WallPlaqueId,
+  time: number,
+  coolFrame = false
+): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const frameCol = coolFrame ? COOL_OUTLINE : WARM_OUTLINE;
+  const gleam = Math.floor(time * 2.6 + px * 0.2) % 4 === 0;
+
+  // 11x9 framed wall plaque with #2c1d18 outline and 1px warm gold bevel highlight
+  drawPixelRect(ctx, px, py, 11, 9, frameCol);
+  drawPixelRect(ctx, px + 1, py + 1, 9, 7, '#D9A036');
+  drawPixelRect(ctx, px + 1, py + 1, 9, 1, '#FFF2B2');
+  drawPixelRect(ctx, px + 1, py + 1, 1, 7, '#F2C75C');
+
+  if (plaque === 'golden_spatula') {
+    // Deep crimson velvet mat + gleaming golden chef's spatula
+    drawPixelRect(ctx, px + 2, py + 2, 7, 5, '#66232C');
+    // Spatula blade (top-right) & angled handle (bottom-left)
+    drawPixelRect(ctx, px + 5, py + 2, 3, 3, '#FFE169');
+    drawPixelRect(ctx, px + 6, py + 3, 1, 1, '#B8781C');
+    drawPixelRect(ctx, px + 4, py + 4, 1, 1, '#D99B29');
+    drawPixelRect(ctx, px + 3, py + 5, 1, 1, '#FFE169');
+    if (gleam) {
+      drawPixelRect(ctx, px + 5, py + 2, 1, 1, '#FFFFFF');
+    }
+  } else if (plaque === 'platinum_record') {
+    // Midnight lounge velvet mat + gleaming platinum vinyl record
+    drawPixelRect(ctx, px + 2, py + 2, 7, 5, '#1D2338');
+    drawPixelRect(ctx, px + 4, py + 2, 3, 5, '#C8D6E5');
+    drawPixelRect(ctx, px + 3, py + 3, 5, 3, '#DCE6F0');
+    drawPixelRect(ctx, px + 5, py + 4, 1, 1, '#E85D68');
+    drawPixelRect(ctx, px + 4, py + 3, 1, 1, gleam ? '#FFFFFF' : '#F4F8FC');
+  } else {
+    // Block Legend Award: royal navy mat + gilded crown/star crest & laurels
+    drawPixelRect(ctx, px + 2, py + 2, 7, 5, '#1A2D4A');
+    drawPixelRect(ctx, px + 3, py + 4, 1, 2, '#9BD47E');
+    drawPixelRect(ctx, px + 7, py + 4, 1, 2, '#9BD47E');
+    drawPixelRect(ctx, px + 5, py + 2, 1, 4, '#FFE875');
+    drawPixelRect(ctx, px + 4, py + 3, 3, 2, '#FFD166');
+    drawPixelRect(ctx, px + 4, py + 6, 3, 1, '#D99B29');
+    if (gleam) {
+      drawPixelRect(ctx, px + 5, py + 2, 1, 1, '#FFFFFF');
+    }
   }
 }
 
@@ -3522,11 +3654,17 @@ function drawBarStool(
   drawPixelRect(ctx, sx - 2, sy + 8, 5, 1, '#5C3B24');
 }
 
-function drawFloorDivider(ctx: CanvasRenderingContext2D, layout: DinerLayout): void {
-  const y = SECOND_FLOOR_LOGICAL_HEIGHT;
-  const { width, roomLeftX, roomRightX, roomWidth, stairsX } = layout;
+function drawFloorDivider(
+  ctx: CanvasRenderingContext2D,
+  layout: DinerLayout,
+  dividerY = SECOND_FLOOR_LOGICAL_HEIGHT,
+  stairOpeningX?: number
+): void {
+  const y = Math.round(dividerY);
+  const { width, roomLeftX, roomRightX, roomWidth } = layout;
+  const openingX = stairOpeningX ?? layout.stairsX;
 
-  // Solid architectural timber floor joist separating Floor 2 from Floor 1 (transparent outside eaves)
+  // Solid architectural timber floor joist separating floors (transparent outside eaves)
   const eaveLeft = Math.max(0, roomLeftX - 2);
   const eaveRight = Math.min(width, roomRightX + 2);
   drawPixelRect(ctx, eaveLeft, y, eaveRight - eaveLeft, FLOOR_DIVIDER_HEIGHT, '#382016');
@@ -3538,11 +3676,279 @@ function drawFloorDivider(ctx: CanvasRenderingContext2D, layout: DinerLayout): v
     drawPixelRect(ctx, bx, y + 4, 1, 1, '#C4943A');
   }
 
-  // Stairwell opening cutout connecting Floor 1 stairs cleanly into Floor 2!
-  const sx = Math.round(stairsX);
-  drawPixelRect(ctx, sx + 1, y, 18, FLOOR_DIVIDER_HEIGHT, '#241412');
-  drawPixelRect(ctx, sx + 2, y + 2, 16, 2, '#D79A5A');
-  drawPixelRect(ctx, sx + 2, y + 5, 16, 2, '#B6783E');
+  // Stairwell opening cutout connecting lower stairs cleanly into upper floor!
+  const sx = Math.round(openingX);
+  drawPixelRect(ctx, sx + 1, y, 16, FLOOR_DIVIDER_HEIGHT, '#241412');
+  drawPixelRect(ctx, sx + 2, y + 2, 14, 2, '#D79A5A');
+  drawPixelRect(ctx, sx + 2, y + 5, 14, 2, '#B6783E');
+}
+
+function drawArcadeVisitor(
+  ctx: CanvasRenderingContext2D,
+  v: ArcadeVisitor,
+  time: number
+): void {
+  const isWalking = v.state !== 'PLAYING' && v.state !== 'GETTING_TOKENS';
+  const walkFrame = Math.floor(v.walkPhase * 7) % 2;
+  const isBlinking = !isWalking && shouldBlink(time, v.id * 7 + 3);
+  const pose = isWalking
+    ? walkFrame === 1
+      ? 'walkB'
+      : 'walkA'
+    : isBlinking
+      ? 'blink'
+      : 'seated';
+  const sprite = getCustomerSprite(v.variant, pose);
+  const breathBob = !isWalking ? idleBreathBob(time, v.id + 2) : 0;
+  const playBounce = v.state === 'PLAYING' && Math.floor(time * 6 + v.id) % 4 === 0 ? -1 : 0;
+  const walkWaddle = isWalking && walkFrame === 1 ? -1 : 0;
+  const hopY = computeHopOffset(v.hopTimer);
+  const cx = Math.round(v.x - 6);
+  const cy = Math.round(v.y - sprite.height + breathBob + playBounce + walkWaddle + hopY);
+
+  drawContactShadow(ctx, v.x, v.y + 1, 4.2, 1.4, 'rgba(20, 12, 32, 0.38)');
+
+  ctx.save();
+  if (v.facing === 'left') {
+    ctx.translate(Math.round(v.x), 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sprite, -6, cy);
+  } else {
+    ctx.drawImage(sprite, cx, cy);
+  }
+  ctx.restore();
+
+  if (v.isVip) {
+    drawPixelRect(ctx, Math.round(v.x - 3), cy - 3, 7, 2, '#F4C438');
+    drawPixelRect(ctx, Math.round(v.x - 3), cy - 4, 1, 1, '#FFF3B0');
+    drawPixelRect(ctx, Math.round(v.x), cy - 4, 1, 1, '#FFF3B0');
+    drawPixelRect(ctx, Math.round(v.x + 3), cy - 4, 1, 1, '#FFF3B0');
+  }
+}
+
+function drawArcadeFloorScene(ctx: CanvasRenderingContext2D, state: RenderState): void {
+  const { layout, time, upgrades } = state;
+  const { roomLeftX, roomRightX, roomWidth, stairs2FRightX, stairs3FLeftX } = layout;
+  const h = ARCADE_FLOOR_LOGICAL_HEIGHT;
+  const tod = state.timeOfDay ?? 'afternoon';
+  const isWarmShift = tod === 'sunset' || tod === 'night';
+
+  // Soft side drop shadows directly outside 3F Arcade walls
+  if (roomLeftX > 0 && !state.overlayMode) {
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    drawPixelRect(ctx, Math.max(0, roomLeftX - 3), 4, 3, h - 4, '#140C1E');
+    drawPixelRect(ctx, roomRightX, 4, 3, h - 4, '#140C1E');
+    ctx.restore();
+  }
+
+  // Top trim beam of 3F Arcade
+  drawPixelRect(ctx, roomLeftX, 0, roomWidth, 4, COOL_OUTLINE);
+  drawPixelRect(ctx, roomLeftX + 1, 1, roomWidth - 2, 2, '#3D2A59');
+
+  // Deep dark-indigo retro arcade back wall with subtle vertical paneling
+  drawPixelRect(ctx, roomLeftX, 4, roomWidth, 34, '#19142B');
+  for (let x = roomLeftX + 8; x < roomRightX; x += 16) {
+    drawPixelRect(ctx, x, 4, 1, 34, '#221B3A');
+  }
+  // Breathing neon trim rail along back wall (cyan + magenta)
+  const neonPulse = 0.65 + 0.35 * Math.sin(time * 2.4);
+  drawPixelRect(ctx, roomLeftX + 2, 10, roomWidth - 4, 1, '#2D214D');
+  ctx.save();
+  ctx.globalAlpha = 0.72 * neonPulse;
+  drawPixelRect(ctx, roomLeftX + 3, 9, roomWidth - 6, 1, '#FF6EC7');
+  drawPixelRect(ctx, roomLeftX + 3, 11, roomWidth - 6, 1, '#4CE8FF');
+  ctx.restore();
+
+  // Dark indigo arcade carpet (y = 38..60) with subtle geometric retro pixel specks
+  drawPixelRect(ctx, roomLeftX, 38, roomWidth, h - 38, '#1E1A36');
+  drawPixelRect(ctx, roomLeftX, 38, roomWidth, 1, 'rgba(18, 10, 30, 0.48)');
+  const speckCols = ['#FF6EC7', '#4CE8FF', '#FFE169', '#8B6CE8'];
+  ctx.save();
+  ctx.globalAlpha = 0.32;
+  for (let sy = 41; sy < h - 2; sy += 5) {
+    for (let sx = roomLeftX + 6; sx < roomRightX - 6; sx += 11) {
+      const hash = ((sx * 17 + sy * 31) & 15);
+      if (hash < 5) {
+        drawPixelRect(ctx, sx + (hash % 3), sy + (hash % 2), 1, 1, speckCols[hash % speckCols.length]);
+      }
+    }
+  }
+  ctx.restore();
+
+  // Compact glowing pixel "ARCADE" sign centered near top wall
+  const signW = 28;
+  const signX = Math.round((roomLeftX + roomRightX) / 2 - signW / 2);
+  const signY = 5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(roomLeftX + 2, 4, roomWidth - 4, h - 4);
+  ctx.clip();
+  drawRadialLightHalo(
+    ctx,
+    signX + signW / 2,
+    signY + 4,
+    18,
+    `rgba(76, 232, 255, ${(0.22 * neonPulse).toFixed(3)})`,
+    `rgba(255, 110, 199, ${(0.09 * neonPulse).toFixed(3)})`,
+    'rgba(76, 232, 255, 0)'
+  );
+  ctx.restore();
+  drawPixelRect(ctx, signX, signY, signW, 7, COOL_OUTLINE);
+  drawPixelRect(ctx, signX + 1, signY + 1, signW - 2, 1, '#4CE8FF');
+  drawPixelRect(ctx, signX + 1, signY + 5, signW - 2, 1, '#FF6EC7');
+  for (let i = 0; i < 6; i++) {
+    drawPixelRect(ctx, signX + 3 + i * 4, signY + 3, 2, 1, i % 2 === 0 ? '#FFE169' : '#FFFFFF');
+  }
+
+  // Right-side 2F stair arrival landing & brass rail
+  const rsx = Math.round(stairs2FRightX);
+  drawPixelRect(ctx, rsx, 38, 18, h - 38, '#291721');
+  drawPixelRect(ctx, rsx + 1, 52, 16, 2, '#B6783E');
+  drawPixelRect(ctx, rsx + 1, 56, 16, 2, '#D79A5A');
+  drawPixelRect(ctx, rsx, 30, 1, 24, '#F2C75C');
+  drawPixelRect(ctx, rsx + 17, 30, 1, 24, '#F2C75C');
+  drawPixelRect(ctx, rsx, 30, 18, 1, '#F2C75C');
+
+  // Left-side loft stair/ladder leading straight up to 4F Rooftop when Rooftop is unlocked
+  if (layout.rooftopActive) {
+    const lsx = Math.round(stairs3FLeftX);
+    drawContactShadow(ctx, lsx + 6, 44, 6, 1.4, 'rgba(20, 12, 32, 0.36)');
+    drawPixelRect(ctx, lsx, 0, 14, 42, WARM_OUTLINE);
+    drawPixelRect(ctx, lsx + 1, 0, 12, 41, '#2D1D24');
+    // Wooden loft ladder rails + ascending rungs
+    drawPixelRect(ctx, lsx + 2, 2, 2, 39, '#8C5427');
+    drawPixelRect(ctx, lsx + 10, 2, 2, 39, '#8C5427');
+    for (let ry = 4; ry <= 38; ry += 5) {
+      drawPixelRect(ctx, lsx + 3, ry, 8, 2, '#D79A5A');
+      drawPixelRect(ctx, lsx + 3, ry + 2, 8, 1, '#6E3F1C');
+    }
+    // Warm brass side handrail
+    drawPixelRect(ctx, lsx + 13, 2, 1, 38, '#F2C75C');
+  }
+
+  // Token Exchange Machine on right side beside the 2F stairs
+  const tmX = Math.round(layout.tokenMachineX - 6);
+  const tmY = 22;
+  const tmFrame = Math.floor(time * 2.2) % 2;
+  drawContactShadow(ctx, layout.tokenMachineX, tmY + 20, 6.2, 1.6, 'rgba(18, 10, 30, 0.38)');
+  ctx.drawImage(getTokenMachineSprite(tmFrame), tmX, tmY);
+
+  // 2-Frame Glowing CRT Arcade Cabinets + faint 2–3px cyan/magenta/amber carpet color bounce
+  const bounceRgbByTheme: Record<string, { hex: string; rgba: string }> = {
+    spaceship: { hex: '#4CE8FF', rgba: '76, 232, 255' },
+    fighter: { hex: '#FFE169', rgba: '255, 225, 105' },
+    racing: { hex: '#73F2A6', rgba: '115, 242, 166' },
+    pinball: { hex: '#FF7BC4', rgba: '255, 123, 196' },
+  };
+  const bounceAlpha = isWarmShift ? 0.3 : 0.18;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(roomLeftX + 2, 4, roomWidth - 4, h - 4);
+  ctx.clip();
+
+  layout.arcadeCabinetPositions.forEach((cabCenterX, idx) => {
+    const theme = ARCADE_CABINET_THEMES[idx % ARCADE_CABINET_THEMES.length];
+    const frame = Math.floor(time * 2.6 + idx * 0.7) % 2;
+    const cx = Math.round(cabCenterX - 7);
+    const cy = 19;
+    const bounce = bounceRgbByTheme[theme] ?? bounceRgbByTheme.spaceship;
+
+    // Soft CRT screen halo + grounded shadow
+    drawRadialLightHalo(
+      ctx,
+      cabCenterX,
+      cy + 10,
+      isWarmShift ? 15 : 11,
+      `rgba(${bounce.rgba}, ${(isWarmShift ? 0.24 : 0.14).toFixed(3)})`,
+      `rgba(${bounce.rgba}, ${(isWarmShift ? 0.08 : 0.05).toFixed(3)})`,
+      `rgba(${bounce.rgba}, 0)`
+    );
+    drawContactShadow(ctx, cabCenterX, cy + 24, 7.2, 1.8, 'rgba(18, 10, 30, 0.42)');
+    ctx.drawImage(getArcadeCabinetSprite(frame === 0 ? theme : theme, frame), cx, cy);
+
+    // Faint 2–3px cyan/magenta/amber CRT color bounce onto carpet directly in front
+    ctx.save();
+    ctx.globalAlpha = bounceAlpha * (frame === 0 ? 1 : 0.75);
+    drawPixelRect(ctx, cx + 2, cy + 24, 10, 2, bounce.hex);
+    ctx.globalAlpha = bounceAlpha * 0.45;
+    drawPixelRect(ctx, cx + 3, cy + 26, 8, 1, bounce.hex);
+    ctx.restore();
+  });
+
+  // Optional Claw Machine Centerpiece
+  if (upgrades.hasClawMachine) {
+    const cmCenterX = Math.round(layout.clawMachineX);
+    const cmX = cmCenterX - 9;
+    const cmY = 17;
+    const cmFrame = Math.floor(time * 1.8) % 2;
+    drawRadialLightHalo(
+      ctx,
+      cmCenterX,
+      cmY + 11,
+      isWarmShift ? 18 : 13,
+      `rgba(255, 140, 210, ${(isWarmShift ? 0.26 : 0.16).toFixed(3)})`,
+      `rgba(124, 232, 255, ${(isWarmShift ? 0.1 : 0.06).toFixed(3)})`,
+      'rgba(255, 140, 210, 0)'
+    );
+    drawContactShadow(ctx, cmCenterX, cmY + 26, 9, 2.0, 'rgba(18, 10, 30, 0.42)');
+    ctx.drawImage(getClawMachineSprite(cmFrame), cmX, cmY);
+    ctx.save();
+    ctx.globalAlpha = bounceAlpha * 1.1;
+    drawPixelRect(ctx, cmX + 2, cmY + 26, 14, 2, '#FF9AE0');
+    ctx.globalAlpha = bounceAlpha * 0.5;
+    drawPixelRect(ctx, cmX + 4, cmY + 28, 10, 1, '#7CE8FF');
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Side wall pillars on 3F Arcade
+  drawPixelRect(ctx, roomLeftX, 3, 2, h - 3, '#170E22');
+  drawPixelRect(ctx, roomLeftX + 1, 4, 1, h - 4, '#473168');
+  drawPixelRect(ctx, roomRightX - 2, 3, 2, h - 3, '#170E22');
+  drawPixelRect(ctx, roomRightX - 2, 4, 1, h - 4, '#473168');
+
+  // Painter's Order Y-sorted visitors on 3F Arcade floor
+  const arcadeDrawables: Array<{ sortY: number; subOrder: number; draw: () => void }> = [];
+  if (state.arcadeVisitors && state.arcadeVisitors.length > 0) {
+    for (const av of state.arcadeVisitors) {
+      if (av.floor !== 'arcade') continue;
+      arcadeDrawables.push({
+        sortY: av.y,
+        subOrder: av.state === 'PLAYING' ? 1 : 2,
+        draw: () => drawArcadeVisitor(ctx, av, time),
+      });
+    }
+  }
+  if (state.rooftopVisitors && state.rooftopVisitors.length > 0) {
+    for (const rv of state.rooftopVisitors) {
+      if (rv.floor !== 'arcade') continue;
+      arcadeDrawables.push({
+        sortY: rv.y,
+        subOrder: rv.state === 'CLIMBING_UP' || rv.state === 'CLIMBING_DOWN' ? 0 : 2,
+        draw: () => drawRooftopVisitor(ctx, rv, time),
+      });
+    }
+  }
+  arcadeDrawables.sort((a, b) => a.sortY - b.sortY || a.subOrder - b.subOrder);
+  for (const item of arcadeDrawables) {
+    item.draw();
+  }
+
+  // 3F Arcade Particles & Floating Texts (strictly clipped inside room walls)
+  drawParticles(
+    ctx,
+    state.particles.filter((p) => p.floor === 'arcade'),
+    layout,
+    ARCADE_FLOOR_LOGICAL_HEIGHT
+  );
+  drawFloatingTexts(
+    ctx,
+    state.floatingTexts.filter((ft) => ft.floor === 'arcade'),
+    layout,
+    ARCADE_FLOOR_LOGICAL_HEIGHT
+  );
 }
 
 function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState): void {
@@ -3832,10 +4238,14 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
   }
 
   // Cozy 2F Lounge Window above the dance floor with time-of-day sky & rainy window streaks
-  const loungeWinMinX = Math.round(layout.danceFloorLeftX + 8);
-  const loungeWinMaxX = upgrades.barDecor?.dartboard
-    ? Math.round(roomRightX - 22)
+  const hasRightStairs2F = layout.rooftopActive || layout.arcadeActive;
+  const rightWallBound2F = hasRightStairs2F
+    ? Math.round(layout.stairs2FRightX - 3)
     : Math.round(roomRightX - 6);
+  const loungeWinMinX = Math.round(layout.danceFloorLeftX + 6);
+  const loungeWinMaxX = upgrades.barDecor?.dartboard
+    ? rightWallBound2F - 14
+    : rightWallBound2F;
   if (loungeWinMaxX - loungeWinMinX >= 22) {
     const wx = Math.round(loungeWinMinX + (loungeWinMaxX - loungeWinMinX - 22) / 2);
     const wy = 12;
@@ -3904,7 +4314,7 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
 
   // 2F Bar Decor Perk: Lounge Dartboard on right wall above dance floor
   if (upgrades.barDecor?.dartboard) {
-    const dx = Math.round(roomRightX - 18);
+    const dx = Math.round(rightWallBound2F - 12);
     const dy = 15;
     drawPixelRect(ctx, dx, dy, 11, 11, COOL_OUTLINE);
     drawPixelRect(ctx, dx + 1, dy + 1, 9, 9, '#D94B4B');
@@ -3913,6 +4323,49 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
     drawPixelRect(ctx, dx + 5, dy + 5, 1, 1, '#FF4A3D');
     // Tiny stuck dart feather
     drawPixelRect(ctx, dx + 7, dy + 4, 2, 1, '#FFE169');
+  }
+
+  // Right-side Zig-Zag Staircase (2F -> 3F Arcade / Rooftop), tucked neatly inside roomRightX
+  if (layout.arcadeActive || layout.rooftopActive) {
+    const rsx = Math.round(layout.stairs2FRightX);
+    const rsw = 18;
+    // Grounded contact shadow at stair base
+    drawContactShadow(ctx, rsx + 9, 49, 8.5, 1.8, 'rgba(36, 23, 43, 0.36)');
+    // Warm espresso-outlined recessed stairwell frame
+    drawPixelRect(ctx, rsx, 0, rsw, 48, WARM_OUTLINE);
+    drawPixelRect(ctx, rsx + 1, 0, rsw - 2, 47, '#342029');
+    // Metallic brushed-steel side stringers
+    drawPixelRect(ctx, rsx + 1, 2, 1, 45, '#6C7A89');
+    drawPixelRect(ctx, rsx + rsw - 2, 2, 1, 45, '#525E6B');
+    // Ascending oak treads (zig-zagging up to the right toward 3F deck)
+    const steps = 8;
+    for (let i = 0; i < steps; i++) {
+      const stepY = 44 - i * 5;
+      const stepX = rsx + 2 + Math.floor(i * 0.7);
+      const stepW = Math.max(8, 14 - Math.floor(i * 0.6));
+      drawPixelRect(ctx, stepX, stepY, stepW, 2, '#D79A5A');
+      drawPixelRect(ctx, stepX, stepY + 2, stepW, 1, '#8C5427');
+    }
+    // Warm brass diagonal handrail + landing post
+    for (let i = 0; i < 12; i++) {
+      const rx = rsx + 2 + i;
+      const ry = 42 - Math.round(i * 3.1);
+      if (ry >= 4) {
+        drawPixelRect(ctx, rx, ry, 2, 1, '#F2C75C');
+      }
+    }
+    drawPixelRect(ctx, rsx, 38, 1, 10, '#F2C75C');
+  }
+
+  // Collectible Platinum Record Plaque mounted cleanly on 2F Lounge wall beside sound system
+  if (upgrades.wallPlaques?.includes('platinum_record')) {
+    const prX = Math.round(
+      Math.max(
+        roomLeftX + 24,
+        Math.min(roomRightX - 16, layout.soundSystemX - 13)
+      )
+    );
+    drawWallPlaque(ctx, prX, 11, 'platinum_record', time, true);
   }
 
   const f2Guests = barCustomers.filter((bc) => bc.floor === 2);
@@ -4025,6 +4478,26 @@ function drawSecondFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
       draw: () => drawRepairman(ctx, repairmanRef, time),
     });
   }
+  if (state.rooftopVisitors && state.rooftopVisitors.length > 0) {
+    for (const rv of state.rooftopVisitors) {
+      if ((rv.floor ?? 3) !== 2) continue;
+      f2Drawables.push({
+        sortY: rv.y,
+        subOrder: rv.state === 'CLIMBING_UP' || rv.state === 'CLIMBING_DOWN' ? 0 : 3,
+        draw: () => drawRooftopVisitor(ctx, rv, time),
+      });
+    }
+  }
+  if (state.arcadeVisitors && state.arcadeVisitors.length > 0) {
+    for (const av of state.arcadeVisitors) {
+      if (av.floor !== 2) continue;
+      f2Drawables.push({
+        sortY: av.y,
+        subOrder: 0,
+        draw: () => drawArcadeVisitor(ctx, av, time),
+      });
+    }
+  }
 
   f2Drawables.sort((a, b) => a.sortY - b.sortY || a.subOrder - b.subOrder);
   for (const item of f2Drawables) {
@@ -4060,7 +4533,7 @@ function drawRooftopVisitor(
   v: RooftopVisitor,
   time: number
 ): void {
-  const isWalking = v.state === 'ENTERING' || v.state === 'EXITING';
+  const isWalking = v.state !== 'RELAXING';
   const walkFrame = Math.floor(v.walkPhase * 2) % 2;
   const isBlinking = !isWalking && shouldBlink(time, v.id * 5 + 7);
   const pose = isWalking
@@ -4237,9 +4710,12 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
     }
   }
 
-  // Greenery Slot: Potted Herbs (default) vs Bonsai Corner
-  const herbAnchorStart = roomLeftX + 12;
+  // Greenery Slot: Potted Herbs (default) vs Bonsai Corner (visually upgrades across Planter Lv.1–5)
+  const herbAnchorStart = layout.arcadeActive
+    ? Math.max(roomLeftX + 12, Math.round(layout.stairs3FLeftX + 20))
+    : roomLeftX + 12;
   const herbAnchorEnd = Math.min(rooftopGuitaristX - 24, roomRightX - 26);
+  const planterLv = Math.max(0, Math.min(5, upgrades.rooftopPlanterLevel ?? 0));
   const sway = Math.floor(time * 2.4) % 2 === 0 ? 0 : 1;
   let potIdx = 0;
   for (let px = herbAnchorStart; px < herbAnchorEnd; px += 28) {
@@ -4247,7 +4723,7 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
       // Sculpted Bonsai Corner in glazed ceramic trays
       const isMaple = potIdx % 2 === 1;
       const potFill = isMaple ? '#4D6A8A' : '#3C6E63';
-      const potRim = isMaple ? '#7898BA' : '#65A192';
+      const potRim = planterLv >= 4 ? '#F2C75C' : isMaple ? '#7898BA' : '#65A192';
       drawPixelRect(ctx, px + 1, deckY - 5, 14, 5, WARM_OUTLINE);
       drawPixelRect(ctx, px + 2, deckY - 4, 12, 3, potFill);
       drawPixelRect(ctx, px + 1, deckY - 5, 14, 1, potRim);
@@ -4255,7 +4731,7 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
       drawPixelRect(ctx, px + 7, deckY - 9, 2, 4, '#5A341D');
       drawPixelRect(ctx, px + 6, deckY - 10, 2, 2, '#78482B');
       drawPixelRect(ctx, px + 9, deckY - 8, 2, 1, '#5A341D');
-      // Layered foliage pads (pine emerald or autumn maple)
+      // Layered foliage pads (pine emerald or autumn maple; fuller at Lv.1+)
       const padDark = isMaple ? '#A83F32' : '#2D6B44';
       const padMid = isMaple ? '#D46248' : '#4C9B62';
       const padTop = isMaple ? '#F29A6D' : '#82D18E';
@@ -4264,11 +4740,35 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
       drawPixelRect(ctx, px + 4 + sway, deckY - 14, 3, 1, padTop);
       drawPixelRect(ctx, px + 9, deckY - 11 + (1 - sway), 5, 2, padDark);
       drawPixelRect(ctx, px + 10, deckY - 12 + (1 - sway), 4, 2, padMid);
+      if (planterLv >= 1) {
+        // Fuller crown canopy at Lv.1+
+        drawPixelRect(ctx, px + 4 + sway, deckY - 16, 5, 2, padMid);
+        drawPixelRect(ctx, px + 5 + sway, deckY - 16, 3, 1, padTop);
+      }
+      if (planterLv >= 2) {
+        // Tiny blossom buds at Lv.2–3+
+        const budCol = isMaple ? '#FFE685' : '#FF9EBB';
+        drawPixelRect(ctx, px + 3 + sway, deckY - 14, 1, 1, budCol);
+        drawPixelRect(ctx, px + 11, deckY - 12 + (1 - sway), 1, 1, '#FFF2B2');
+        if (planterLv >= 3) {
+          drawPixelRect(ctx, px + 7 + sway, deckY - 16, 1, 1, '#C6A4FF');
+        }
+      }
     } else {
-      // Terracotta / cedar herb planter boxes (rosemary, basil, mint)
+      // Terracotta / cedar herb planter boxes (rosemary, basil, mint; fuller foliage & trim at Lv.1–5)
       drawPixelRect(ctx, px, deckY - 6, 16, 6, WARM_OUTLINE);
       drawPixelRect(ctx, px + 1, deckY - 5, 14, 4, potIdx % 2 === 0 ? '#B55B3C' : '#8E5A35');
-      drawPixelRect(ctx, px, deckY - 6, 16, 1, potIdx % 2 === 0 ? '#D47654' : '#B57B4C');
+      drawPixelRect(
+        ctx,
+        px,
+        deckY - 6,
+        16,
+        1,
+        planterLv >= 4 ? '#F2C75C' : planterLv >= 1 ? '#DF9B62' : potIdx % 2 === 0 ? '#D47654' : '#B57B4C'
+      );
+      if (planterLv >= 1) {
+        drawPixelRect(ctx, px + 2, deckY - 4, 12, 1, '#6A3B22');
+      }
       const leafA = potIdx % 3 === 0 ? '#4B9654' : potIdx % 3 === 1 ? '#62B362' : '#3E8464';
       const leafB = potIdx % 3 === 0 ? '#84D47A' : potIdx % 3 === 1 ? '#A3E68A' : '#73C998';
       drawPixelRect(ctx, px + 2 + sway, deckY - 10, 4, 4, leafA);
@@ -4276,8 +4776,58 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
       drawPixelRect(ctx, px + 7, deckY - 11 + (1 - sway), 4, 5, leafA);
       drawPixelRect(ctx, px + 8, deckY - 12 + (1 - sway), 2, 2, leafB);
       drawPixelRect(ctx, px + 12 - sway, deckY - 9, 3, 3, leafA);
-      if (potIdx % 2 === 1) {
+      if (planterLv >= 1) {
+        // Fuller leafy sprigs at Lv.1+
+        drawPixelRect(ctx, px + 1 + sway, deckY - 11, 3, 3, leafA);
+        drawPixelRect(ctx, px + 6, deckY - 13 + (1 - sway), 4, 2, leafB);
+        drawPixelRect(ctx, px + 11 - sway, deckY - 11, 3, 3, leafB);
+      }
+      if (planterLv >= 2) {
+        // Tiny colorful flower buds at Lv.2–3+
+        drawPixelRect(ctx, px + 3 + sway, deckY - 12, 1, 1, '#FF9EBB');
+        drawPixelRect(ctx, px + 9, deckY - 13 + (1 - sway), 1, 1, '#FFE685');
+        if (planterLv >= 3) {
+          drawPixelRect(ctx, px + 12 - sway, deckY - 11, 1, 1, '#C6A4FF');
+          drawPixelRect(ctx, px + 6, deckY - 10, 1, 1, '#FFB5C8');
+        }
+      } else if (potIdx % 2 === 1) {
         drawPixelRect(ctx, px + 9, deckY - 11, 1, 1, '#FFE685');
+      }
+    }
+
+    // Subtle glowing fairy-light vines & sparkle pixels at Planter Lv.4–5 (strictly clipped inside 3F terrace)
+    if (planterLv >= 4) {
+      const vineTwinkle = Math.floor(time * 4 + potIdx * 3) % 3;
+      drawPixelRect(
+        ctx,
+        px + 2,
+        deckY - 7,
+        1,
+        1,
+        vineTwinkle === 0 ? '#FFF7C4' : '#FFE07A'
+      );
+      drawPixelRect(
+        ctx,
+        px + 7,
+        deckY - 6,
+        1,
+        1,
+        vineTwinkle === 1 ? '#FFF7C4' : '#F2C75C'
+      );
+      drawPixelRect(
+        ctx,
+        px + 13,
+        deckY - 7,
+        1,
+        1,
+        vineTwinkle === 2 ? '#FFF7C4' : '#FFE07A'
+      );
+      if (planterLv >= 5) {
+        const floatY = deckY - 16 - (Math.floor(time * 3 + potIdx) % 3);
+        const floatX = px + 4 + ((potIdx * 5 + Math.floor(time * 2)) % 8);
+        if (floatX > roomLeftX + 2 && floatX < roomRightX - 2) {
+          drawPixelRect(ctx, floatX, floatY, 1, 1, vineTwinkle === 0 ? '#FFFFFF' : '#FFE885');
+        }
       }
     }
 
@@ -4384,6 +4934,20 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
     drawPixelRect(ctx, tableX + 4, deckY - 10, 2, 2, '#FFE07A');
   }
 
+  // Rooftop stairwell access hatch & brass guardrail aligned directly above connected lower floor stairs
+  const roofStairX = Math.round(
+    layout.arcadeActive ? layout.stairs3FLeftX : layout.stairs2FRightX
+  );
+  const roofStairW = layout.arcadeActive ? 14 : 18;
+  drawPixelRect(ctx, roofStairX, deckY - 7, roofStairW, 8, WARM_OUTLINE);
+  drawPixelRect(ctx, roofStairX + 1, deckY - 6, roofStairW - 2, 6, '#3A2319');
+  drawPixelRect(ctx, roofStairX + 2, deckY - 4, roofStairW - 4, 2, '#B6783E');
+  drawPixelRect(ctx, roofStairX + 2, deckY - 2, roofStairW - 4, 2, '#D79A5A');
+  // Brass safety rail flanking the rooftop stair opening
+  drawPixelRect(ctx, roofStairX, deckY - 10, 1, 10, '#F2C75C');
+  drawPixelRect(ctx, roofStairX + roofStairW - 1, deckY - 10, 1, 10, '#F2C75C');
+  drawPixelRect(ctx, roofStairX, deckY - 10, roofStairW, 1, '#F2C75C');
+
   // Visiting Patrons relaxing under the rooftop lights (clipped strictly inside diner bounds)
   if (state.rooftopVisitors && state.rooftopVisitors.length > 0) {
     ctx.save();
@@ -4391,6 +4955,7 @@ function drawRooftopScene(ctx: CanvasRenderingContext2D, state: RenderState): vo
     ctx.rect(roomLeftX, 2, roomWidth, deckY);
     ctx.clip();
     for (const visitor of state.rooftopVisitors) {
+      if ((visitor.floor ?? 3) !== 3) continue;
       drawRooftopVisitor(ctx, visitor, time);
     }
     ctx.restore();
@@ -4749,9 +5314,19 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
     ctx.clip();
   }
 
-  // Render 3rd Floor Rooftop Garden when unlocked
+  // Render 4th Floor Rooftop Garden when unlocked
   if (layout.rooftopActive) {
     drawRooftopScene(ctx, state);
+  }
+
+  // Render 3rd Floor Retro Arcade + Structural Joist Beam when unlocked
+  if (layout.arcadeActive) {
+    ctx.save();
+    ctx.translate(0, layout.arcadeOffsetY);
+    drawArcadeFloorScene(ctx, state);
+    drawTimeOfDayLighting(ctx, state, timeOfDay, ARCADE_FLOOR_LOGICAL_HEIGHT, false);
+    drawFloorDivider(ctx, layout, ARCADE_FLOOR_LOGICAL_HEIGHT, layout.stairs2FRightX);
+    ctx.restore();
   }
 
   // Render 2nd Floor Bar & Lounge + Structural Joist Beam when unlocked
@@ -4760,7 +5335,7 @@ export function renderDinerScene(ctx: CanvasRenderingContext2D, state: RenderSta
     ctx.translate(0, layout.floor2OffsetY);
     drawSecondFloorScene(ctx, state);
     drawTimeOfDayLighting(ctx, state, timeOfDay, SECOND_FLOOR_LOGICAL_HEIGHT, false);
-    drawFloorDivider(ctx, layout);
+    drawFloorDivider(ctx, layout, SECOND_FLOOR_LOGICAL_HEIGHT, layout.stairsX);
     ctx.restore();
   }
 

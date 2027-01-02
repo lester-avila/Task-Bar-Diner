@@ -1,5 +1,6 @@
 import type {
   ActiveStyles,
+  ArcadeCabinetTheme,
   BarCounterStyleId,
   BarDecorId,
   BarDishType,
@@ -24,12 +25,16 @@ import type {
   TimeOfDay,
   UniformId,
   UpgradeState,
+  WallPlaqueId,
   WallpaperId,
   WeatherSetting,
 } from './types';
 
 export const STRIP_CSS_HEIGHT = 160;
 export const TWO_FLOOR_STRIP_CSS_HEIGHT = 320;
+export const ARCADE_FLOOR_LOGICAL_HEIGHT = 60; // 60 logical px room + 8px joist = 68 logical px (136px CSS)
+export const ARCADE_FLOOR_TOTAL_HEIGHT = ARCADE_FLOOR_LOGICAL_HEIGHT + 8; // 68 logical px
+export const ARCADE_FLOOR_STRIP_CSS_HEIGHT = ARCADE_FLOOR_TOTAL_HEIGHT * 2; // 136px CSS
 export const ROOFTOP_LOGICAL_HEIGHT = 44; // 88px CSS open-air rooftop strip
 export const THREE_FLOOR_STRIP_CSS_HEIGHT = 408;
 export const PIXEL_SCALE = 2;
@@ -40,6 +45,34 @@ export const TWO_FLOOR_LOGICAL_HEIGHT =
   SECOND_FLOOR_LOGICAL_HEIGHT + FLOOR_DIVIDER_HEIGHT + LOGICAL_HEIGHT; // 160 logical px = 320px CSS
 export const THREE_FLOOR_LOGICAL_HEIGHT =
   ROOFTOP_LOGICAL_HEIGHT + TWO_FLOOR_LOGICAL_HEIGHT; // 204 logical px = 408px CSS
+export const FOUR_FLOOR_LOGICAL_HEIGHT =
+  ROOFTOP_LOGICAL_HEIGHT + ARCADE_FLOOR_TOTAL_HEIGHT + TWO_FLOOR_LOGICAL_HEIGHT; // 272 logical px = 544px CSS
+export const FOUR_FLOOR_STRIP_CSS_HEIGHT = FOUR_FLOOR_LOGICAL_HEIGHT * PIXEL_SCALE; // 544px CSS
+
+export function getDinerLogicalHeight(
+  secondFloorUnlocked: boolean,
+  hasArcadeFloor: boolean,
+  rooftopUnlocked: boolean
+): number {
+  let h = LOGICAL_HEIGHT;
+  if (secondFloorUnlocked) {
+    h += SECOND_FLOOR_LOGICAL_HEIGHT + FLOOR_DIVIDER_HEIGHT;
+    if (hasArcadeFloor) h += ARCADE_FLOOR_TOTAL_HEIGHT;
+    if (rooftopUnlocked) h += ROOFTOP_LOGICAL_HEIGHT;
+  }
+  return h;
+}
+
+export function getDinerCssHeight(
+  secondFloorUnlocked: boolean,
+  hasArcadeFloor: boolean,
+  rooftopUnlocked: boolean
+): number {
+  return (
+    getDinerLogicalHeight(secondFloorUnlocked, hasArcadeFloor, rooftopUnlocked) *
+    PIXEL_SCALE
+  );
+}
 
 // Dedicated floor vertical lanes (seating rows shifted up toward counters; clear front walkway aisles)
 export const FLOOR1_TABLE_Y = 59;
@@ -51,10 +84,13 @@ export const FLOOR2_STOOL_TOP_Y = 48;
 export const FLOOR2_SEAT_Y = 52;
 export const FLOOR2_WALK_Y = 66;
 
+export const ARCADE_PLAY_Y = 47;
+export const ARCADE_WALK_Y = 55;
+
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.4.0';
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.0';
 
 export const STORAGE_KEY = 'cozy_strip_diner_save_v1';
 export const DEFAULT_DINER_NAME = 'Cozy Strip Diner';
@@ -271,6 +307,140 @@ export function getNextTakeoutWindowCost(level: number): number | null {
 export const DINER_CAT_COST = 380;
 export const DINER_CAT_PET_COOLDOWN_SEC = 18;
 export const DINER_CAT_MOOD_BOOST = 14;
+
+// ---------------------------------------------------------------------------
+// LATE-GAME MONEY SINKS: 3F PLANTERS, WALL PLAQUES & "FEED THE BLOCK" DRIVE
+// ---------------------------------------------------------------------------
+
+export interface RooftopPlanterTier {
+  level: number;
+  cost: number;
+  bonusPct: number; // multiplicative recipe bonus on top of base 3F herb garden
+  label: string;
+}
+
+export const ROOFTOP_PLANTER_TIERS: RooftopPlanterTier[] = [
+  { level: 0, cost: 0, bonusPct: 0, label: 'Base Herb Boxes' },
+  { level: 1, cost: 3000, bonusPct: 3, label: 'Cedar Planters' },
+  { level: 2, cost: 6000, bonusPct: 6, label: 'Blooming Buds' },
+  { level: 3, cost: 10000, bonusPct: 9, label: 'Lush Herb Beds' },
+  { level: 4, cost: 15000, bonusPct: 12, label: 'Fairy Vine Glow' },
+  { level: 5, cost: 20000, bonusPct: 15, label: 'Botanical Crown' },
+];
+
+export const MAX_ROOFTOP_PLANTER_LEVEL = 5;
+
+export function getRooftopPlanterTier(level: number): RooftopPlanterTier {
+  return (
+    ROOFTOP_PLANTER_TIERS[Math.min(Math.max(0, level), ROOFTOP_PLANTER_TIERS.length - 1)] ??
+    ROOFTOP_PLANTER_TIERS[0]
+  );
+}
+
+export function getNextRooftopPlanterCost(level: number): number | null {
+  return ROOFTOP_PLANTER_TIERS[level + 1]?.cost ?? null;
+}
+
+export interface WallPlaqueDefinition {
+  id: WallPlaqueId;
+  name: string;
+  cost: number;
+  mountLabel: string;
+  description: string;
+  accentColor: string;
+}
+
+export const WALL_PLAQUES: WallPlaqueDefinition[] = [
+  {
+    id: 'golden_spatula',
+    name: 'Golden Spatula',
+    cost: 5000,
+    mountLabel: '1F Kitchen Wall',
+    description: 'Framed 24k pixel spatula honoring tireless grill mastery.',
+    accentColor: '#FFE169',
+  },
+  {
+    id: 'platinum_record',
+    name: 'Platinum Record',
+    cost: 12000,
+    mountLabel: '2F Lounge Wall',
+    description: 'Framed platinum lounge vinyl spinning late-night vibes.',
+    accentColor: '#DCE6F0',
+  },
+  {
+    id: 'block_legend',
+    name: 'Block Legend Award',
+    cost: 25000,
+    mountLabel: '1F Upper Wall',
+    description: 'Gilded neighborhood crest — the ultimate diner flex.',
+    accentColor: '#FFD166',
+  },
+];
+
+export const DONATION_BASE_COST = 10000;
+export const DONATION_STEP_COST = 2500;
+export const DONATION_MEALS_PER_DRIVE = 100;
+
+export function getNextDonationCost(donationTier: number): number {
+  return DONATION_BASE_COST + Math.max(0, Math.floor(donationTier)) * DONATION_STEP_COST;
+}
+
+// ---------------------------------------------------------------------------
+// v1.5.0: 3F RETRO ARCADE FLOOR (SELF-SERVE TOKEN & CABINET LOOP)
+// ---------------------------------------------------------------------------
+
+export const ARCADE_UNLOCK_LEVEL = 10;
+export const ARCADE_UNLOCK_COST = 2500;
+export const MIN_ARCADE_CABINETS = 2;
+export const MAX_ARCADE_CABINETS = 6;
+export const ARCADE_CABINET_COSTS = [900, 1650, 2750, 4200];
+export const CLAW_MACHINE_COST = 3600;
+export const ARCADE_JACKPOT_CHANCE = 0.22;
+export const CLAW_JACKPOT_CHANCE = 0.34;
+export const CLAW_PAYOUT_MULTIPLIER = 1.6;
+export const ARCADE_MOOD_BOOST = 3;
+
+export const ARCADE_CABINET_THEMES: ArcadeCabinetTheme[] = [
+  'spaceship',
+  'fighter',
+  'racing',
+  'pinball',
+  'spaceship',
+  'fighter',
+];
+
+export interface ArcadeRevenueTier {
+  level: number;
+  cost: number;
+  basePayout: number;
+  jackpotBonus: number;
+  label: string;
+}
+
+export const ARCADE_REVENUE_TIERS: ArcadeRevenueTier[] = [
+  { level: 1, cost: 0, basePayout: 24, jackpotBonus: 48, label: 'Quarter Slots' },
+  { level: 2, cost: 1200, basePayout: 34, jackpotBonus: 72, label: 'CRT Overclock' },
+  { level: 3, cost: 2400, basePayout: 46, jackpotBonus: 108, label: 'Token Multiplier' },
+  { level: 4, cost: 4200, basePayout: 62, jackpotBonus: 155, label: 'High-Score Board' },
+  { level: 5, cost: 6800, basePayout: 80, jackpotBonus: 220, label: 'Golden Joystick' },
+];
+
+export const MAX_ARCADE_REVENUE_LEVEL = 5;
+
+export function getArcadeRevenueTier(level: number): ArcadeRevenueTier {
+  return (
+    ARCADE_REVENUE_TIERS[Math.min(Math.max(0, level - 1), ARCADE_REVENUE_TIERS.length - 1)] ??
+    ARCADE_REVENUE_TIERS[0]
+  );
+}
+
+export function getNextArcadeCabinetCost(currentCount: number): number | null {
+  return ARCADE_CABINET_COSTS[currentCount - MIN_ARCADE_CABINETS] ?? null;
+}
+
+export function getNextArcadeRevenueCost(currentLevel: number): number | null {
+  return ARCADE_REVENUE_TIERS[currentLevel]?.cost ?? null;
+}
 
 export interface RooftopDecorOption<T extends string> {
   id: T;
@@ -1400,9 +1570,12 @@ export function getDishValueRaw(
   const masteryMult = 1 + getDishMasteryBonusPct(masteryServed, dish) / 100;
   const prestigeMult = 1 + Math.max(0, prestigeLevel) * (PRESTIGE_TIP_BONUS_PER_LEVEL_PCT / 100);
   const rooftopMult = upgrades.rooftopUnlocked ? 1 + ROOFTOP_HERB_BONUS_PCT / 100 : 1;
+  const planterMult = upgrades.rooftopUnlocked
+    ? 1 + getRooftopPlanterTier(upgrades.rooftopPlanterLevel ?? 0).bonusPct / 100
+    : 1;
   const freshHarvestMult = freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1;
   const positiveBase =
-    base * (1 + bonusPct) * masteryMult * prestigeMult * rooftopMult * freshHarvestMult;
+    base * (1 + bonusPct) * masteryMult * prestigeMult * rooftopMult * planterMult * freshHarvestMult;
   let penaltyMult = 1.0;
 
   if (cleanliness >= 90) penaltyMult *= 1.06;
@@ -1512,6 +1685,9 @@ export function getBarDishValueRaw(
   const masteryMult = 1 + getDishMasteryBonusPct(masteryServed, dish) / 100;
   const prestigeMult = 1 + Math.max(0, prestigeLevel) * (PRESTIGE_TIP_BONUS_PER_LEVEL_PCT / 100);
   const rooftopMult = upgrades.rooftopUnlocked ? 1 + ROOFTOP_HERB_BONUS_PCT / 100 : 1;
+  const planterMult = upgrades.rooftopUnlocked
+    ? 1 + getRooftopPlanterTier(upgrades.rooftopPlanterLevel ?? 0).bonusPct / 100
+    : 1;
   const freshHarvestMult = freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1;
 
   let penaltyMult = 1.0;
@@ -1529,6 +1705,7 @@ export function getBarDishValueRaw(
       masteryMult *
       prestigeMult *
       rooftopMult *
+      planterMult *
       freshHarvestMult *
       Math.max(0.58, penaltyMult)
   );
@@ -1703,6 +1880,12 @@ export function createInitialUpgrades(): UpgradeState {
     takeoutWindowLevel: 0,
     hasAutoHarvester: false,
     hasDinerCat: false,
+    rooftopPlanterLevel: 0,
+    wallPlaques: [],
+    hasArcadeFloor: false,
+    arcadeCabinets: MIN_ARCADE_CABINETS,
+    hasClawMachine: false,
+    arcadeRevenueLevel: 1,
   };
 }
 

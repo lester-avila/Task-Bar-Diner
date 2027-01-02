@@ -1,5 +1,6 @@
 export type DishType = 'burger' | 'ramen' | 'coffee';
 export type SoundMode = 'normal' | 'quiet' | 'muted';
+export type ViewMode = 'full' | 'compact' | 'pill';
 
 export type TimeOfDay = 'morning' | 'afternoon' | 'sunset' | 'night';
 export type WeatherSetting = 'auto' | 'sunny' | 'rainy';
@@ -49,6 +50,9 @@ export type DecorId =
   | 'chandelier';
 
 export type BarDecorId = 'neon_cocktail' | 'velvet_rope' | 'dartboard' | 'bottle_display';
+export type WallPlaqueId = 'golden_spatula' | 'platinum_record' | 'block_legend';
+export type ArcadeCabinetTheme = 'spaceship' | 'fighter' | 'racing' | 'pinball';
+export type FloorLayer = 1 | 2 | 3 | 'arcade';
 
 export type WallpaperId = 'cream' | 'mint' | 'brick' | 'midnight';
 export type FloorId = 'checker' | 'wood' | 'mint_tile' | 'marble';
@@ -488,7 +492,7 @@ export interface Particle {
     | 'emote_wipe';
   color: string;
   size: number;
-  floor?: 1 | 2 | 3;
+  floor?: FloorLayer;
 }
 
 export interface FloatingText {
@@ -499,7 +503,7 @@ export interface FloatingText {
   color: string;
   life: number;
   maxLife: number;
-  floor?: 1 | 2 | 3;
+  floor?: FloorLayer;
 }
 
 export interface SparkleArc {
@@ -531,10 +535,17 @@ export interface RooftopVisitor {
   variant: number;
   isVip?: boolean;
   vipRegular?: VipRegularType;
+  floor?: 2 | 3 | 'arcade';
   x: number;
   y: number;
   targetX: number;
-  state: 'ENTERING' | 'RELAXING' | 'EXITING';
+  state:
+    | 'WALKING_TO_STAIRS_2F'
+    | 'CLIMBING_UP'
+    | 'ENTERING'
+    | 'RELAXING'
+    | 'EXITING'
+    | 'CLIMBING_DOWN';
   stateTimer: number;
   relaxDuration: number;
   walkPhase: number;
@@ -542,6 +553,33 @@ export interface RooftopVisitor {
   baseOrderPayout: number;
   emoteTimer: number;
   stuckTimer?: number;
+  hopTimer?: number;
+}
+
+export type ArcadeVisitorState =
+  | 'CLIMBING_UP'
+  | 'WALKING_TO_TOKENS'
+  | 'GETTING_TOKENS'
+  | 'WALKING_TO_MACHINE'
+  | 'PLAYING'
+  | 'EXITING'
+  | 'CLIMBING_DOWN';
+
+export interface ArcadeVisitor {
+  id: number;
+  variant: number;
+  isVip?: boolean;
+  floor: 2 | 'arcade';
+  x: number;
+  y: number;
+  machineIndex: number; // 0..5 = arcade cabinet, -1 = claw machine
+  state: ArcadeVisitorState;
+  stateTimer: number;
+  playDuration: number;
+  walkPhase: number;
+  facing: 'left' | 'right';
+  emoteTimer: number;
+  stuckTimer: number;
   hopTimer?: number;
 }
 
@@ -585,6 +623,14 @@ export interface UpgradeState {
   takeoutWindowLevel?: number;
   hasAutoHarvester?: boolean;
   hasDinerCat?: boolean;
+  // Late-game money sinks
+  rooftopPlanterLevel?: number;
+  wallPlaques?: WallPlaqueId[];
+  // v1.5.0 3F Retro Arcade Floor
+  hasArcadeFloor?: boolean;
+  arcadeCabinets?: number;
+  hasClawMachine?: boolean;
+  arcadeRevenueLevel?: number;
 }
 
 export interface SavedProgress {
@@ -624,6 +670,17 @@ export interface SavedProgress {
   hasAutoHarvester?: boolean;
   hasDinerCat?: boolean;
   takeoutOrdersServed?: number;
+  // Late-game money sinks (backward-compatible optional fields)
+  rooftopPlanterLevel?: number;
+  wallPlaques?: WallPlaqueId[];
+  mealsDonated?: number;
+  donationTier?: number;
+  // v1.5.0 3F Retro Arcade Floor (backward-compatible optional fields)
+  hasArcadeFloor?: boolean;
+  arcadeCabinets?: number;
+  hasClawMachine?: boolean;
+  arcadeRevenueLevel?: number;
+  arcadePlaysCompleted?: number;
 }
 
 export interface HudSnapshot {
@@ -691,6 +748,33 @@ export interface HudSnapshot {
   hasDinerCat: boolean;
   canBuyDinerCat: boolean;
   catPetReady: boolean;
+  // Late-game money sinks HUD state
+  rooftopPlanterLevel: number;
+  rooftopPlanterBonusPct: number;
+  nextRooftopPlanterCost: number | null;
+  nextRooftopPlanterLabel: string | null;
+  canBuyRooftopPlanter: boolean;
+  wallPlaques: WallPlaqueId[];
+  mealsDonated: number;
+  donationTier: number;
+  nextDonationCost: number;
+  canDonateMeals: boolean;
+  // v1.5.0 3F Retro Arcade HUD state
+  hasArcadeFloor: boolean;
+  canUnlockArcade: boolean;
+  arcadeMilestoneMet: boolean;
+  arcadeCabinets: number;
+  nextArcadeCabinetCost: number | null;
+  hasClawMachine: boolean;
+  canBuyClawMachine: boolean;
+  arcadeRevenueLevel: number;
+  arcadeRevenueLabel: string;
+  arcadeBasePayout: number;
+  arcadeJackpotBonus: number;
+  nextArcadeRevenueCost: number | null;
+  nextArcadeRevenueLabel: string | null;
+  arcadePlaysCompleted: number;
+  activeArcadePlayers: number;
   cleanerActive: boolean;
   cleanerRemainingSec: number;
   repairmanActive: boolean;
@@ -784,10 +868,12 @@ export interface HudSnapshot {
 export interface DinerLayout {
   width: number;
   height: number; // Floor 1 logical height (80)
-  totalLogicalHeight: number; // 80 (1F), 160 (2F), or 204 (3F rooftop)
-  floor2OffsetY: number; // 0 (no rooftop) or 44 (when 3F rooftop active)
-  floor1OffsetY: number; // 0 (1F only), 80 (2F), or 124 (3F rooftop + 2F)
+  totalLogicalHeight: number; // 80 (1F), 160 (2F), 204 (2F+Roof), 228 (3F Arcade), or 272 (4F full)
+  arcadeOffsetY: number; // 0 (no rooftop) or 44 (when 4F rooftop active)
+  floor2OffsetY: number; // arcadeOffsetY + (arcadeActive ? 68 : 0)
+  floor1OffsetY: number; // floor2OffsetY + (secondFloorActive ? 80 : 0)
   secondFloorActive: boolean;
+  arcadeActive: boolean;
   rooftopActive: boolean;
   roomLeftX: number;
   roomRightX: number;
@@ -812,6 +898,7 @@ export interface DinerLayout {
   floor1WalkY: number;
   // 2nd Floor layout anchors
   stairsX: number;
+  stairs2FRightX: number;
   barCounterLeftX: number;
   barCounterRightX: number;
   bartenderPositions: number[];
@@ -822,6 +909,13 @@ export interface DinerLayout {
   soundSystemX: number;
   danceFloorLeftX: number;
   danceFloorWidth: number;
-  // 3rd Floor Rooftop anchors
+  // 3rd Floor Retro Arcade anchors
+  arcadeWalkY: number;
+  arcadePlayY: number;
+  stairs3FLeftX: number;
+  tokenMachineX: number;
+  clawMachineX: number;
+  arcadeCabinetPositions: number[];
+  // 4th Floor Rooftop anchors
   rooftopGuitaristX: number;
 }

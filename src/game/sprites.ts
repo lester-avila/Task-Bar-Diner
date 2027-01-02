@@ -1,5 +1,12 @@
 import { getStaffColorPreset } from './config';
-import type { BarDishType, DishType, StaffColorPresetId, UniformId, VipRegularType } from './types';
+import type {
+  ArcadeCabinetTheme,
+  BarDishType,
+  DishType,
+  StaffColorPresetId,
+  UniformId,
+  VipRegularType,
+} from './types';
 
 type PixelGrid = string[];
 type Palette = Record<string, string>;
@@ -2172,6 +2179,288 @@ export function getCatSprite(
           : CAT_WALK_B_GRID;
   return buildSpriteCanvas(`diner_cat_${pose}`, grid, CAT_PALETTE);
 }
+
+// ---------------------------------------------------------------------------
+// 3F RETRO ARCADE SPRITES: 2-FRAME GLOWING CRT CABINETS, CLAW & TOKEN MACHINE
+// ---------------------------------------------------------------------------
+
+const ARCADE_CAB_BASE_A: PixelGrid = [
+  '.oooooooooooo.',
+  'oMMMMMMMMMMMMo',
+  'oMmmmmmmmmmmMo',
+  'oooooooooooooo',
+  'oBddddddddddBo',
+  'oBdSSSSSSSSdBo',
+  'oBdSss11ssSdBo',
+  'oBdS22ss33SdBo',
+  'oBdSss11ssSdBo',
+  'oBdSSSSSSSSdBo',
+  'oBddddddddddBo',
+  'oooooooooooooo',
+  'oBBjBBBBbBbBBo',
+  'oBBBBBBBBBBBBo',
+  '.oooooooooooo.',
+  '.oBBddddddBBo.',
+  '.oBBdCddCdBBo.',
+  '.oBBdCddCdBBo.',
+  '.oBBddddddBBo.',
+  '.oBBBBBBBBBB.',
+  '.oBBMMMMMMBBo.',
+  '.oBBBBBBBBBB.',
+  '.oBBBBBBBBBB.',
+  '.oooooooooooo.',
+];
+
+const ARCADE_CAB_BASE_B: PixelGrid = [
+  '.oooooooooooo.',
+  'oMmmmmmmmmmmMo',
+  'oMMMMMMMMMMMMo',
+  'oooooooooooooo',
+  'oBddddddddddBo',
+  'oBdSSSSSSSSdBo',
+  'oBdS2211ssSdBo',
+  'oBdSss3322SdBo',
+  'oBdS33ss11SdBo',
+  'oBdSSSSSSSSdBo',
+  'oBddddddddddBo',
+  'oooooooooooooo',
+  'oBBBjBBBbBbBBo',
+  'oBBBBBBBBBBBBo',
+  '.oooooooooooo.',
+  '.oBBddddddBBo.',
+  '.oBBdCddCdBBo.',
+  '.oBBdCddCdBBo.',
+  '.oBBddddddBBo.',
+  '.oBBBBBBBBBB.',
+  '.oBBmmmmmmBBo.',
+  '.oBBBBBBBBBB.',
+  '.oBBBBBBBBBB.',
+  '.oooooooooooo.',
+];
+
+const ARCADE_THEME_PALETTES: Record<ArcadeCabinetTheme, Palette> = {
+  spaceship: {
+    o: COOL_OUTLINE,
+    M: '#4CE8FF',
+    m: '#C4FAFF',
+    B: '#2E3B6E',
+    d: '#18142B',
+    S: '#102242',
+    s: '#1A3463',
+    '1': '#7CE8FF',
+    '2': '#FF6EC7',
+    '3': '#FFE169',
+    j: '#FF5C77',
+    b: '#FFE169',
+    C: '#FF8C42',
+  },
+  fighter: {
+    o: COOL_OUTLINE,
+    M: '#FF5C5C',
+    m: '#FFE169',
+    B: '#6E2634',
+    d: '#1C1221',
+    S: '#241838',
+    s: '#34224F',
+    '1': '#FFE169',
+    '2': '#FF6E6E',
+    '3': '#7CE8FF',
+    j: '#FFE169',
+    b: '#64E5D2',
+    C: '#FF8C42',
+  },
+  racing: {
+    o: COOL_OUTLINE,
+    M: '#73F2A6',
+    m: '#E4FFF0',
+    B: '#265E4F',
+    d: '#151A28',
+    S: '#1B2D36',
+    s: '#2B424E',
+    '1': '#FFE169',
+    '2': '#FF5C5C',
+    '3': '#73F2A6',
+    j: '#FF5C5C',
+    b: '#FFE169',
+    C: '#FF8C42',
+  },
+  pinball: {
+    o: COOL_OUTLINE,
+    M: '#FF7BC4',
+    m: '#FFD6EE',
+    B: '#5B2D6E',
+    d: '#1A132B',
+    S: '#241645',
+    s: '#382266',
+    '1': '#FFE875',
+    '2': '#7CE8FF',
+    '3': '#FF8CD1',
+    j: '#7CE8FF',
+    b: '#FFE169',
+    C: '#FF8C42',
+  },
+};
+
+export function getArcadeCabinetSprite(
+  theme: ArcadeCabinetTheme,
+  frame: number
+): HTMLCanvasElement {
+  const f = frame % 2;
+  return buildSpriteCanvas(
+    `arcade_cab_${theme}_${f}`,
+    f === 0 ? ARCADE_CAB_BASE_A : ARCADE_CAB_BASE_B,
+    ARCADE_THEME_PALETTES[theme]
+  );
+}
+
+const CLAW_MACHINE_A: PixelGrid = [
+  '.oooooooooooooooo.',
+  'oPPPPPPPPPPPPPPPPo',
+  'oPppppppCCppppppPo',
+  'oooooooooooooooooo',
+  'oPggggggMMggggggPo',
+  'oPggggggMMggggggPo',
+  'oPgggggMggMgggggPo',
+  'oPggggggggggggggPo',
+  'oPggggggggggggggPo',
+  'oPggggggggggggggPo',
+  'oPggYYggggCCggggPo',
+  'oPgYYYYggCCCCgGGPo',
+  'oPYYyYYgCCcCCGGGPo',
+  'oPppPPppYYyYYGGgPo',
+  'oooooooooooooooooo',
+  'oPPPjPPbPddddPPPPo',
+  'oPPPPPPPPddddPPPPo',
+  'oPPPPPPPPddddPPPPo',
+  'oPPddddPPddddPPPPo',
+  'oPPdYYdPPddddPPPPo',
+  'oPPddddPPPPPPPPPPo',
+  'oPPPPPPPPPPPPPPPPo',
+  'oPPCCPPPPPPPPCCPPo',
+  'oPPPPPPPPPPPPPPPPo',
+  'oPPPPPPPPPPPPPPPPo',
+  '.oooooooooooooooo.',
+];
+
+const CLAW_MACHINE_B: PixelGrid = [
+  '.oooooooooooooooo.',
+  'oPppppppCCppppppPo',
+  'oPPPPPPPPPPPPPPPPo',
+  'oooooooooooooooooo',
+  'oPggggggggggMMggPo',
+  'oPggggggggggMMggPo',
+  'oPgggggggggMggMgPo',
+  'oPggggggggggggggPo',
+  'oPggggggggggggggPo',
+  'oPggggggggggggggPo',
+  'oPggYYggggCCggggPo',
+  'oPgYYYYggCCCCgGGPo',
+  'oPYYyYYgCCcCCGGGPo',
+  'oPppPPppYYyYYGGgPo',
+  'oooooooooooooooooo',
+  'oPPjPPPbPddddPPPPo',
+  'oPPPPPPPPddddPPPPo',
+  'oPPPPPPPPddddPPPPo',
+  'oPPddddPPddddPPPPo',
+  'oPPdYYdPPddddPPPPo',
+  'oPPddddPPPPPPPPPPo',
+  'oPPPPPPPPPPPPPPPPo',
+  'oPPCCPPPPPPPPCCPPo',
+  'oPPPPPPPPPPPPPPPPo',
+  'oPPPPPPPPPPPPPPPPo',
+  '.oooooooooooooooo.',
+];
+
+const CLAW_PALETTE: Palette = {
+  o: COOL_OUTLINE,
+  P: '#D9538F',
+  p: '#FF9AE0',
+  C: '#7CE8FF',
+  c: '#E4FCFF',
+  g: '#263052',
+  M: '#D8E3EC',
+  Y: '#FFE169',
+  y: '#FFF6BA',
+  G: '#73F2A6',
+  d: '#1B142B',
+  j: '#FFE169',
+  b: '#7CE8FF',
+};
+
+export function getClawMachineSprite(frame: number): HTMLCanvasElement {
+  const f = frame % 2;
+  return buildSpriteCanvas(
+    `claw_machine_${f}`,
+    f === 0 ? CLAW_MACHINE_A : CLAW_MACHINE_B,
+    CLAW_PALETTE
+  );
+}
+
+const TOKEN_MACHINE_A: PixelGrid = [
+  '.oooooooooo.',
+  'oTTTTTTTTTTo',
+  'oTYYyyyyYYTo',
+  'oooooooooooo',
+  'oTddddddddTo',
+  'oTdCCddYYdTo',
+  'oTddddddddTo',
+  'oTTTTTTTTTTo',
+  'oTTddTTddTTo',
+  'oTTddTTddTTo',
+  'oTTTTTTTTTTo',
+  'oTTddddddTTo',
+  'oTTdYYYYdTTo',
+  'oTTddddddTTo',
+  'oTTTTTTTTTTo',
+  'oTttttttttTo',
+  'oTTTTTTTTTTo',
+  'oTTTTTTTTTTo',
+  'oTTTTTTTTTTo',
+  '.oooooooooo.',
+];
+
+const TOKEN_MACHINE_B: PixelGrid = [
+  '.oooooooooo.',
+  'oTTTTTTTTTTo',
+  'oTyyYYYYyyTo',
+  'oooooooooooo',
+  'oTddddddddTo',
+  'oTdYYddCCdTo',
+  'oTddddddddTo',
+  'oTTTTTTTTTTo',
+  'oTTddTTddTTo',
+  'oTTddTTddTTo',
+  'oTTTTTTTTTTo',
+  'oTTddddddTTo',
+  'oTTdYYYYdTTo',
+  'oTTddddddTTo',
+  'oTTTTTTTTTTo',
+  'oTttttttttTo',
+  'oTTTTTTTTTTo',
+  'oTTTTTTTTTTo',
+  'oTTTTTTTTTTo',
+  '.oooooooooo.',
+];
+
+const TOKEN_PALETTE: Palette = {
+  o: WARM_OUTLINE,
+  T: '#2B7D7D',
+  t: '#49B5AF',
+  Y: '#F2C14E',
+  y: '#FFF3B0',
+  C: '#7CE8FF',
+  d: '#1B1A2B',
+};
+
+export function getTokenMachineSprite(frame: number): HTMLCanvasElement {
+  const f = frame % 2;
+  return buildSpriteCanvas(
+    `token_machine_${f}`,
+    f === 0 ? TOKEN_MACHINE_A : TOKEN_MACHINE_B,
+    TOKEN_PALETTE
+  );
+}
+
 
 
 

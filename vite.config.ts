@@ -8,7 +8,7 @@ export default defineConfig(() => {
   const pkg = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')
   ) as {version?: string};
-  const appVersion = pkg.version || '1.4.0';
+  const appVersion = pkg.version || '1.5.0';
 
   return {
     define: {

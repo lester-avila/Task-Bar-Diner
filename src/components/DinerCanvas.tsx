@@ -1,28 +1,30 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  LOGICAL_HEIGHT,
+  getDinerCssHeight,
+  getDinerLogicalHeight,
   PIXEL_SCALE,
   STRIP_CSS_HEIGHT,
-  THREE_FLOOR_LOGICAL_HEIGHT,
-  THREE_FLOOR_STRIP_CSS_HEIGHT,
-  TWO_FLOOR_LOGICAL_HEIGHT,
-  TWO_FLOOR_STRIP_CSS_HEIGHT,
 } from '../game/config';
 import type { DinerEngine } from '../game/engine';
+import type { ViewMode } from '../game/types';
 
 interface DinerCanvasProps {
   engine: DinerEngine;
   secondFloorUnlocked: boolean;
+  hasArcadeFloor: boolean;
   rooftopUnlocked: boolean;
   overlayMode?: boolean;
+  viewMode?: ViewMode;
   canvasRef?: RefObject<HTMLCanvasElement | null>;
 }
 
 export function DinerCanvas({
   engine,
   secondFloorUnlocked,
+  hasArcadeFloor,
   rooftopUnlocked,
   overlayMode = false,
+  viewMode = 'full',
   canvasRef: externalCanvasRef,
 }: DinerCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -30,18 +32,26 @@ export function DinerCanvas({
   const canvasRef = externalCanvasRef ?? internalCanvasRef;
   const overlayModeRef = useRef(overlayMode);
   overlayModeRef.current = overlayMode;
+  const viewModeRef = useRef<ViewMode>(viewMode);
+  viewModeRef.current = viewMode;
   const [hoverInRoom, setHoverInRoom] = useState(false);
 
-  const cssHeight = rooftopUnlocked
-    ? THREE_FLOOR_STRIP_CSS_HEIGHT
-    : secondFloorUnlocked
-      ? TWO_FLOOR_STRIP_CSS_HEIGHT
-      : STRIP_CSS_HEIGHT;
-  const logicalHeight = rooftopUnlocked
-    ? THREE_FLOOR_LOGICAL_HEIGHT
-    : secondFloorUnlocked
-      ? TWO_FLOOR_LOGICAL_HEIGHT
-      : LOGICAL_HEIGHT;
+  const fullCssHeight = getDinerCssHeight(
+    secondFloorUnlocked,
+    hasArcadeFloor,
+    rooftopUnlocked
+  );
+  const cssHeight =
+    viewMode === 'pill'
+      ? 0
+      : viewMode === 'compact'
+        ? STRIP_CSS_HEIGHT
+        : fullCssHeight;
+  const logicalHeight = getDinerLogicalHeight(
+    secondFloorUnlocked,
+    hasArcadeFloor,
+    rooftopUnlocked
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -52,7 +62,10 @@ export function DinerCanvas({
     if (!ctx) return;
 
     const syncCanvasSize = () => {
-      const cssWidth = Math.max(320, Math.floor(container.clientWidth));
+      const cssWidth = Math.max(
+        320,
+        Math.floor(container.clientWidth || window.innerWidth)
+      );
       const logicalWidth = Math.ceil(cssWidth / PIXEL_SCALE);
 
       canvas.width = logicalWidth * PIXEL_SCALE;
@@ -74,6 +87,7 @@ export function DinerCanvas({
       const rawDt = (now - lastTimestamp) / 1000;
       lastTimestamp = now;
 
+      // Simulation always ticks continuously in Full, Compact, and Pill modes
       engine.update(rawDt);
 
       const expectedHeight = engine.getTotalLogicalHeight() * PIXEL_SCALE;
@@ -81,9 +95,11 @@ export function DinerCanvas({
         canvas.height = expectedHeight;
       }
 
-      ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      engine.render(ctx, overlayModeRef.current);
+      if (viewModeRef.current !== 'pill') {
+        ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        engine.render(ctx, overlayModeRef.current);
+      }
 
       rafId = window.requestAnimationFrame(frame);
     };
@@ -121,17 +137,21 @@ export function DinerCanvas({
     <div
       ref={containerRef}
       style={{ height: `${cssHeight}px` }}
-      className="fixed bottom-0 left-0 right-0 z-20 w-full overflow-hidden bg-transparent select-none pointer-events-none"
+      aria-hidden={viewMode === 'pill'}
+      className={`fixed bottom-0 left-0 right-0 z-20 w-full overflow-hidden bg-transparent select-none pointer-events-none ${
+        viewMode === 'pill' ? 'opacity-0' : ''
+      }`}
     >
       <canvas
         ref={canvasRef}
+        style={{ height: `${fullCssHeight}px` }}
         onClick={handleClick}
         onMouseMove={handlePointerMove}
         onMouseLeave={() => setHoverInRoom(false)}
         aria-label="Cozy Strip Diner live pixel-art restaurant canvas"
-        className={`pixel-canvas block h-full w-full pointer-events-auto ${
-          hoverInRoom ? 'cursor-pointer' : 'cursor-default'
-        }`}
+        className={`pixel-canvas absolute bottom-0 left-0 block w-full ${
+          viewMode === 'pill' ? 'pointer-events-none' : 'pointer-events-auto'
+        } ${hoverInRoom ? 'cursor-pointer' : 'cursor-default'}`}
       />
     </div>
   );
