@@ -370,6 +370,7 @@ export class DinerEngine {
   private yesterdayStats: DailyStatsSnapshot | null = null;
   private payrollNotice: PayrollToastNotice | null = null;
   private payrollNoticeTimer = 0;
+  private hasSeenWelcomeNote = false;
   private xp = 0;
   private level = 1;
   private dishesServed = 0;
@@ -1868,6 +1869,7 @@ export class DinerEngine {
         Math.round((this.dayElapsedSec / DAY_DURATION_SEC) * 100)
       ),
       payrollNotice: this.payrollNotice ? { ...this.payrollNotice } : null,
+      hasSeenWelcomeNote: this.hasSeenWelcomeNote,
       unseenDots: this.computeUnseenDots(
         canUnlockSecondFloor,
         canUnlockRooftop,
@@ -2049,6 +2051,13 @@ export class DinerEngine {
     if (!this.payrollNotice) return;
     this.payrollNotice = null;
     this.payrollNoticeTimer = 0;
+    this.emitHud();
+  }
+
+  public dismissWelcomeNote(): void {
+    if (this.hasSeenWelcomeNote) return;
+    this.hasSeenWelcomeNote = true;
+    this.saveProgress(true);
     this.emitHud();
   }
 
@@ -11405,6 +11414,7 @@ export class DinerEngine {
             expensesByCategory: { ...this.yesterdayStats.expensesByCategory },
           }
         : undefined,
+      hasSeenWelcomeNote: this.hasSeenWelcomeNote,
     };
   }
 
@@ -11811,6 +11821,15 @@ export class DinerEngine {
         };
       } else {
         this.yesterdayStats = null;
+      }
+
+      // Safely hydrate optional v1.5.6 Welcome Note flag (brand-new -> false, veteran saves -> true)
+      if (typeof parsed.hasSeenWelcomeNote === 'boolean') {
+        this.hasSeenWelcomeNote = parsed.hasSeenWelcomeNote;
+      } else if (this.level >= 2 || this.lifetimeCustomersServed > 5) {
+        this.hasSeenWelcomeNote = true;
+      } else {
+        this.hasSeenWelcomeNote = false;
       }
 
       if (parsed.condition) {

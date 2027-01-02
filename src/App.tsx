@@ -15,6 +15,9 @@ const UpgradesDrawer = lazy(() =>
 const StatusWindow = lazy(() =>
   import('./components/StatusWindow').then((m) => ({ default: m.StatusWindow }))
 );
+const WelcomeModal = lazy(() =>
+  import('./components/WelcomeModal').then((m) => ({ default: m.WelcomeModal }))
+);
 
 const OVERLAY_STORAGE_KEY = 'cozy_strip_diner_overlay_v1';
 const VIEW_MODE_STORAGE_KEY = 'cozy_strip_diner_view_mode_v1';
@@ -52,6 +55,8 @@ export default function App() {
   const [hasOpenedDrawer, setHasOpenedDrawer] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [hasOpenedStatus, setHasOpenedStatus] = useState(false);
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState(() => !hud.hasSeenWelcomeNote);
+  const [hasOpenedWelcome, setHasOpenedWelcome] = useState(() => !hud.hasSeenWelcomeNote);
   const [, setStatusTick] = useState(0);
   const [activeTab, setActiveTab] = useState<DrawerTab>('upgrades');
   const [overlayMode, setOverlayMode] = useState<boolean>(readInitialOverlayMode);
@@ -115,11 +120,20 @@ export default function App() {
     };
   }, [overlayMode]);
 
+  const handleDismissWelcome = () => {
+    setIsWelcomeOpen(false);
+    engine.dismissWelcomeNote();
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isDrawerOpen) setIsDrawerOpen(false);
         if (isStatusOpen) setIsStatusOpen(false);
+        if (isWelcomeOpen) {
+          setIsWelcomeOpen(false);
+          engine.dismissWelcomeNote();
+        }
       }
     };
     const unlockAudio = () => {
@@ -132,10 +146,11 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('pointerdown', unlockAudio);
     };
-  }, [isDrawerOpen, isStatusOpen]);
+  }, [engine, isDrawerOpen, isStatusOpen, isWelcomeOpen]);
 
   const handleOpenCare = () => {
     setIsStatusOpen(false);
+    setIsWelcomeOpen(false);
     setActiveTab('care');
     setHasOpenedDrawer(true);
     setIsDrawerOpen(true);
@@ -293,17 +308,31 @@ export default function App() {
         hud={hud}
         isDrawerOpen={isDrawerOpen}
         isStatusOpen={isStatusOpen}
+        isWelcomeOpen={isWelcomeOpen}
         overlayMode={overlayMode}
         viewMode={viewMode}
         onToggleDrawer={() => {
           setIsStatusOpen(false);
+          setIsWelcomeOpen(false);
           setHasOpenedDrawer(true);
           setIsDrawerOpen((prev) => !prev);
         }}
         onToggleStatus={() => {
           setIsDrawerOpen(false);
+          setIsWelcomeOpen(false);
           setHasOpenedStatus(true);
           setIsStatusOpen((prev) => !prev);
+        }}
+        onToggleWelcome={() => {
+          setIsDrawerOpen(false);
+          setIsStatusOpen(false);
+          setHasOpenedWelcome(true);
+          setIsWelcomeOpen((prev) => {
+            if (prev) {
+              engine.dismissWelcomeNote();
+            }
+            return !prev;
+          });
         }}
         onOpenCare={handleOpenCare}
         onTogglePause={() => engine.togglePause()}
@@ -408,6 +437,15 @@ export default function App() {
             dinerName={hud.dinerName}
             report={engine.getStatusReport()}
             onClose={() => setIsStatusOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {hasOpenedWelcome && (
+        <Suspense fallback={null}>
+          <WelcomeModal
+            isOpen={isWelcomeOpen}
+            onDismiss={handleDismissWelcome}
           />
         </Suspense>
       )}

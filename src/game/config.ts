@@ -93,7 +93,7 @@ export const ARCADE_WALK_Y = 55;
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.5';
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.6';
 
 export const STORAGE_KEY = 'cozy_strip_diner_save_v1';
 export const DEFAULT_DINER_NAME = 'Cozy Strip Diner';

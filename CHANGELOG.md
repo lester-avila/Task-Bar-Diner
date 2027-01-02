@@ -2,6 +2,13 @@
 
 All notable changes to **Cozy Strip Diner** are documented here.
 
+## v1.5.6
+
+### 2-Page Welcome Note Window & Quick Guide
+- **2-Page Diner Menu Welcome Window (`WelcomeModal.tsx`):** Added a viewport-centered floating 2-page diner-menu book (`z-50`, transparent click-outside backdrop preserving `?overlay=1` transparency) introducing Cozy Strip Diner on the Left Page and detailing **Upgrades**, **Status & Payroll**, **Happy Meter (Mood) & Penalties**, **Repairs & Wear Penalties**, and **Taskbar Controls** on the Right Page, dismissible via **`Let's Open!`**, `×`, or `Escape`.
+- **Smart First-Launch Migration:** Added optional `hasSeenWelcomeNote?: boolean` in `SavedProgress` — brand-new diners (`level === 1 && lifetimeCustomersServed === 0`) see the Welcome Note automatically on first launch, while returning veteran saves (`level >= 2 || lifetimeCustomersServed > 5`) migrate smoothly without interruption.
+- **Reopenable Help (`?`) Button:** Added a compact `?` (`HelpCircle`) button to `FloatingHudBar.tsx` so players can reopen the 2-Page Welcome Note & How to Play guide anytime.
+
 ## v1.5.5
 
 ### Scaling Daily Staff Salaries & Full Audit Balance Pass

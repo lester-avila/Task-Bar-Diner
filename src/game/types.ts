@@ -723,6 +723,8 @@ export interface SavedProgress {
   dayElapsedSec?: number;
   todayLedger?: DailyLedger;
   dailyStats?: DailyStatsSnapshot;
+  // v1.5.6 2-Page Welcome Note (optional)
+  hasSeenWelcomeNote?: boolean;
 }
 
 export interface DailyRevenueBreakdown {
@@ -1037,6 +1039,7 @@ export interface HudSnapshot {
   dayNumber: number;
   dayProgressPct: number;
   payrollNotice: PayrollToastNotice | null;
+  hasSeenWelcomeNote: boolean;
   unseenDots: {
     any: boolean;
     upgrades: boolean;

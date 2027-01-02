@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
+  HelpCircle,
   Maximize2,
   Minimize2,
   Pause,
@@ -22,10 +23,12 @@ interface FloatingHudBarProps {
   hud: HudSnapshot;
   isDrawerOpen: boolean;
   isStatusOpen: boolean;
+  isWelcomeOpen: boolean;
   overlayMode: boolean;
   viewMode: ViewMode;
   onToggleDrawer: () => void;
   onToggleStatus: () => void;
+  onToggleWelcome: () => void;
   onOpenCare: () => void;
   onTogglePause: () => void;
   onToggleMute: () => void;
@@ -45,10 +48,12 @@ export function FloatingHudBar({
   hud,
   isDrawerOpen,
   isStatusOpen,
+  isWelcomeOpen,
   overlayMode,
   viewMode,
   onToggleDrawer,
   onToggleStatus,
+  onToggleWelcome,
   onOpenCare,
   onTogglePause,
   onToggleMute,
@@ -436,6 +441,22 @@ export function FloatingHudBar({
           ) : (
             <ChevronDown size={14} strokeWidth={2.3} />
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleWelcome}
+          aria-expanded={isWelcomeOpen}
+          aria-controls="diner-welcome-modal"
+          aria-label="Open Welcome Note & How to Play"
+          title="Welcome Note & How to Play"
+          className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4BC3F] cursor-pointer shrink-0 ${
+            isWelcomeOpen
+              ? 'bg-[#E28A3F] text-[#22140E]'
+              : 'text-[#C9B49F] hover:bg-[#3F2A20] hover:text-[#FAF1E4]'
+          }`}
+        >
+          <HelpCircle size={14} strokeWidth={2.1} />
         </button>
       </div>
     </div>
