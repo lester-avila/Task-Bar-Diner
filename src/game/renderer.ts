@@ -266,6 +266,7 @@ export function computeDinerLayout(
     hasDancePad?: boolean;
     hasPinballMachine?: boolean;
     hasBasketballHoop?: boolean;
+    hasGachaponTower?: boolean;
   }
 ): DinerLayout {
   const width = Math.max(220, Math.round(logicalWidth));
@@ -441,9 +442,11 @@ export function computeDinerLayout(
     floor2OffsetY + (secondFloorUnlocked ? SECOND_FLOOR_LOGICAL_HEIGHT + FLOOR_DIVIDER_HEIGHT : 0);
   const totalLogicalHeight = floor1OffsetY + LOGICAL_HEIGHT;
 
-  // 3rd Floor Retro Arcade anchors (left-aligned stair column + Token Machine + evenly spaced attractions across right expanse)
+  // 3rd Floor Retro Arcade anchors (left-aligned stair column + Neon Palm nook + Token Machine + Gachapon + attractions)
   const stairs3FLeftX = Math.round(stairsX);
+  const neonPalmX = Math.round(roomLeftX + Math.max(7, Math.floor((stairsX - roomLeftX) / 2)));
   const tokenMachineX = Math.round(Math.min(roomRightX - 18, stairsX + 28));
+  const gachaponX = Math.round(Math.min(roomRightX - 14, tokenMachineX + 11));
   const safeCabinetCount = Math.max(
     MIN_ARCADE_CABINETS,
     Math.min(MAX_ARCADE_CABINETS, arcadeCabinets)
@@ -451,6 +454,7 @@ export function computeDinerLayout(
   const hasDancePad = Boolean(arcadeExtras?.hasDancePad);
   const hasPinballMachine = Boolean(arcadeExtras?.hasPinballMachine);
   const hasBasketballHoop = Boolean(arcadeExtras?.hasBasketballHoop);
+  const hasGachaponTower = Boolean(arcadeExtras?.hasGachaponTower);
 
   type ArcadeSlot =
     | { kind: 'cabinet'; idx: number }
@@ -467,7 +471,7 @@ export function computeDinerLayout(
   if (hasClawMachine) slots.push({ kind: 'claw' });
   if (hasBasketballHoop) slots.push({ kind: 'basketball' });
 
-  const arcadeMinX = Math.round(tokenMachineX + 18);
+  const arcadeMinX = Math.round(tokenMachineX + (hasGachaponTower ? 24 : 18));
   const arcadeMaxX = Math.round(Math.max(arcadeMinX + 24, roomRightX - 14));
   const arcadeSpan = arcadeMaxX - arcadeMinX;
   const edgeInset = slots.length <= 3 && arcadeSpan > 80 ? Math.round(arcadeSpan * 0.08) : 0;
@@ -551,6 +555,8 @@ export function computeDinerLayout(
     arcadePlayY: ARCADE_PLAY_Y,
     stairs3FLeftX,
     tokenMachineX,
+    gachaponX,
+    neonPalmX,
     clawMachineX,
     dancePadX,
     pinballX,
@@ -3926,6 +3932,50 @@ function drawArcadeFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
     drawPixelRect(ctx, bx + 12, by + 7, 4, 1, '#FF8CD1');
   }
 
+  // 3F Arcade Decor Perk: Vintage Game Posters (3 framed pixel decals on open upper indigo back wall)
+  if (upgrades.hasArcadePosters) {
+    const midWallX = Math.round((roomLeftX + roomRightX) / 2);
+    const posterSpecs: Array<{ x: number; kind: 'space' | 'racer' | 'mascot' }> = [
+      { x: Math.round(Math.max(stairsX + 24, midWallX - 58)), kind: 'space' },
+      { x: Math.round(Math.max(stairsX + 46, midWallX - 34)), kind: 'racer' },
+      { x: Math.round(Math.min(roomRightX - 15, midWallX + 64)), kind: 'mascot' },
+    ];
+    for (const poster of posterSpecs) {
+      const px = poster.x;
+      const py = 5;
+      if (px < roomLeftX + 4 || px + 9 > roomRightX - 4) continue;
+      // #24172b cool pixel frame + subtle warm highlight
+      drawPixelRect(ctx, px, py, 9, 10, COOL_OUTLINE);
+      drawPixelRect(ctx, px + 1, py + 1, 7, 8, '#141B33');
+      if (poster.kind === 'space') {
+        // Retro space shooter poster: cyan starfighter + neon laser pip
+        drawPixelRect(ctx, px + 2, py + 2, 1, 1, '#FFF3B0');
+        drawPixelRect(ctx, px + 6, py + 3, 1, 1, '#7CE8FF');
+        drawPixelRect(ctx, px + 4, py + 3, 1, 2, '#FF6EC7');
+        drawPixelRect(ctx, px + 4, py + 5, 1, 2, '#4CE8FF');
+        drawPixelRect(ctx, px + 3, py + 6, 3, 2, '#4CE8FF');
+        drawPixelRect(ctx, px + 2, py + 7, 5, 1, '#FFE169');
+      } else if (poster.kind === 'racer') {
+        // Sunset Outrun racer poster: magenta/amber horizon + red pixel car
+        drawPixelRect(ctx, px + 1, py + 1, 7, 3, '#61255C');
+        drawPixelRect(ctx, px + 3, py + 2, 3, 2, '#FF9E5E');
+        drawPixelRect(ctx, px + 1, py + 4, 7, 5, '#251D3D');
+        drawPixelRect(ctx, px + 3, py + 5, 3, 2, '#FF4D5A');
+        drawPixelRect(ctx, px + 2, py + 6, 5, 2, '#E03444');
+        drawPixelRect(ctx, px + 2, py + 7, 1, 1, '#FFE169');
+        drawPixelRect(ctx, px + 6, py + 7, 1, 1, '#FFE169');
+      } else {
+        // Pixel mascot arcade poster: golden round chomper + neon cherry/dots
+        drawPixelRect(ctx, px + 1, py + 1, 7, 8, '#182447');
+        drawPixelRect(ctx, px + 2, py + 3, 4, 4, '#FFE169');
+        drawPixelRect(ctx, px + 5, py + 4, 1, 2, '#182447');
+        drawPixelRect(ctx, px + 6, py + 5, 1, 1, '#FFF6D6');
+        drawPixelRect(ctx, px + 6, py + 2, 1, 1, '#FF6EC7');
+        drawPixelRect(ctx, px + 2, py + 8, 5, 1, '#4CE8FF');
+      }
+    }
+  }
+
   // Unified Left-Side Stair Landing (2F -> 3F arrival) + Ascending Wooden/Metal Stairs up to 4F Patio
   const lsx = Math.round(stairsX);
   drawPixelRect(ctx, lsx, 38, 18, h - 38, '#291721');
@@ -3974,6 +4024,73 @@ function drawArcadeFloorScene(ctx: CanvasRenderingContext2D, state: RenderState)
   const tmFrame = Math.floor(time * 2.2) % 2;
   drawContactShadow(ctx, layout.tokenMachineX, tmY + 20, 6.2, 1.6, 'rgba(18, 10, 30, 0.38)');
   ctx.drawImage(getTokenMachineSprite(tmFrame), tmX, tmY);
+
+  // 3F Arcade Decor Perk: Coin-Op Gachapon Tower tucked neatly beside the Token Exchange Machine
+  if (upgrades.hasGachaponTower) {
+    const gx = Math.round(layout.gachaponX - 5);
+    const gy = 23;
+    const shimmer = Math.floor(time * 3.0) % 2;
+    drawContactShadow(ctx, layout.gachaponX, gy + 19, 5.2, 1.5, 'rgba(18, 10, 30, 0.38)');
+    // Outer pixel frame (#24172b)
+    drawPixelRect(ctx, gx, gy, 10, 19, COOL_OUTLINE);
+    // Top capsule dome (clear glass + colorful pixel capsules)
+    drawPixelRect(ctx, gx + 1, gy + 1, 8, 6, '#C8F4FF');
+    drawPixelRect(ctx, gx + 2, gy + 2, 2, 2, '#FF6EC7');
+    drawPixelRect(ctx, gx + 5, gy + 2, 2, 2, '#FFE169');
+    drawPixelRect(ctx, gx + 3, gy + 4, 2, 2, '#73F2A6');
+    drawPixelRect(ctx, gx + 6, gy + 4, 2, 2, '#4CE8FF');
+    if (shimmer === 0) {
+      drawPixelRect(ctx, gx + 2, gy + 1, 2, 1, '#FFFFFF');
+    }
+    // Red/white mid dispenser collar + chrome turn knob
+    drawPixelRect(ctx, gx + 1, gy + 7, 8, 3, '#E84D63');
+    drawPixelRect(ctx, gx + 4, gy + 8, 2, 1, '#FFF3D6');
+    // Lower capsule dome + capsules
+    drawPixelRect(ctx, gx + 1, gy + 10, 8, 5, '#BCEEFF');
+    drawPixelRect(ctx, gx + 2, gy + 11, 2, 2, '#FFE169');
+    drawPixelRect(ctx, gx + 5, gy + 11, 2, 2, '#FF6EC7');
+    drawPixelRect(ctx, gx + 3, gy + 13, 2, 2, '#4CE8FF');
+    drawPixelRect(ctx, gx + 6, gy + 13, 2, 1, '#73F2A6');
+    // Base pedestal & capsule chute
+    drawPixelRect(ctx, gx + 1, gy + 15, 8, 3, '#E84D63');
+    drawPixelRect(ctx, gx + 3, gy + 16, 4, 2, '#1A1226');
+  }
+
+  // 3F Arcade Decor Perk: Potted Neon Palm nestled beside the left-side stair waiting corner
+  if (upgrades.hasNeonPalm) {
+    const px = Math.round(layout.neonPalmX);
+    const py = 43;
+    const sway = Math.floor(time * 2.2) % 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(roomLeftX + 2, 4, roomWidth - 4, h - 4);
+    ctx.clip();
+    drawRadialLightHalo(
+      ctx,
+      px,
+      py - 10,
+      isWarmShift ? 14 : 10,
+      `rgba(115, 242, 166, ${(isWarmShift ? 0.24 : 0.14).toFixed(3)})`,
+      `rgba(255, 110, 199, ${(isWarmShift ? 0.11 : 0.06).toFixed(3)})`,
+      'rgba(115, 242, 166, 0)'
+    );
+    drawContactShadow(ctx, px, py + 1, 4.5, 1.4, 'rgba(18, 10, 30, 0.38)');
+    // Neon-trimmed planter pot
+    drawPixelRect(ctx, px - 3, py - 6, 7, 7, COOL_OUTLINE);
+    drawPixelRect(ctx, px - 2, py - 5, 5, 5, '#4A3163');
+    drawPixelRect(ctx, px - 3, py - 6, 7, 1, '#FF6EC7');
+    // Slender palm trunk
+    drawPixelRect(ctx, px - 1, py - 13, 2, 7, '#8C5B3C');
+    drawPixelRect(ctx, px, py - 13, 1, 7, '#B57B52');
+    // Glowing pixel palm fronds with gentle 2-frame sway
+    drawPixelRect(ctx, px - 5, py - 16 + sway, 5, 2, '#2EA87A');
+    drawPixelRect(ctx, px - 4, py - 17 + sway, 3, 1, '#73F2A6');
+    drawPixelRect(ctx, px + 1, py - 16 + (1 - sway), 5, 2, '#2EA87A');
+    drawPixelRect(ctx, px + 2, py - 17 + (1 - sway), 3, 1, '#4CE8FF');
+    drawPixelRect(ctx, px - 3, py - 19, 6, 2, '#4BD195');
+    drawPixelRect(ctx, px - 2, py - 20, 4, 1, '#A6FFCC');
+    ctx.restore();
+  }
 
   // 2-Frame Glowing CRT Arcade Cabinets + Expanded Attractions (Pinball, DDR Dance Pad, Claw, Basketball Hoop)
   const bounceRgbByTheme: Record<string, { hex: string; rgba: string }> = {

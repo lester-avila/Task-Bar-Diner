@@ -235,7 +235,7 @@ export function createInitialCrew(): CrewCustomization {
 }
 
 // ---------------------------------------------------------------------------
-// 3F ROOFTOP GARDEN & FRANCHISE PRESTIGE
+// 4F ROOFTOP GARDEN & FRANCHISE PRESTIGE
 // ---------------------------------------------------------------------------
 
 export const ROOFTOP_UNLOCK_LEVEL = 12;
@@ -309,13 +309,13 @@ export const DINER_CAT_PET_COOLDOWN_SEC = 18;
 export const DINER_CAT_MOOD_BOOST = 14;
 
 // ---------------------------------------------------------------------------
-// LATE-GAME MONEY SINKS: 3F PLANTERS, WALL PLAQUES & "FEED THE BLOCK" DRIVE
+// LATE-GAME MONEY SINKS: 4F PLANTERS, WALL PLAQUES & "FEED THE BLOCK" DRIVE
 // ---------------------------------------------------------------------------
 
 export interface RooftopPlanterTier {
   level: number;
   cost: number;
-  bonusPct: number; // multiplicative recipe bonus on top of base 3F herb garden
+  bonusPct: number; // multiplicative recipe bonus on top of base 4F herb garden
   label: string;
 }
 
@@ -408,11 +408,19 @@ export const BASKETBALL_SWISH_BONUS_PCT = 25;
 export const ARCADE_MOOD_BOOST = 1;
 export const ARCADE_JACKPOT_MOOD_BOOST = 2;
 
-// v1.5.1: 3F Arcade Decor Perks
+// v1.5.1 / v1.5.2: 3F Arcade Decor Perks
 export const ARCADE_NEON_SIGN_COST = 1800;
 export const ARCADE_NEON_ARRIVAL_BONUS = 1.1; // +10% Arcade arrival rate
 export const HIGH_SCORE_BOARD_COST = 2200;
 export const HIGH_SCORE_BOARD_JACKPOT_BONUS = 0.05; // +5% High-Score Jackpot chance
+export const ARCADE_POSTERS_COST = 1400;
+export const ARCADE_POSTERS_PAYOUT_BONUS_PCT = 5; // +5% Arcade payout
+export const GACHAPON_TOWER_COST = 1950;
+export const GACHAPON_TIP_CHANCE = 0.45; // 45% chance of bonus capsule tip on exit
+export const GACHAPON_TIP_MIN = 4;
+export const GACHAPON_TIP_MAX = 10;
+export const NEON_PALM_COST = 1650;
+export const NEON_PALM_REPLAY_BONUS_CHANCE = 0.22; // +15% dwell patience -> higher chance to play a 2nd round
 
 export interface ArcadeCarpetTier {
   level: number;
@@ -1957,6 +1965,9 @@ export function createInitialUpgrades(): UpgradeState {
     hasArcadeNeonSign: false,
     hasHighScoreBoard: false,
     arcadeCarpetLevel: 0,
+    hasArcadePosters: false,
+    hasGachaponTower: false,
+    hasNeonPalm: false,
     hasTelescope: false,
     hasFirePit: false,
     hasBeehiveBox: false,

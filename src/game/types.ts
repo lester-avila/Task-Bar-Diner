@@ -590,6 +590,7 @@ export interface ArcadeVisitor {
   emoteTimer: number;
   stuckTimer: number;
   hopTimer?: number;
+  hasReplayed?: boolean;
 }
 
 export interface UpgradeState {
@@ -647,6 +648,9 @@ export interface UpgradeState {
   hasArcadeNeonSign?: boolean;
   hasHighScoreBoard?: boolean;
   arcadeCarpetLevel?: number;
+  hasArcadePosters?: boolean;
+  hasGachaponTower?: boolean;
+  hasNeonPalm?: boolean;
   hasTelescope?: boolean;
   hasFirePit?: boolean;
   hasBeehiveBox?: boolean;
@@ -707,6 +711,9 @@ export interface SavedProgress {
   hasArcadeNeonSign?: boolean;
   hasHighScoreBoard?: boolean;
   arcadeCarpetLevel?: number;
+  hasArcadePosters?: boolean;
+  hasGachaponTower?: boolean;
+  hasNeonPalm?: boolean;
   hasTelescope?: boolean;
   hasFirePit?: boolean;
   hasBeehiveBox?: boolean;
@@ -818,6 +825,12 @@ export interface HudSnapshot {
   arcadeCarpetLevel: number;
   arcadeCarpetLabel: string;
   nextArcadeCarpetCost: number | null;
+  hasArcadePosters: boolean;
+  canBuyArcadePosters: boolean;
+  hasGachaponTower: boolean;
+  canBuyGachaponTower: boolean;
+  hasNeonPalm: boolean;
+  canBuyNeonPalm: boolean;
   hasTelescope: boolean;
   canBuyTelescope: boolean;
   hasFirePit: boolean;
@@ -963,6 +976,8 @@ export interface DinerLayout {
   arcadePlayY: number;
   stairs3FLeftX: number;
   tokenMachineX: number;
+  gachaponX: number;
+  neonPalmX: number;
   clawMachineX: number;
   dancePadX: number;
   pinballX: number;

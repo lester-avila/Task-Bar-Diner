@@ -321,6 +321,9 @@ export default function App() {
             onBuyArcadeNeonSign={() => engine.buyArcadeNeonSign()}
             onBuyHighScoreBoard={() => engine.buyHighScoreBoard()}
             onBuyArcadeCarpet={() => engine.buyArcadeCarpetUpgrade()}
+            onBuyArcadePosters={() => engine.buyArcadePosters()}
+            onBuyGachaponTower={() => engine.buyGachaponTower()}
+            onBuyNeonPalm={() => engine.buyNeonPalm()}
             onBuyTelescope={() => engine.buyTelescope()}
             onBuyFirePit={() => engine.buyFirePit()}
             onBuyBeehiveBox={() => engine.buyBeehiveBox()}

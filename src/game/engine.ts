@@ -6,6 +6,8 @@ import {
   ARCADE_MOOD_BOOST,
   ARCADE_NEON_ARRIVAL_BONUS,
   ARCADE_NEON_SIGN_COST,
+  ARCADE_POSTERS_COST,
+  ARCADE_POSTERS_PAYOUT_BONUS_PCT,
   ARCADE_REVENUE_TIERS,
   ARCADE_UNLOCK_COST,
   ARCADE_UNLOCK_LEVEL,
@@ -69,6 +71,10 @@ import {
   FOCUS_BLOCK_SECONDS,
   FRESH_HARVEST_BONUS_PCT,
   FRESH_HARVEST_DURATION_SEC,
+  GACHAPON_TIP_CHANCE,
+  GACHAPON_TIP_MAX,
+  GACHAPON_TIP_MIN,
+  GACHAPON_TOWER_COST,
   getArcadeCarpetTier,
   getArrivalPaceMultiplier,
   getArcadeRevenueTier,
@@ -163,6 +169,8 @@ import {
   MIN_ARCADE_CABINETS,
   MIN_BAR_SEATS,
   MIN_TABLES,
+  NEON_PALM_COST,
+  NEON_PALM_REPLAY_BONUS_CHANCE,
   PEST_BOUNTY,
   PINBALL_MACHINE_COST,
   PINBALL_PAYOUT_MULTIPLIER,
@@ -459,6 +467,7 @@ export class DinerEngine {
         hasDancePad: Boolean(this.upgrades.hasDancePad),
         hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
         hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+        hasGachaponTower: Boolean(this.upgrades.hasGachaponTower),
       }
     );
 
@@ -992,6 +1001,7 @@ export class DinerEngine {
         hasDancePad: Boolean(this.upgrades.hasDancePad),
         hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
         hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+        hasGachaponTower: Boolean(this.upgrades.hasGachaponTower),
       }
     );
 
@@ -1378,6 +1388,15 @@ export class DinerEngine {
     const nextArcadeCarpetCost = hasArcadeFloor
       ? getNextArcadeCarpetCost(arcadeCarpetLevel)
       : null;
+    const hasArcadePosters = hasArcadeFloor && Boolean(this.upgrades.hasArcadePosters);
+    const canBuyArcadePosters =
+      hasArcadeFloor && !hasArcadePosters && this.coins >= ARCADE_POSTERS_COST;
+    const hasGachaponTower = hasArcadeFloor && Boolean(this.upgrades.hasGachaponTower);
+    const canBuyGachaponTower =
+      hasArcadeFloor && !hasGachaponTower && this.coins >= GACHAPON_TOWER_COST;
+    const hasNeonPalm = hasArcadeFloor && Boolean(this.upgrades.hasNeonPalm);
+    const canBuyNeonPalm =
+      hasArcadeFloor && !hasNeonPalm && this.coins >= NEON_PALM_COST;
     const hasTelescope = this.upgrades.rooftopUnlocked && Boolean(this.upgrades.hasTelescope);
     const canBuyTelescope =
       this.upgrades.rooftopUnlocked && !hasTelescope && this.coins >= TELESCOPE_COST;
@@ -1398,6 +1417,9 @@ export class DinerEngine {
           canBuyBasketballHoop ||
           canBuyArcadeNeonSign ||
           canBuyHighScoreBoard ||
+          canBuyArcadePosters ||
+          canBuyGachaponTower ||
+          canBuyNeonPalm ||
           (nextArcadeCarpetCost !== null && this.coins >= nextArcadeCarpetCost) ||
           (nextArcadeRevenueCost !== null && this.coins >= nextArcadeRevenueCost)));
     const canAffordCleaner =
@@ -1659,6 +1681,12 @@ export class DinerEngine {
       arcadeCarpetLevel,
       arcadeCarpetLabel,
       nextArcadeCarpetCost,
+      hasArcadePosters,
+      canBuyArcadePosters,
+      hasGachaponTower,
+      canBuyGachaponTower,
+      hasNeonPalm,
+      canBuyNeonPalm,
       hasTelescope,
       canBuyTelescope,
       hasFirePit,
@@ -3231,8 +3259,99 @@ export class DinerEngine {
       x: midX,
       y: 36,
       vy: -8,
-      text: `${tier.label.toUpperCase()}! +${tier.moodStabilityPct}% MOOD`,
+      text: `${tier.label.toUpperCase()}! +${tier.payoutBonusPct}% PAY`,
       color: '#FF9AE0',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyArcadePosters(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasArcadePosters ||
+      this.coins < ARCADE_POSTERS_COST
+    ) {
+      return false;
+    }
+    this.coins -= ARCADE_POSTERS_COST;
+    this.upgrades.hasArcadePosters = true;
+    soundEngine.playDecorPlace();
+    const midX = Math.round(this.layout.width / 2);
+    this.spawnBurst(midX - 24, 12, 'sparkle', '#FFE169', 8, 'arcade');
+    this.floatingTexts.push({
+      x: midX,
+      y: 18,
+      vy: -8,
+      text: `RETRO POSTERS! +${ARCADE_POSTERS_PAYOUT_BONUS_PCT}% PAY`,
+      color: '#FFE169',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyGachaponTower(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasGachaponTower ||
+      this.coins < GACHAPON_TOWER_COST
+    ) {
+      return false;
+    }
+    this.coins -= GACHAPON_TOWER_COST;
+    this.upgrades.hasGachaponTower = true;
+    this.recomputeLayout();
+    soundEngine.playDecorPlace();
+    const gx = this.layout.gachaponX;
+    this.spawnBurst(gx, 32, 'coin', '#FF9AE0', 9, 'arcade');
+    this.floatingTexts.push({
+      x: Math.max(this.layout.roomLeftX + 42, Math.min(this.layout.roomRightX - 42, gx + 12)),
+      y: 20,
+      vy: -8,
+      text: 'GACHAPON TOWER! BONUS CAPSULES',
+      color: '#FF9AE0',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyNeonPalm(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasNeonPalm ||
+      this.coins < NEON_PALM_COST
+    ) {
+      return false;
+    }
+    this.coins -= NEON_PALM_COST;
+    this.upgrades.hasNeonPalm = true;
+    soundEngine.playDecorPlace();
+    const px = this.layout.neonPalmX;
+    this.spawnBurst(px, 34, 'sparkle', '#73F2A6', 9, 'arcade');
+    this.floatingTexts.push({
+      x: Math.max(this.layout.roomLeftX + 46, Math.min(this.layout.roomRightX - 42, px + 24)),
+      y: 20,
+      vy: -8,
+      text: 'NEON PALM! +15% DWELL',
+      color: '#73F2A6',
       life: 1.8,
       maxLife: 1.8,
       floor: 'arcade',
@@ -6228,16 +6347,24 @@ export class DinerEngine {
             isBasketball && Math.random() < 0.55 ? 1 + BASKETBALL_SWISH_BONUS_PCT / 100 : 1;
           const carpetPayoutMult =
             1 + getArcadeCarpetTier(this.upgrades.arcadeCarpetLevel ?? 0).payoutBonusPct / 100;
+          const postersMult = this.upgrades.hasArcadePosters
+            ? 1 + ARCADE_POSTERS_PAYOUT_BONUS_PCT / 100
+            : 1;
           const basePay =
             revTier.basePayout *
             machineMult *
             swishBonus *
             carpetPayoutMult *
+            postersMult *
             prestigeMult *
             goldenMult *
             vipMult;
           const jackpotExtra = isJackpot
-            ? revTier.jackpotBonus * (isClaw ? 1.25 : 1) * carpetPayoutMult * prestigeMult
+            ? revTier.jackpotBonus *
+              (isClaw ? 1.25 : 1) *
+              carpetPayoutMult *
+              postersMult *
+              prestigeMult
             : 0;
           const payout = this.addCoinsWithCarry(basePay + jackpotExtra);
 
@@ -6304,6 +6431,60 @@ export class DinerEngine {
               color: isBasketball && swishBonus > 1 ? '#FFB36B' : '#7CE8FF',
               life: 1.3,
               maxLife: 1.3,
+              floor: 'arcade',
+            });
+          }
+
+          // Potted Neon Palm perk: +15% dwell patience -> chance to stay for a 2nd round!
+          if (
+            this.upgrades.hasNeonPalm &&
+            !v.hasReplayed &&
+            Math.random() < NEON_PALM_REPLAY_BONUS_CHANCE
+          ) {
+            const openNext = this.getOpenArcadeMachines();
+            const nextMachine =
+              openNext.length > 0
+                ? openNext[Math.floor(Math.random() * openNext.length)]
+                : v.machineIndex;
+            v.hasReplayed = true;
+            v.machineIndex = nextMachine;
+            v.playDuration = 9.0 + Math.random() * 3.5;
+            v.y = this.layout.arcadeWalkY;
+            v.state = 'WALKING_TO_MACHINE';
+            v.stateTimer = 0;
+            v.stuckTimer = 0;
+            this.spawnEmote(v.x, v.y - 19, 'emote_gold_heart', 'arcade');
+            this.floatingTexts.push({
+              x: clampedTextX,
+              y: v.y - 24,
+              vy: -7,
+              text: 'ONE MORE ROUND! ♥',
+              color: '#73F2A6',
+              life: 1.35,
+              maxLife: 1.35,
+              floor: 'arcade',
+            });
+            this.saveProgress();
+            this.emitHud();
+            continue;
+          }
+
+          // Coin-Op Gachapon Tower perk: occasional bonus capsule tip ($4-$10) on exit
+          if (this.upgrades.hasGachaponTower && Math.random() < GACHAPON_TIP_CHANCE) {
+            const gachaTip =
+              GACHAPON_TIP_MIN +
+              Math.floor(Math.random() * (GACHAPON_TIP_MAX - GACHAPON_TIP_MIN + 1));
+            this.coins += gachaTip;
+            const gx = this.layout.gachaponX;
+            this.spawnBurst(gx, 30, 'sparkle', '#FF9AE0', 4, 'arcade');
+            this.floatingTexts.push({
+              x: Math.max(this.layout.roomLeftX + 34, Math.min(this.layout.roomRightX - 34, gx + 6)),
+              y: 22,
+              vy: -8,
+              text: `GACHA +$${gachaTip}`,
+              color: '#FF9AE0',
+              life: 1.35,
+              maxLife: 1.35,
               floor: 'arcade',
             });
           }
@@ -10349,6 +10530,9 @@ export class DinerEngine {
         0,
         Math.min(MAX_ARCADE_CARPET_LEVEL, this.upgrades.arcadeCarpetLevel ?? 0)
       ),
+      hasArcadePosters: Boolean(this.upgrades.hasArcadePosters),
+      hasGachaponTower: Boolean(this.upgrades.hasGachaponTower),
+      hasNeonPalm: Boolean(this.upgrades.hasNeonPalm),
       hasTelescope: Boolean(this.upgrades.hasTelescope),
       hasFirePit: Boolean(this.upgrades.hasFirePit),
       hasBeehiveBox: Boolean(this.upgrades.hasBeehiveBox),
@@ -10454,10 +10638,14 @@ export class DinerEngine {
         const revTier = getArcadeRevenueTier(this.upgrades.arcadeRevenueLevel ?? 1);
         const carpetMult =
           1 + getArcadeCarpetTier(this.upgrades.arcadeCarpetLevel ?? 0).payoutBonusPct / 100;
+        const postersMult = this.upgrades.hasArcadePosters
+          ? 1 + ARCADE_POSTERS_PAYOUT_BONUS_PCT / 100
+          : 1;
         const neonMult = this.upgrades.hasArcadeNeonSign ? ARCADE_NEON_ARRIVAL_BONUS : 1.0;
+        const palmMult = this.upgrades.hasNeonPalm ? 1.15 : 1.0;
         const avgSpawnSec =
           Math.max(1.75, 3.1 - Math.max(0, totalMachines - 2) * 0.16) + 0.55;
-        const playsPerMin = Math.min(totalMachines * 2.5, (60 / avgSpawnSec) * neonMult);
+        const playsPerMin = Math.min(totalMachines * 2.5, (60 / avgSpawnSec) * neonMult * palmMult);
         const jackpotChance =
           ARCADE_JACKPOT_CHANCE +
           (this.upgrades.hasHighScoreBoard ? HIGH_SCORE_BOARD_JACKPOT_BONUS : 0);
@@ -10468,9 +10656,12 @@ export class DinerEngine {
             (this.upgrades.hasPinballMachine ? PINBALL_PAYOUT_MULTIPLIER : 0) +
             (this.upgrades.hasBasketballHoop ? BASKETBALL_PAYOUT_MULTIPLIER * 1.14 : 0)) /
           Math.max(1, totalMachines);
+        const gachaExpected = this.upgrades.hasGachaponTower ? GACHAPON_TIP_CHANCE * 7 : 0;
         const avgArcadePay =
           (revTier.basePayout * avgMachineMult + revTier.jackpotBonus * jackpotChance) *
-          carpetMult;
+            carpetMult *
+            postersMult +
+          gachaExpected;
         rate += avgArcadePay * playsPerMin;
       }
     }
@@ -11004,6 +11195,18 @@ export class DinerEngine {
                   )
                 )
               : 0,
+          hasArcadePosters:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasArcadePosters ?? parsed.upgrades.hasArcadePosters),
+          hasGachaponTower:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasGachaponTower ?? parsed.upgrades.hasGachaponTower),
+          hasNeonPalm:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasNeonPalm ?? parsed.upgrades.hasNeonPalm),
           hasTelescope:
             secondFloorUnlocked &&
             Boolean(parsed.upgrades.rooftopUnlocked) &&
@@ -11037,6 +11240,7 @@ export class DinerEngine {
             hasDancePad: Boolean(this.upgrades.hasDancePad),
             hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
             hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+            hasGachaponTower: Boolean(this.upgrades.hasGachaponTower),
           }
         );
         this.trimBloatedGuestQueues();

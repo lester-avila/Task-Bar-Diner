@@ -45,6 +45,8 @@ import {
 import {
   APP_VERSION,
   ARCADE_NEON_SIGN_COST,
+  ARCADE_POSTERS_COST,
+  ARCADE_POSTERS_PAYOUT_BONUS_PCT,
   ARCADE_UNLOCK_COST,
   ARCADE_UNLOCK_LEVEL,
   AUTO_HARVESTER_COST,
@@ -85,6 +87,7 @@ import {
   EXTERMINATOR_TIERS,
   FIRE_PIT_COST,
   FLOOR_OPTIONS,
+  GACHAPON_TOWER_COST,
   getBarSpeedTier,
   getDanceFloorTier,
   getDishMasteryBonusPct,
@@ -114,6 +117,7 @@ import {
   MAX_WAITER_TRAY_LEVEL,
   MAX_WAITERS,
   MENU_TIERS,
+  NEON_PALM_COST,
   PINBALL_MACHINE_COST,
   PRESTIGE_MIN_LEVEL,
   PRESTIGE_TIP_BONUS_PER_LEVEL_PCT,
@@ -257,6 +261,9 @@ interface UpgradesDrawerProps {
   onBuyArcadeNeonSign: () => void;
   onBuyHighScoreBoard: () => void;
   onBuyArcadeCarpet: () => void;
+  onBuyArcadePosters: () => void;
+  onBuyGachaponTower: () => void;
+  onBuyNeonPalm: () => void;
   onBuyTelescope: () => void;
   onBuyFirePit: () => void;
   onBuyBeehiveBox: () => void;
@@ -420,6 +427,9 @@ export function UpgradesDrawer({
   onBuyArcadeNeonSign,
   onBuyHighScoreBoard,
   onBuyArcadeCarpet,
+  onBuyArcadePosters,
+  onBuyGachaponTower,
+  onBuyNeonPalm,
   onBuyTelescope,
   onBuyFirePit,
   onBuyBeehiveBox,
@@ -653,7 +663,7 @@ export function UpgradesDrawer({
       : []),
   ];
 
-  const rooftopFloorTag = hud.hasArcadeFloor ? '4F' : '3F';
+  const rooftopFloorTag = '4F';
 
   const weatherLabel =
     hud.weatherSetting === 'auto'
@@ -2645,6 +2655,108 @@ export function UpgradesDrawer({
                         : `$${hud.nextArcadeCarpetCost.toLocaleString()}`}
                     </div>
                   </button>
+
+                  <button
+                    type="button"
+                    disabled={hud.hasArcadePosters || !hud.canBuyArcadePosters}
+                    onClick={onBuyArcadePosters}
+                    className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                      hud.hasArcadePosters
+                        ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                        : hud.canBuyArcadePosters
+                          ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                          : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold truncate">Game Posters</span>
+                        {hud.hasArcadePosters && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5C4E73]">
+                        +{ARCADE_POSTERS_PAYOUT_BONUS_PCT}% Arcade payout
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                        hud.hasArcadePosters
+                          ? 'text-[#3A8446]'
+                          : hud.canBuyArcadePosters
+                            ? 'text-[#593F9E]'
+                            : 'text-[#9B8776]'
+                      }`}
+                    >
+                      {hud.hasArcadePosters ? 'Placed' : `$${ARCADE_POSTERS_COST.toLocaleString()}`}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={hud.hasGachaponTower || !hud.canBuyGachaponTower}
+                    onClick={onBuyGachaponTower}
+                    className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                      hud.hasGachaponTower
+                        ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                        : hud.canBuyGachaponTower
+                          ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                          : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold truncate">Gachapon Tower</span>
+                        {hud.hasGachaponTower && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5C4E73]">
+                        +$4–$10 bonus capsules on exit
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                        hud.hasGachaponTower
+                          ? 'text-[#3A8446]'
+                          : hud.canBuyGachaponTower
+                            ? 'text-[#593F9E]'
+                            : 'text-[#9B8776]'
+                      }`}
+                    >
+                      {hud.hasGachaponTower ? 'Placed' : `$${GACHAPON_TOWER_COST.toLocaleString()}`}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={hud.hasNeonPalm || !hud.canBuyNeonPalm}
+                    onClick={onBuyNeonPalm}
+                    className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                      hud.hasNeonPalm
+                        ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                        : hud.canBuyNeonPalm
+                          ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                          : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold truncate">Neon Palm</span>
+                        {hud.hasNeonPalm && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5C4E73]">
+                        +15% dwell · 2nd-round chance
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                        hud.hasNeonPalm
+                          ? 'text-[#3A8446]'
+                          : hud.canBuyNeonPalm
+                            ? 'text-[#593F9E]'
+                            : 'text-[#9B8776]'
+                      }`}
+                    >
+                      {hud.hasNeonPalm ? 'Placed' : `$${NEON_PALM_COST.toLocaleString()}`}
+                    </div>
+                  </button>
                 </div>
               </div>
 
@@ -2749,7 +2861,7 @@ export function UpgradesDrawer({
                 </div>
                 <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#7A6454] truncate">
                   {hud.hasDinerCat
-                    ? `${hud.rooftopUnlocked ? 'Napping on 3F Terrace' : 'Napping in 1F Corner'} · ${hud.catPetReady ? 'Ready to pet (Mood +14 ♥)' : 'Purring happily ♥'}`
+                    ? `${hud.rooftopUnlocked ? 'Napping on 4F Terrace' : 'Napping in 1F Corner'} · ${hud.catPetReady ? 'Ready to pet (Mood +14 ♥)' : 'Purring happily ♥'}`
                     : 'Cozy cushion & sleepy cat · Tap anytime for a hop, ♥ & mood boost'}
                 </div>
               </div>
@@ -2976,16 +3088,139 @@ export function UpgradesDrawer({
 
           <div className="space-y-2.5 py-3">
             <div className="flex items-center gap-1.5">
-              <Sprout size={14} className="text-[#3C8347] shrink-0" aria-hidden="true" />
-              <span className="text-sm font-semibold text-[#2B1D17]">3F Rooftop Patio Decor</span>
+              <Gamepad2 size={14} className="text-[#593F9E] shrink-0" aria-hidden="true" />
+              <span className="text-sm font-semibold text-[#2B1D17]">3F Arcade Decor Perks</span>
               <span className="text-xs text-[#7D6655]">
-                {hud.rooftopUnlocked ? '· Tap sparkling herbs for +15% tips' : `· Unlocks at 3F Rooftop`}
+                {hud.hasArcadeFloor ? '· 6 glowing retro upgrades' : `· Unlocks at 3F Arcade`}
+              </span>
+            </div>
+
+            {!hud.hasArcadeFloor ? (
+              <p className="text-xs text-[#7A6454]">
+                Build the 3F Retro Arcade in the Arcade 3F tab to place glowing neon signs, leaderboards, retro posters, a gachapon tower, neon palm, and upgraded carpet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {[
+                  {
+                    key: 'style-arcade-neon',
+                    name: 'ARCADE Neon',
+                    perk: '+10% Arcade arrivals · Wall glow',
+                    owned: hud.hasArcadeNeonSign,
+                    canBuy: hud.canBuyArcadeNeonSign,
+                    costLabel: `$${ARCADE_NEON_SIGN_COST.toLocaleString()}`,
+                    ownedLabel: 'Active',
+                    onClick: onBuyArcadeNeonSign,
+                  },
+                  {
+                    key: 'style-arcade-board',
+                    name: 'High-Score Board',
+                    perk: '+5% High-Score Jackpot chance',
+                    owned: hud.hasHighScoreBoard,
+                    canBuy: hud.canBuyHighScoreBoard,
+                    costLabel: `$${HIGH_SCORE_BOARD_COST.toLocaleString()}`,
+                    ownedLabel: 'Active',
+                    onClick: onBuyHighScoreBoard,
+                  },
+                  {
+                    key: 'style-arcade-carpet',
+                    name: `Carpet Lv.${hud.arcadeCarpetLevel}/${MAX_ARCADE_CARPET_LEVEL}`,
+                    perk: `${hud.arcadeCarpetLabel} · +${hud.arcadeCarpetLevel * 4}% pay`,
+                    owned: hud.nextArcadeCarpetCost === null,
+                    canBuy:
+                      hud.nextArcadeCarpetCost !== null &&
+                      hud.coins >= hud.nextArcadeCarpetCost,
+                    costLabel:
+                      hud.nextArcadeCarpetCost !== null
+                        ? `$${hud.nextArcadeCarpetCost.toLocaleString()}`
+                        : 'Maxed',
+                    ownedLabel: 'Maxed',
+                    onClick: onBuyArcadeCarpet,
+                  },
+                  {
+                    key: 'style-arcade-posters',
+                    name: 'Vintage Game Posters',
+                    perk: `+${ARCADE_POSTERS_PAYOUT_BONUS_PCT}% Arcade payout`,
+                    owned: hud.hasArcadePosters,
+                    canBuy: hud.canBuyArcadePosters,
+                    costLabel: `$${ARCADE_POSTERS_COST.toLocaleString()}`,
+                    ownedLabel: 'Placed',
+                    onClick: onBuyArcadePosters,
+                  },
+                  {
+                    key: 'style-arcade-gachapon',
+                    name: 'Coin-Op Gachapon',
+                    perk: '+$4–$10 bonus capsules on exit',
+                    owned: hud.hasGachaponTower,
+                    canBuy: hud.canBuyGachaponTower,
+                    costLabel: `$${GACHAPON_TOWER_COST.toLocaleString()}`,
+                    ownedLabel: 'Placed',
+                    onClick: onBuyGachaponTower,
+                  },
+                  {
+                    key: 'style-arcade-palm',
+                    name: 'Potted Neon Palm',
+                    perk: '+15% dwell · 2nd-round chance',
+                    owned: hud.hasNeonPalm,
+                    canBuy: hud.canBuyNeonPalm,
+                    costLabel: `$${NEON_PALM_COST.toLocaleString()}`,
+                    ownedLabel: 'Placed',
+                    onClick: onBuyNeonPalm,
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled={item.owned || !item.canBuy}
+                    onClick={item.onClick}
+                    className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                      item.owned
+                        ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                        : item.canBuy
+                          ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                          : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold leading-tight truncate">
+                          {item.name}
+                        </span>
+                        {item.owned && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                      </div>
+                      <div className="mt-0.5 text-[10px] leading-snug text-[#5C4E73]">
+                        {item.perk}
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-1.5 font-mono text-[11px] font-bold tabular-nums ${
+                        item.owned
+                          ? 'text-[#3A8446]'
+                          : item.canBuy
+                            ? 'text-[#593F9E]'
+                            : 'text-[#9B8776]'
+                      }`}
+                    >
+                      {item.owned ? item.ownedLabel : item.costLabel}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2.5 py-3">
+            <div className="flex items-center gap-1.5">
+              <Sprout size={14} className="text-[#3C8347] shrink-0" aria-hidden="true" />
+              <span className="text-sm font-semibold text-[#2B1D17]">4F Rooftop Patio Decor</span>
+              <span className="text-xs text-[#7D6655]">
+                {hud.rooftopUnlocked ? '· Tap sparkling herbs for +15% tips' : `· Unlocks at 4F Rooftop`}
               </span>
             </div>
 
             {!hud.rooftopUnlocked ? (
               <p className="text-xs text-[#7A6454]">
-                Build the 3F Rooftop Garden Patio in the Diner tab to customize open-air lighting, terrace flooring, and greenery.
+                Build the 4F Rooftop Garden Patio in the Diner tab to customize open-air lighting, terrace flooring, and greenery.
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -3572,14 +3807,14 @@ export function UpgradesDrawer({
                   <div className="flex items-center gap-1.5">
                     <Droplets size={12} className="text-[#237B96] shrink-0" aria-hidden="true" />
                     <span className="text-xs font-semibold text-[#2B1D17] whitespace-nowrap">
-                      3F Auto-Harvester Sprinkler
+                      4F Auto-Harvester Sprinkler
                     </span>
                     {hud.hasAutoHarvester && <Check size={11} className="shrink-0 text-[#3A8446]" />}
                   </div>
                   <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#4E6E54] truncate">
                     {hud.hasAutoHarvester
                       ? 'Active · Auto-triggers Fresh Harvest (×1.15, 40s / 55s cd)'
-                      : 'Auto-triggers 3F Fresh Harvest (×1.15) hands-free'}
+                      : 'Auto-triggers 4F Fresh Harvest (×1.15) hands-free'}
                   </div>
                 </div>
                 <button
