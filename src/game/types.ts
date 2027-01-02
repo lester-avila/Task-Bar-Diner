@@ -520,6 +520,15 @@ export interface EmptyPlate {
   maxAge: number;
 }
 
+export interface ShootingStar {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+}
+
 export type RooftopLightingId = 'fairy' | 'lanterns';
 export type RooftopFloorId = 'wood' | 'stone';
 export type RooftopGreeneryId = 'herbs' | 'bonsai';
@@ -631,6 +640,16 @@ export interface UpgradeState {
   arcadeCabinets?: number;
   hasClawMachine?: boolean;
   arcadeRevenueLevel?: number;
+  // v1.5.1 Expanded Arcade Games, Arcade Decor Perks & 4F Rooftop Atmosphere
+  hasDancePad?: boolean;
+  hasPinballMachine?: boolean;
+  hasBasketballHoop?: boolean;
+  hasArcadeNeonSign?: boolean;
+  hasHighScoreBoard?: boolean;
+  arcadeCarpetLevel?: number;
+  hasTelescope?: boolean;
+  hasFirePit?: boolean;
+  hasBeehiveBox?: boolean;
 }
 
 export interface SavedProgress {
@@ -681,6 +700,16 @@ export interface SavedProgress {
   hasClawMachine?: boolean;
   arcadeRevenueLevel?: number;
   arcadePlaysCompleted?: number;
+  // v1.5.1 Expanded Arcade Games, Arcade Decor Perks & 4F Rooftop Atmosphere (optional)
+  hasDancePad?: boolean;
+  hasPinballMachine?: boolean;
+  hasBasketballHoop?: boolean;
+  hasArcadeNeonSign?: boolean;
+  hasHighScoreBoard?: boolean;
+  arcadeCarpetLevel?: number;
+  hasTelescope?: boolean;
+  hasFirePit?: boolean;
+  hasBeehiveBox?: boolean;
 }
 
 export interface HudSnapshot {
@@ -775,6 +804,26 @@ export interface HudSnapshot {
   nextArcadeRevenueLabel: string | null;
   arcadePlaysCompleted: number;
   activeArcadePlayers: number;
+  // v1.5.1 Arcade Games, Decor Perks & 4F Rooftop Atmosphere HUD state
+  hasDancePad: boolean;
+  canBuyDancePad: boolean;
+  hasPinballMachine: boolean;
+  canBuyPinballMachine: boolean;
+  hasBasketballHoop: boolean;
+  canBuyBasketballHoop: boolean;
+  hasArcadeNeonSign: boolean;
+  canBuyArcadeNeonSign: boolean;
+  hasHighScoreBoard: boolean;
+  canBuyHighScoreBoard: boolean;
+  arcadeCarpetLevel: number;
+  arcadeCarpetLabel: string;
+  nextArcadeCarpetCost: number | null;
+  hasTelescope: boolean;
+  canBuyTelescope: boolean;
+  hasFirePit: boolean;
+  canBuyFirePit: boolean;
+  hasBeehiveBox: boolean;
+  canBuyBeehiveBox: boolean;
   cleanerActive: boolean;
   cleanerRemainingSec: number;
   repairmanActive: boolean;
@@ -915,7 +964,13 @@ export interface DinerLayout {
   stairs3FLeftX: number;
   tokenMachineX: number;
   clawMachineX: number;
+  dancePadX: number;
+  pinballX: number;
+  basketballX: number;
   arcadeCabinetPositions: number[];
   // 4th Floor Rooftop anchors
   rooftopGuitaristX: number;
+  telescopeX: number;
+  firePitX: number;
+  beehiveX: number;
 }

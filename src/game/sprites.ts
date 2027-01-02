@@ -2461,6 +2461,242 @@ export function getTokenMachineSprite(frame: number): HTMLCanvasElement {
   );
 }
 
+// ---------------------------------------------------------------------------
+// v1.5.1 EXPANDED 3F ARCADE SPRITES: DDR DANCE PAD, PINBALL & BASKETBALL HOOP
+// ---------------------------------------------------------------------------
+
+const DANCE_PAD_A: PixelGrid = [
+  '..oooooooooooooooo..',
+  '.oPPPPCCCCCCCCPPPPo.',
+  '.oPppPCCCCCCCCPppPo.',
+  '.oooooooooooooooooo.',
+  '.oBdddddddddddddBBo.',
+  '.oBdSSPpSSCcSSYySBo.',
+  '.oBdSSGGSSPpSSCcSBo.',
+  '.oBdSSSSSSSSSSSSSBo.',
+  '.oBdddddddddddddBBo.',
+  '.oooooooooooooooooo.',
+  '.oBBdBBdBBBBdBBdBBo.',
+  '.oBBBBBBBBBBBBBBBBo.',
+  '..oooooooooooooooo..',
+  '..oBdddBooooBdddBo..',
+  '..oBdddBooooBdddBo..',
+  '..oooooooooooooooo..',
+  'oooooooooooooooooooo',
+  'odPPddCCdoodYYddGGdo',
+  'oPPPddCCdoodYYddGGGo',
+  'odddPPdddoodddGGdddo',
+  'odCCddYYdoodPPddCCdo',
+  'oooooooooooooooooooo',
+  '....................',
+  '....................',
+];
+
+const DANCE_PAD_B: PixelGrid = [
+  '..oooooooooooooooo..',
+  '.oCCCCPPPPPPPPCCCCo.',
+  '.oCccCPPPPPPPPCccCo.',
+  '.oooooooooooooooooo.',
+  '.oBdddddddddddddBBo.',
+  '.oBdSSCcSSYySSGGSBo.',
+  '.oBdSSPpSSCcSSYySBo.',
+  '.oBdSSSSSSSSSSSSSBo.',
+  '.oBdddddddddddddBBo.',
+  '.oooooooooooooooooo.',
+  '.oBBdBBdBBBBdBBdBBo.',
+  '.oBBBBBBBBBBBBBBBBo.',
+  '..oooooooooooooooo..',
+  '..oBdddBooooBdddBo..',
+  '..oBdddBooooBdddBo..',
+  '..oooooooooooooooo..',
+  'oooooooooooooooooooo',
+  'odCCddPPdoodGGddYYdo',
+  'oCCCddPPdoodGGddYYYo',
+  'odddCCdddoodddYYdddo',
+  'odGGddPPdoodCCddPPdo',
+  'oooooooooooooooooooo',
+  '....................',
+  '....................',
+];
+
+const DANCE_PAD_PALETTE: Palette = {
+  o: COOL_OUTLINE,
+  P: '#FF6EC7',
+  p: '#FFD1EE',
+  C: '#4CE8FF',
+  c: '#C8FAFF',
+  Y: '#FFE169',
+  G: '#73F2A6',
+  B: '#2A254B',
+  d: '#18142B',
+  S: '#141B38',
+};
+
+export function getDancePadSprite(frame: number): HTMLCanvasElement {
+  const f = frame % 2;
+  return buildSpriteCanvas(
+    `arcade_ddr_${f}`,
+    f === 0 ? DANCE_PAD_A : DANCE_PAD_B,
+    DANCE_PAD_PALETTE
+  );
+}
+
+const PINBALL_A: PixelGrid = [
+  '.oooooooooo.........',
+  'oMMMMMMMMMMo........',
+  'oMYyYMMCcYMo........',
+  'oMddddddddMo........',
+  'oMdYYddPPdMo........',
+  'oooooooooooo........',
+  'oBBBBBBBBBBoooo.....',
+  'oBdSSPPSSddBBBBoooo.',
+  'oBdSSYYSSWWSSPPddBBo',
+  'oBdSSCCSSddSSYYSSBBo',
+  'oBddSSSSSSPPSSSSSBBo',
+  'oBBBBddYYSSSSddBBBBo',
+  '.ooooooooooooooooooo',
+  '..oBBBBBBBBBBBBBBBo.',
+  '..ooooooooooooooooo.',
+  '..oMo...........oMo.',
+  '..oMo...........oMo.',
+  '..oMo...........oMo.',
+  '..ooo...........ooo.',
+  '....................',
+];
+
+const PINBALL_B: PixelGrid = [
+  '.oooooooooo.........',
+  'oMMMMMMMMMMo........',
+  'oMCcCMMYyCMo........',
+  'oMddddddddMo........',
+  'oMdPPddYYdMo........',
+  'oooooooooooo........',
+  'oBBBBBBBBBBoooo.....',
+  'oBdSSYYSSddBBBBoooo.',
+  'oBdSSPPSSSSSSCCddBBo',
+  'oBdSSYYSSddWWPPSSBBo',
+  'oBddSSSSSSYYSSSSSBBo',
+  'oBBBBddCCSSSSddBBBBo',
+  '.ooooooooooooooooooo',
+  '..oBBBBBBBBBBBBBBBo.',
+  '..ooooooooooooooooo.',
+  '..oMo...........oMo.',
+  '..oMo...........oMo.',
+  '..oMo...........oMo.',
+  '..ooo...........ooo.',
+  '....................',
+];
+
+const PINBALL_PALETTE: Palette = {
+  o: COOL_OUTLINE,
+  M: '#68307A',
+  B: '#3A2D63',
+  S: '#1B1938',
+  d: '#141024',
+  Y: '#FFE169',
+  y: '#FFF7C4',
+  P: '#FF6EC7',
+  C: '#4CE8FF',
+  c: '#C8FAFF',
+  W: '#FFFFFF',
+};
+
+export function getPinballSprite(frame: number): HTMLCanvasElement {
+  const f = frame % 2;
+  return buildSpriteCanvas(
+    `arcade_pinball_${f}`,
+    f === 0 ? PINBALL_A : PINBALL_B,
+    PINBALL_PALETTE
+  );
+}
+
+const BASKETBALL_A: PixelGrid = [
+  '.oooooooooooooo.',
+  'oRRddddddddddRRo',
+  'oRRdYYddYYddRRRo',
+  'oooooooooooooooo',
+  'oWwwwwwwwwwwwwWo',
+  'oWwwoooooooowwWo',
+  'oWwwowwwwwwowwWo',
+  'oWwwOooooooOwwWo',
+  'oWwwOOOOOOOOwwWo',
+  'oWwwwNwwNwwNwwWo',
+  'oMwwwwNwwwNwwwMo',
+  'oM.....oo.....Mo',
+  'oM....oBBb....Mo',
+  'oM....oBBo....Mo',
+  'oM.....oo.....Mo',
+  'oM............Mo',
+  'oMddddddddddddMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRYYYYYYYYRRMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRddddddddRRMo',
+  'oMRRdBBddBBdRRMo',
+  'oMRRddddddddRRMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRRRRRRRRRRRMo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const BASKETBALL_B: PixelGrid = [
+  '.oooooooooooooo.',
+  'oRRddddddddddRRo',
+  'oRRdGGddYYddRRRo',
+  'oooooooooooooooo',
+  'oWwwwwwwwwwwwwWo',
+  'oWwwoooooooowwWo',
+  'oWwwoBBowwwowwWo',
+  'oWwwObbOoooOwwWo',
+  'oWwwOOOOOOOOwwWo',
+  'oWwwwNwwNwwNwwWo',
+  'oMwwwwNwwwNwwwMo',
+  'oM............Mo',
+  'oM............Mo',
+  'oM............Mo',
+  'oM............Mo',
+  'oM............Mo',
+  'oMddddddddddddMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRYYYYYYYYRRMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRddddddddRRMo',
+  'oMRRdBBddBBdRRMo',
+  'oMRRddddddddRRMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRRRRRRRRRRRMo',
+  'oMRRRRRRRRRRRRMo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const BASKETBALL_PALETTE: Palette = {
+  o: WARM_OUTLINE,
+  R: '#C9443A',
+  d: '#1B1424',
+  Y: '#FFE169',
+  G: '#73F2A6',
+  W: '#DCE4EC',
+  w: '#FAF6F0',
+  O: '#FF6B2B',
+  N: '#D4DCE3',
+  M: '#6C7A89',
+  B: '#FF8A3D',
+  b: '#FFD185',
+};
+
+export function getBasketballHoopSprite(frame: number): HTMLCanvasElement {
+  const f = frame % 2;
+  return buildSpriteCanvas(
+    `arcade_hoop_${f}`,
+    f === 0 ? BASKETBALL_A : BASKETBALL_B,
+    BASKETBALL_PALETTE
+  );
+}
+
+
 
 
 

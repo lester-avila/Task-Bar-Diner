@@ -90,7 +90,7 @@ export const ARCADE_WALK_Y = 55;
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.0';
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.1';
 
 export const STORAGE_KEY = 'cozy_strip_diner_save_v1';
 export const DEFAULT_DINER_NAME = 'Cozy Strip Diner';
@@ -395,10 +395,59 @@ export const MIN_ARCADE_CABINETS = 2;
 export const MAX_ARCADE_CABINETS = 6;
 export const ARCADE_CABINET_COSTS = [900, 1650, 2750, 4200];
 export const CLAW_MACHINE_COST = 3600;
+export const DANCE_PAD_COST = 2800;
+export const PINBALL_MACHINE_COST = 3100;
+export const BASKETBALL_HOOP_COST = 3400;
 export const ARCADE_JACKPOT_CHANCE = 0.22;
 export const CLAW_JACKPOT_CHANCE = 0.34;
 export const CLAW_PAYOUT_MULTIPLIER = 1.6;
-export const ARCADE_MOOD_BOOST = 3;
+export const DANCE_PAD_PAYOUT_MULTIPLIER = 1.35;
+export const PINBALL_PAYOUT_MULTIPLIER = 1.45;
+export const BASKETBALL_PAYOUT_MULTIPLIER = 1.4;
+export const BASKETBALL_SWISH_BONUS_PCT = 25;
+export const ARCADE_MOOD_BOOST = 1;
+export const ARCADE_JACKPOT_MOOD_BOOST = 2;
+
+// v1.5.1: 3F Arcade Decor Perks
+export const ARCADE_NEON_SIGN_COST = 1800;
+export const ARCADE_NEON_ARRIVAL_BONUS = 1.1; // +10% Arcade arrival rate
+export const HIGH_SCORE_BOARD_COST = 2200;
+export const HIGH_SCORE_BOARD_JACKPOT_BONUS = 0.05; // +5% High-Score Jackpot chance
+
+export interface ArcadeCarpetTier {
+  level: number;
+  cost: number;
+  moodStabilityPct: number; // +2% per level slower Mood drain while gamers active
+  payoutBonusPct: number; // +4% per level Arcade token payout bonus
+  label: string;
+}
+
+export const ARCADE_CARPET_TIERS: ArcadeCarpetTier[] = [
+  { level: 0, cost: 0, moodStabilityPct: 0, payoutBonusPct: 0, label: 'Plain Indigo' },
+  { level: 1, cost: 1100, moodStabilityPct: 2, payoutBonusPct: 4, label: 'Confetti Specks' },
+  { level: 2, cost: 2400, moodStabilityPct: 4, payoutBonusPct: 8, label: 'Neon Diamonds' },
+  { level: 3, cost: 4200, moodStabilityPct: 6, payoutBonusPct: 12, label: 'Pulsing Synth Grid' },
+];
+
+export const MAX_ARCADE_CARPET_LEVEL = 3;
+
+export function getArcadeCarpetTier(level: number): ArcadeCarpetTier {
+  return (
+    ARCADE_CARPET_TIERS[Math.min(Math.max(0, level), ARCADE_CARPET_TIERS.length - 1)] ??
+    ARCADE_CARPET_TIERS[0]
+  );
+}
+
+export function getNextArcadeCarpetCost(level: number): number | null {
+  return ARCADE_CARPET_TIERS[level + 1]?.cost ?? null;
+}
+
+// v1.5.1: 4F Rooftop Atmosphere & Honey Add-On
+export const TELESCOPE_COST = 2400;
+export const FIRE_PIT_COST = 2800;
+export const BEEHIVE_BOX_COST = 3200;
+export const GOLDEN_HONEY_BONUS_PCT = 4; // +4% multiplicative recipe payout when Beehive Box owned
+export const GOLDEN_HONEY_DROP_INTERVAL_SEC = 45;
 
 export const ARCADE_CABINET_THEMES: ArcadeCabinetTheme[] = [
   'spaceship',
@@ -418,11 +467,11 @@ export interface ArcadeRevenueTier {
 }
 
 export const ARCADE_REVENUE_TIERS: ArcadeRevenueTier[] = [
-  { level: 1, cost: 0, basePayout: 24, jackpotBonus: 48, label: 'Quarter Slots' },
-  { level: 2, cost: 1200, basePayout: 34, jackpotBonus: 72, label: 'CRT Overclock' },
-  { level: 3, cost: 2400, basePayout: 46, jackpotBonus: 108, label: 'Token Multiplier' },
-  { level: 4, cost: 4200, basePayout: 62, jackpotBonus: 155, label: 'High-Score Board' },
-  { level: 5, cost: 6800, basePayout: 80, jackpotBonus: 220, label: 'Golden Joystick' },
+  { level: 1, cost: 0, basePayout: 20, jackpotBonus: 38, label: 'Quarter Slots' },
+  { level: 2, cost: 1200, basePayout: 28, jackpotBonus: 56, label: 'CRT Overclock' },
+  { level: 3, cost: 2400, basePayout: 36, jackpotBonus: 80, label: 'Token Multiplier' },
+  { level: 4, cost: 4200, basePayout: 46, jackpotBonus: 112, label: 'VIP Token Card' },
+  { level: 5, cost: 6800, basePayout: 58, jackpotBonus: 150, label: 'Golden Joystick' },
 ];
 
 export const MAX_ARCADE_REVENUE_LEVEL = 5;
@@ -1488,8 +1537,8 @@ export function getLevelUnlockMessage(level: number): string | null {
   if (level === BAR_RUDE_UNLOCK_LEVEL) return 'ROWDY 2F GUESTS! BOUNCER READY';
   if (level === VIP_UNLOCK_LEVEL) return 'VIP GUESTS ARRIVED! +60% TIPS';
   if (level === BAR_TRASH_UNLOCK_LEVEL) return '2F BAR TRASH! CLEANER & TIDYBOT HELP';
-  if (level === HAPPY_HOUR_UNLOCK_LEVEL) return '2F HAPPY HOUR UNLOCKED!';
-  if (level === FIVE_STAR_UNLOCK_LEVEL) return '5-STAR DINER & 3F ROOFTOP READY!';
+  if (level === HAPPY_HOUR_UNLOCK_LEVEL) return '2F HAPPY HOUR & 3F ARCADE READY!';
+  if (level === FIVE_STAR_UNLOCK_LEVEL) return '5-STAR DINER & ROOFTOP PATIO READY!';
   return null;
 }
 
@@ -1573,9 +1622,20 @@ export function getDishValueRaw(
   const planterMult = upgrades.rooftopUnlocked
     ? 1 + getRooftopPlanterTier(upgrades.rooftopPlanterLevel ?? 0).bonusPct / 100
     : 1;
+  const honeyMult =
+    upgrades.rooftopUnlocked && upgrades.hasBeehiveBox
+      ? 1 + GOLDEN_HONEY_BONUS_PCT / 100
+      : 1;
   const freshHarvestMult = freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1;
   const positiveBase =
-    base * (1 + bonusPct) * masteryMult * prestigeMult * rooftopMult * planterMult * freshHarvestMult;
+    base *
+    (1 + bonusPct) *
+    masteryMult *
+    prestigeMult *
+    rooftopMult *
+    planterMult *
+    honeyMult *
+    freshHarvestMult;
   let penaltyMult = 1.0;
 
   if (cleanliness >= 90) penaltyMult *= 1.06;
@@ -1688,6 +1748,10 @@ export function getBarDishValueRaw(
   const planterMult = upgrades.rooftopUnlocked
     ? 1 + getRooftopPlanterTier(upgrades.rooftopPlanterLevel ?? 0).bonusPct / 100
     : 1;
+  const honeyMult =
+    upgrades.rooftopUnlocked && upgrades.hasBeehiveBox
+      ? 1 + GOLDEN_HONEY_BONUS_PCT / 100
+      : 1;
   const freshHarvestMult = freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1;
 
   let penaltyMult = 1.0;
@@ -1706,6 +1770,7 @@ export function getBarDishValueRaw(
       prestigeMult *
       rooftopMult *
       planterMult *
+      honeyMult *
       freshHarvestMult *
       Math.max(0.58, penaltyMult)
   );
@@ -1886,6 +1951,15 @@ export function createInitialUpgrades(): UpgradeState {
     arcadeCabinets: MIN_ARCADE_CABINETS,
     hasClawMachine: false,
     arcadeRevenueLevel: 1,
+    hasDancePad: false,
+    hasPinballMachine: false,
+    hasBasketballHoop: false,
+    hasArcadeNeonSign: false,
+    hasHighScoreBoard: false,
+    arcadeCarpetLevel: 0,
+    hasTelescope: false,
+    hasFirePit: false,
+    hasBeehiveBox: false,
   };
 }
 

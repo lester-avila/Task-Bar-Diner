@@ -315,6 +315,15 @@ export default function App() {
             onBuyArcadeCabinet={() => engine.buyArcadeCabinet()}
             onBuyClawMachine={() => engine.buyClawMachine()}
             onBuyArcadeRevenue={() => engine.buyArcadeRevenueUpgrade()}
+            onBuyDancePad={() => engine.buyDancePad()}
+            onBuyPinballMachine={() => engine.buyPinballMachine()}
+            onBuyBasketballHoop={() => engine.buyBasketballHoop()}
+            onBuyArcadeNeonSign={() => engine.buyArcadeNeonSign()}
+            onBuyHighScoreBoard={() => engine.buyHighScoreBoard()}
+            onBuyArcadeCarpet={() => engine.buyArcadeCarpetUpgrade()}
+            onBuyTelescope={() => engine.buyTelescope()}
+            onBuyFirePit={() => engine.buyFirePit()}
+            onBuyBeehiveBox={() => engine.buyBeehiveBox()}
             onPrestigeNewBranch={(theme) => engine.prestigeNewBranch(theme)}
           />
         </Suspense>

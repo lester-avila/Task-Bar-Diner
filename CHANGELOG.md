@@ -2,6 +2,14 @@
 
 All notable changes to **Cozy Strip Diner** are documented here.
 
+## v1.5.1
+
+### Layout, Expanded Arcade Games & 4F Rooftop Atmosphere
+- **Unified Left-Side Vertical Stair Column (`1F → 2F → 3F → 4F`):** Aligned every stairwell directly into one clean left-side vertical column inside `roomLeftX`, freeing the entire right side of 2F for the dance floor/lounge window and the right expanse of 3F for expanded arcade attractions, with smooth left-column pathfinding and `stuckTimer` protection across `BarCustomer`, `ArcadeVisitor`, and `RooftopVisitor`.
+- **Expanded 3F Retro Arcade Games (`Arcade 3F` Tab):** Added **Dance Pad (DDR)** (`$2,800`, 4-color flashing pads + 2-frame rhythm dance & `♪` emotes), **Pinball Deck** (`$3,100`, tilted glass playfield with pulsing bumpers & silver ball), and **Basketball Hoop (Pop-a-Shot)** (`$3,400`, 2-frame orange basketball arc + `+25%` swish bonus tips), all evenly spaced with zero overlap inside `480` logical px.
+- **3F Arcade Decor Perks:** Added glowing **ARCADE Neon Sign** (`+10%` arrival rate + 2px wall bounce), framed **High-Score Leaderboard** (`+5%` High-Score Jackpot chance), and **Retro Arcade Carpet Lv. 0–3** (plain indigo → confetti specks → neon diamonds → pulsing synth grid, `+2%/lv` Mood stability while gamers play).
+- **4F Rooftop Atmosphere & Honey Add-On:** Added **Stargazer Telescope** (Night **Shooting Star** streaks + wish tips & Mood nudge), **Cozy Fire Pit** (flickering 2-frame flames + terracotta cushions + `+10%` Sunset/Night/Rainy patio tips), and **Beehive Box** (2 orbiting Sunny-only pixel bees + `×1.04` multiplicative **Golden Honey** recipe value + periodic Sunny honey drops).
+
 ## v1.5.0
 
 ### New Floor — 3F Retro Arcade (`544px` Full 4-Floor Stack)

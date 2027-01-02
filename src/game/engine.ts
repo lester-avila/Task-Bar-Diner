@@ -1,7 +1,11 @@
 import {
+  ARCADE_CARPET_TIERS,
   ARCADE_FLOOR_LOGICAL_HEIGHT,
   ARCADE_JACKPOT_CHANCE,
+  ARCADE_JACKPOT_MOOD_BOOST,
   ARCADE_MOOD_BOOST,
+  ARCADE_NEON_ARRIVAL_BONUS,
+  ARCADE_NEON_SIGN_COST,
   ARCADE_REVENUE_TIERS,
   ARCADE_UNLOCK_COST,
   ARCADE_UNLOCK_LEVEL,
@@ -15,6 +19,10 @@ import {
   BAR_SPEED_TIERS,
   BAR_TRASH_UNLOCK_LEVEL,
   BAR_WALL_OPTIONS,
+  BASKETBALL_HOOP_COST,
+  BASKETBALL_PAYOUT_MULTIPLIER,
+  BASKETBALL_SWISH_BONUS_PCT,
+  BEEHIVE_BOX_COST,
   BOUNCER_HIRE_COST,
   BOUNCER_MAX_SHIFT_SEC,
   BOUNCER_MOVE_SPEED,
@@ -43,6 +51,8 @@ import {
   createInitialRooftopStyle,
   createInitialUpgrades,
   DANCE_FLOOR_TIERS,
+  DANCE_PAD_COST,
+  DANCE_PAD_PAYOUT_MULTIPLIER,
   DECOR_ITEMS,
   DEFAULT_DINER_NAME,
   DINER_CAT_COST,
@@ -52,12 +62,14 @@ import {
   EXTERMINATOR_HIRE_COST,
   EXTERMINATOR_MAX_SHIFT_SEC,
   EXTERMINATOR_TIERS,
+  FIRE_PIT_COST,
   FIVE_STAR_UNLOCK_LEVEL,
   FLOOR1_WAITER_Y,
   FLOOR_OPTIONS,
   FOCUS_BLOCK_SECONDS,
   FRESH_HARVEST_BONUS_PCT,
   FRESH_HARVEST_DURATION_SEC,
+  getArcadeCarpetTier,
   getArrivalPaceMultiplier,
   getArcadeRevenueTier,
   getBarDishValue,
@@ -81,6 +93,7 @@ import {
   getLevelUnlockMessage,
   getMinSpaceLevelForTables,
   getNextArcadeCabinetCost,
+  getNextArcadeCarpetCost,
   getNextArcadeRevenueCost,
   getNextBarSeatCost,
   getNextBartenderCost,
@@ -121,12 +134,16 @@ import {
   getWalkoutCoinPenalty,
   getWearMultiplier,
   getXpForNextLevel,
+  GOLDEN_HONEY_DROP_INTERVAL_SEC,
   GOLDEN_REVIEW_DURATION_SEC,
   GOLDEN_REVIEW_MULTIPLIER,
   HAPPY_HOUR_TIP_MULTIPLIER,
   HAPPY_HOUR_UNLOCK_LEVEL,
   HERB_HARVEST_COOLDOWN_SEC,
+  HIGH_SCORE_BOARD_COST,
+  HIGH_SCORE_BOARD_JACKPOT_BONUS,
   MAX_ARCADE_CABINETS,
+  MAX_ARCADE_CARPET_LEVEL,
   MAX_ARCADE_REVENUE_LEVEL,
   MAX_BAR_SEATS,
   MAX_BAR_TRASH,
@@ -147,6 +164,8 @@ import {
   MIN_BAR_SEATS,
   MIN_TABLES,
   PEST_BOUNTY,
+  PINBALL_MACHINE_COST,
+  PINBALL_PAYOUT_MULTIPLIER,
   PIXEL_SCALE,
   PRESTIGE_MIN_LEVEL,
   PRESTIGE_TIP_BONUS_PER_LEVEL_PCT,
@@ -194,6 +213,7 @@ import {
   STOVE_TIERS,
   TABLE_DESIGN_OPTIONS,
   TABLE_TIERS,
+  TELESCOPE_COST,
   TRAP_CATCH_BOUNTY,
   TRAP_MAX_ACTIVE_PER_KIND,
   UNIFORM_OPTIONS,
@@ -262,6 +282,7 @@ import type {
   RooftopStyleState,
   RooftopVisitor,
   SavedProgress,
+  ShootingStar,
   SoundMode,
   SparkleArc,
   StaffMemberStyle,
@@ -383,6 +404,11 @@ export class DinerEngine {
   private arcadeSpawnTimer = 1.6;
   private arcadePlaysCompleted = 0;
 
+  // 4th Floor Rooftop Atmosphere transient timers
+  private shootingStars: ShootingStar[] = [];
+  private shootingStarCooldown = 14;
+  private honeyHarvestTimer = GOLDEN_HONEY_DROP_INTERVAL_SEC;
+
   private chefs: Chef[] = [];
   private waiters: Waiter[] = [];
 
@@ -428,7 +454,12 @@ export class DinerEngine {
       this.upgrades.rooftopUnlocked,
       Boolean(this.upgrades.hasArcadeFloor),
       this.upgrades.arcadeCabinets ?? MIN_ARCADE_CABINETS,
-      Boolean(this.upgrades.hasClawMachine)
+      Boolean(this.upgrades.hasClawMachine),
+      {
+        hasDancePad: Boolean(this.upgrades.hasDancePad),
+        hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
+        hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+      }
     );
 
     this.syncStaffCounts();
@@ -956,7 +987,12 @@ export class DinerEngine {
       this.upgrades.rooftopUnlocked,
       Boolean(this.upgrades.hasArcadeFloor),
       this.upgrades.arcadeCabinets ?? MIN_ARCADE_CABINETS,
-      Boolean(this.upgrades.hasClawMachine)
+      Boolean(this.upgrades.hasClawMachine),
+      {
+        hasDancePad: Boolean(this.upgrades.hasDancePad),
+        hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
+        hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+      }
     );
 
     this.chefs.forEach((chef, idx) => {
@@ -1318,11 +1354,51 @@ export class DinerEngine {
       : null;
     const nextArcadeRevenueLabel =
       ARCADE_REVENUE_TIERS[arcadeRevenueLevel]?.label ?? null;
+
+    // v1.5.1 Expanded Arcade Games, Arcade Decor Perks & 4F Rooftop Atmosphere
+    const hasDancePad = hasArcadeFloor && Boolean(this.upgrades.hasDancePad);
+    const canBuyDancePad = hasArcadeFloor && !hasDancePad && this.coins >= DANCE_PAD_COST;
+    const hasPinballMachine = hasArcadeFloor && Boolean(this.upgrades.hasPinballMachine);
+    const canBuyPinballMachine =
+      hasArcadeFloor && !hasPinballMachine && this.coins >= PINBALL_MACHINE_COST;
+    const hasBasketballHoop = hasArcadeFloor && Boolean(this.upgrades.hasBasketballHoop);
+    const canBuyBasketballHoop =
+      hasArcadeFloor && !hasBasketballHoop && this.coins >= BASKETBALL_HOOP_COST;
+    const hasArcadeNeonSign = hasArcadeFloor && Boolean(this.upgrades.hasArcadeNeonSign);
+    const canBuyArcadeNeonSign =
+      hasArcadeFloor && !hasArcadeNeonSign && this.coins >= ARCADE_NEON_SIGN_COST;
+    const hasHighScoreBoard = hasArcadeFloor && Boolean(this.upgrades.hasHighScoreBoard);
+    const canBuyHighScoreBoard =
+      hasArcadeFloor && !hasHighScoreBoard && this.coins >= HIGH_SCORE_BOARD_COST;
+    const arcadeCarpetLevel = Math.max(
+      0,
+      Math.min(MAX_ARCADE_CARPET_LEVEL, this.upgrades.arcadeCarpetLevel ?? 0)
+    );
+    const arcadeCarpetLabel = getArcadeCarpetTier(arcadeCarpetLevel).label;
+    const nextArcadeCarpetCost = hasArcadeFloor
+      ? getNextArcadeCarpetCost(arcadeCarpetLevel)
+      : null;
+    const hasTelescope = this.upgrades.rooftopUnlocked && Boolean(this.upgrades.hasTelescope);
+    const canBuyTelescope =
+      this.upgrades.rooftopUnlocked && !hasTelescope && this.coins >= TELESCOPE_COST;
+    const hasFirePit = this.upgrades.rooftopUnlocked && Boolean(this.upgrades.hasFirePit);
+    const canBuyFirePit =
+      this.upgrades.rooftopUnlocked && !hasFirePit && this.coins >= FIRE_PIT_COST;
+    const hasBeehiveBox = this.upgrades.rooftopUnlocked && Boolean(this.upgrades.hasBeehiveBox);
+    const canBuyBeehiveBox =
+      this.upgrades.rooftopUnlocked && !hasBeehiveBox && this.coins >= BEEHIVE_BOX_COST;
+
     const canAffordArcade =
       canUnlockArcade ||
       (hasArcadeFloor &&
         ((nextArcadeCabinetCost !== null && this.coins >= nextArcadeCabinetCost) ||
           canBuyClawMachine ||
+          canBuyDancePad ||
+          canBuyPinballMachine ||
+          canBuyBasketballHoop ||
+          canBuyArcadeNeonSign ||
+          canBuyHighScoreBoard ||
+          (nextArcadeCarpetCost !== null && this.coins >= nextArcadeCarpetCost) ||
           (nextArcadeRevenueCost !== null && this.coins >= nextArcadeRevenueCost)));
     const canAffordCleaner =
       this.coins >= CLEANER_HIRE_COST &&
@@ -1570,6 +1646,25 @@ export class DinerEngine {
       nextArcadeRevenueLabel,
       arcadePlaysCompleted: this.arcadePlaysCompleted,
       activeArcadePlayers: this.arcadeVisitors.filter((v) => v.floor === 'arcade').length,
+      hasDancePad,
+      canBuyDancePad,
+      hasPinballMachine,
+      canBuyPinballMachine,
+      hasBasketballHoop,
+      canBuyBasketballHoop,
+      hasArcadeNeonSign,
+      canBuyArcadeNeonSign,
+      hasHighScoreBoard,
+      canBuyHighScoreBoard,
+      arcadeCarpetLevel,
+      arcadeCarpetLabel,
+      nextArcadeCarpetCost,
+      hasTelescope,
+      canBuyTelescope,
+      hasFirePit,
+      canBuyFirePit,
+      hasBeehiveBox,
+      canBuyBeehiveBox,
       cleanerActive: this.cleaner !== null && this.cleaner.state !== 'EXITING',
       cleanerRemainingSec:
         this.cleaner && this.cleaner.state !== 'EXITING'
@@ -1644,6 +1739,9 @@ export class DinerEngine {
         canBuyAutoHarvester ||
         canBuyDinerCat ||
         canBuyRooftopPlanter ||
+        canBuyTelescope ||
+        canBuyFirePit ||
+        canBuyBeehiveBox ||
         canAffordCleaner ||
         canAffordRepairman ||
         canAffordRobot ||
@@ -2066,6 +2164,9 @@ export class DinerEngine {
     this.arcadeVisitors = [];
     this.arcadePlaysCompleted = 0;
     this.arcadeSpawnTimer = 1.6;
+    this.shootingStars = [];
+    this.shootingStarCooldown = 14;
+    this.honeyHarvestTimer = GOLDEN_HONEY_DROP_INTERVAL_SEC;
     this.chefs = [];
     this.waiters = [];
     this.rushActive = false;
@@ -2170,6 +2271,7 @@ export class DinerEngine {
       this.takeoutSpawnTimer = 5.5;
       this.dinerCat = null;
       this.arcadeVisitors = [];
+      this.shootingStars = [];
       this.welcomeBackNotice = null;
       this.paused = false;
 
@@ -2189,7 +2291,12 @@ export class DinerEngine {
         this.upgrades.rooftopUnlocked,
         Boolean(this.upgrades.hasArcadeFloor),
         this.upgrades.arcadeCabinets ?? MIN_ARCADE_CABINETS,
-        Boolean(this.upgrades.hasClawMachine)
+        Boolean(this.upgrades.hasClawMachine),
+        {
+          hasDancePad: Boolean(this.upgrades.hasDancePad),
+          hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
+          hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+        }
       );
       this.syncStaffCounts();
       this.syncBartenders();
@@ -2944,6 +3051,281 @@ export class DinerEngine {
       floor: 'arcade',
     });
 
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyDancePad(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasDancePad ||
+      this.coins < DANCE_PAD_COST
+    ) {
+      return false;
+    }
+    this.coins -= DANCE_PAD_COST;
+    this.upgrades.hasDancePad = true;
+    this.recomputeLayout();
+    this.arcadeSpawnTimer = Math.min(this.arcadeSpawnTimer, 0.8);
+    soundEngine.playUpgradeChime();
+    const cx = this.layout.dancePadX;
+    this.spawnBurst(cx, 32, 'note', '#FF6EC7', 9, 'arcade');
+    this.floatingTexts.push({
+      x: cx,
+      y: 18,
+      vy: -8,
+      text: 'DANCE PAD INSTALLED! ♪',
+      color: '#FF9AE0',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyPinballMachine(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasPinballMachine ||
+      this.coins < PINBALL_MACHINE_COST
+    ) {
+      return false;
+    }
+    this.coins -= PINBALL_MACHINE_COST;
+    this.upgrades.hasPinballMachine = true;
+    this.recomputeLayout();
+    this.arcadeSpawnTimer = Math.min(this.arcadeSpawnTimer, 0.8);
+    soundEngine.playUpgradeChime();
+    const cx = this.layout.pinballX;
+    this.spawnBurst(cx, 32, 'sparkle', '#FFE169', 10, 'arcade');
+    this.floatingTexts.push({
+      x: cx,
+      y: 18,
+      vy: -8,
+      text: 'PINBALL DECK INSTALLED!',
+      color: '#FFE169',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyBasketballHoop(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasBasketballHoop ||
+      this.coins < BASKETBALL_HOOP_COST
+    ) {
+      return false;
+    }
+    this.coins -= BASKETBALL_HOOP_COST;
+    this.upgrades.hasBasketballHoop = true;
+    this.recomputeLayout();
+    this.arcadeSpawnTimer = Math.min(this.arcadeSpawnTimer, 0.8);
+    soundEngine.playMasteryStar();
+    const cx = this.layout.basketballX;
+    this.spawnBurst(cx, 28, 'sparkle', '#FF9A4D', 10, 'arcade');
+    this.floatingTexts.push({
+      x: cx,
+      y: 18,
+      vy: -8,
+      text: 'POP-A-SHOT HOOP INSTALLED!',
+      color: '#FFB36B',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyArcadeNeonSign(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasArcadeNeonSign ||
+      this.coins < ARCADE_NEON_SIGN_COST
+    ) {
+      return false;
+    }
+    this.coins -= ARCADE_NEON_SIGN_COST;
+    this.upgrades.hasArcadeNeonSign = true;
+    soundEngine.playDecorPlace();
+    const midX = Math.round(this.layout.width / 2);
+    this.spawnBurst(midX, 12, 'sparkle', '#4CE8FF', 10, 'arcade');
+    this.floatingTexts.push({
+      x: midX,
+      y: 18,
+      vy: -8,
+      text: 'ARCADE NEON! +10% ARRIVALS',
+      color: '#4CE8FF',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyHighScoreBoard(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.secondFloorUnlocked ||
+      !this.upgrades.hasArcadeFloor ||
+      this.upgrades.hasHighScoreBoard ||
+      this.coins < HIGH_SCORE_BOARD_COST
+    ) {
+      return false;
+    }
+    this.coins -= HIGH_SCORE_BOARD_COST;
+    this.upgrades.hasHighScoreBoard = true;
+    soundEngine.playDecorPlace();
+    const midX = Math.round(this.layout.width / 2) + 30;
+    this.spawnBurst(midX, 14, 'sparkle', '#FFE169', 10, 'arcade');
+    this.floatingTexts.push({
+      x: Math.min(this.layout.roomRightX - 42, midX),
+      y: 18,
+      vy: -8,
+      text: 'LEADERBOARD! +5% JACKPOT',
+      color: '#FFE169',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyArcadeCarpetUpgrade(): boolean {
+    soundEngine.unlock();
+    if (!this.upgrades.secondFloorUnlocked || !this.upgrades.hasArcadeFloor) return false;
+    const cur = Math.max(
+      0,
+      Math.min(MAX_ARCADE_CARPET_LEVEL, this.upgrades.arcadeCarpetLevel ?? 0)
+    );
+    const cost = getNextArcadeCarpetCost(cur);
+    if (cost === null || this.coins < cost || cur >= MAX_ARCADE_CARPET_LEVEL) return false;
+    this.coins -= cost;
+    this.upgrades.arcadeCarpetLevel = cur + 1;
+    const tier = getArcadeCarpetTier(this.upgrades.arcadeCarpetLevel);
+    soundEngine.playDecorPlace();
+    const midX = Math.round(this.layout.width / 2);
+    this.spawnBurst(midX, 48, 'sparkle', '#FF6EC7', 10, 'arcade');
+    this.floatingTexts.push({
+      x: midX,
+      y: 36,
+      vy: -8,
+      text: `${tier.label.toUpperCase()}! +${tier.moodStabilityPct}% MOOD`,
+      color: '#FF9AE0',
+      life: 1.8,
+      maxLife: 1.8,
+      floor: 'arcade',
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyTelescope(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.rooftopUnlocked ||
+      this.upgrades.hasTelescope ||
+      this.coins < TELESCOPE_COST
+    ) {
+      return false;
+    }
+    this.coins -= TELESCOPE_COST;
+    this.upgrades.hasTelescope = true;
+    this.shootingStarCooldown = 4;
+    soundEngine.playDecorPlace();
+    const tx = this.layout.telescopeX;
+    this.spawnBurst(tx, 22, 'sparkle', '#FFE875', 10, 3);
+    this.floatingTexts.push({
+      x: Math.max(this.layout.roomLeftX + 40, tx),
+      y: 16,
+      vy: -7,
+      text: 'STARGAZER TELESCOPE INSTALLED! ★',
+      color: '#FFE875',
+      life: 1.9,
+      maxLife: 1.9,
+      floor: 3,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyFirePit(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.rooftopUnlocked ||
+      this.upgrades.hasFirePit ||
+      this.coins < FIRE_PIT_COST
+    ) {
+      return false;
+    }
+    this.coins -= FIRE_PIT_COST;
+    this.upgrades.hasFirePit = true;
+    soundEngine.playDecorPlace();
+    const fx = this.layout.firePitX;
+    this.spawnBurst(fx, 26, 'sparkle', '#FFD27D', 10, 3);
+    this.floatingTexts.push({
+      x: Math.max(this.layout.roomLeftX + 40, fx),
+      y: 16,
+      vy: -7,
+      text: 'COZY FIRE PIT LIT! +10% NIGHT PATIO',
+      color: '#FFD27D',
+      life: 1.9,
+      maxLife: 1.9,
+      floor: 3,
+    });
+    this.saveProgress();
+    this.emitHud();
+    return true;
+  }
+
+  public buyBeehiveBox(): boolean {
+    soundEngine.unlock();
+    if (
+      !this.upgrades.rooftopUnlocked ||
+      this.upgrades.hasBeehiveBox ||
+      this.coins < BEEHIVE_BOX_COST
+    ) {
+      return false;
+    }
+    this.coins -= BEEHIVE_BOX_COST;
+    this.upgrades.hasBeehiveBox = true;
+    this.honeyHarvestTimer = 12;
+    soundEngine.playUpgradeChime();
+    const bx = this.layout.beehiveX;
+    this.spawnBurst(bx, 24, 'sparkle', '#FFE169', 10, 3);
+    this.floatingTexts.push({
+      x: Math.min(this.layout.roomRightX - 48, bx),
+      y: 16,
+      vy: -7,
+      text: 'BEEHIVE BOX! ×1.04 GOLDEN HONEY',
+      color: '#FFE169',
+      life: 2.0,
+      maxLife: 2.0,
+      floor: 3,
+    });
     this.saveProgress();
     this.emitHud();
     return true;
@@ -4284,6 +4666,9 @@ export class DinerEngine {
     this.arcadeVisitors = [];
     this.arcadePlaysCompleted = 0;
     this.arcadeSpawnTimer = 1.6;
+    this.shootingStars = [];
+    this.shootingStarCooldown = 14;
+    this.honeyHarvestTimer = GOLDEN_HONEY_DROP_INTERVAL_SEC;
     this.chefs = [];
     this.waiters = [];
     this.rushActive = false;
@@ -5044,6 +5429,7 @@ export class DinerEngine {
         this.triggerAutoHarvest();
       }
       this.updateRooftopVisitors(dt);
+      this.updateRooftopAtmosphere(dt);
     }
 
     this.applyHorizontalSeparation(dt);
@@ -5055,21 +5441,28 @@ export class DinerEngine {
   private updateUnsatisfaction(dt: number): void {
     const cleanliness = this.getCleanliness();
     const aquariumMult = this.upgrades.decor.aquarium ? 0.8 : 1.0;
+    const arcadeGamersActive =
+      Boolean(this.upgrades.hasArcadeFloor) &&
+      this.arcadeVisitors.some((v) => v.floor === 'arcade');
+    const carpetStabilityPct = arcadeGamersActive
+      ? getArcadeCarpetTier(this.upgrades.arcadeCarpetLevel ?? 0).moodStabilityPct
+      : 0;
+    const carpetDrainMult = 1 - carpetStabilityPct / 100;
     const soundTier = getSoundSystemTier(this.upgrades.soundSystemLevel);
-    const recoveryMult = 1 + soundTier.moodRecoveryPct / 100;
+    const recoveryMult = (1 + soundTier.moodRecoveryPct / 100) * (1 + carpetStabilityPct / 100);
 
     const vomitCount = this.barTrash.filter((t) => t.kind === 'vomit').length;
     const otherTrash = this.barTrash.length - vomitCount;
 
     let delta = 0;
     if (this.pests.length > 0 && (this.customers.length > 0 || this.barCustomers.length > 0)) {
-      delta += this.pests.length * 0.32 * aquariumMult * dt;
+      delta += this.pests.length * 0.32 * aquariumMult * carpetDrainMult * dt;
     }
     if (this.barTrash.length > 0 && this.barCustomers.length > 0) {
-      delta += (vomitCount * 0.32 + otherTrash * 0.14) * aquariumMult * dt;
+      delta += (vomitCount * 0.32 + otherTrash * 0.14) * aquariumMult * carpetDrainMult * dt;
     }
     if (cleanliness < 40) {
-      delta += 0.38 * aquariumMult * dt;
+      delta += 0.38 * aquariumMult * carpetDrainMult * dt;
     }
     if (this.pests.length === 0 && cleanliness >= 60 && this.unsatisfaction > 0) {
       if (this.barTrash.length === 0) {
@@ -5186,6 +5579,7 @@ export class DinerEngine {
       floatingTexts: this.floatingTexts,
       sparkleArcs: this.sparkleArcs,
       emptyPlates: this.emptyPlates,
+      shootingStars: this.shootingStars,
       takeoutCourier: this.takeoutCourier,
       dinerCat: this.dinerCat,
       upgrades: this.upgrades,
@@ -5216,7 +5610,8 @@ export class DinerEngine {
     if (!this.upgrades.rooftopUnlocked || !this.layout.rooftopActive) return;
     // Hard-cap simultaneous 3F rooftop guests (max 4 spread cleanly along the terrace)
     if (this.rooftopVisitors.length >= 4) return;
-    const chance = vipRegular ? 0.75 : isVip ? 0.55 : 0.35;
+    const baseChance = vipRegular ? 0.75 : isVip ? 0.55 : 0.35;
+    const chance = Math.min(0.92, baseChance + (this.upgrades.hasFirePit ? 0.15 : 0));
     if (Math.random() > chance) return;
 
     const {
@@ -5224,23 +5619,27 @@ export class DinerEngine {
       roomRightX,
       rooftopGuitaristX,
       stairsX,
-      stairs2FRightX,
       stairs3FLeftX,
       arcadeActive,
+      firePitX,
     } = this.layout;
-    const minX = arcadeActive ? Math.max(roomLeftX + 26, stairs3FLeftX + 20) : roomLeftX + 20;
+    const leftHatchClearX = Math.max(roomLeftX + 26, stairs3FLeftX + 18);
+    const minX = leftHatchClearX;
     const maxX = Math.max(
       minX + 12,
-      Math.min(
-        rooftopGuitaristX - 14,
-        arcadeActive ? roomRightX - 24 : stairs2FRightX - 16,
-        roomRightX - 24
-      )
+      Math.min(rooftopGuitaristX - 14, roomRightX - 28)
     );
 
-    // Spread guests evenly along the terrace by picking the candidate spot farthest from existing visitors
+    // During Sunset/Night/Rainy shifts with Fire Pit owned, guests love gathering by the cozy flames
+    const cozyFireWeather =
+      this.timeOfDay === 'sunset' ||
+      this.timeOfDay === 'night' ||
+      this.resolvedWeather === 'rainy';
     let targetX = Math.round(minX + Math.random() * (maxX - minX));
-    if (this.rooftopVisitors.length > 0 && maxX > minX + 12) {
+    if (this.upgrades.hasFirePit && cozyFireWeather && Math.random() < 0.45) {
+      const side = Math.random() < 0.5 ? -10 : 10;
+      targetX = Math.round(Math.max(minX, Math.min(maxX, firePitX + side)));
+    } else if (this.rooftopVisitors.length > 0 && maxX > minX + 12) {
       let bestX = targetX;
       let bestMinDist = -1;
       for (let sample = 0; sample < 6; sample++) {
@@ -5257,11 +5656,11 @@ export class DinerEngine {
       targetX = Math.max(minX, Math.min(maxX, bestX));
     }
 
-    // Zig-zag connection: when 3F Arcade is active, climb the left-side 3F loft ladder; otherwise use 2F right stairs
+    // Unified left-side stair column: approach the left stairs on 3F Arcade (or 2F if Arcade not unlocked)
     const startFloor: 2 | 'arcade' = arcadeActive ? 'arcade' : 2;
-    const startX = arcadeActive
-      ? Math.round(Math.max(stairs3FLeftX + 22, Math.min(roomRightX - 24, stairs2FRightX - 8)))
-      : Math.round(Math.max(roomLeftX + 16, Math.min(stairs2FRightX - 18, stairsX + 22)));
+    const startX = Math.round(
+      Math.max(stairsX + 22, Math.min(roomRightX - 24, stairsX + 36))
+    );
     const startY = arcadeActive ? this.layout.arcadeWalkY : this.layout.floor2WalkY;
     this.rooftopVisitors.push({
       id: this.nextRooftopVisitorId++,
@@ -5276,7 +5675,7 @@ export class DinerEngine {
       stateTimer: 0,
       relaxDuration: 6.5 + Math.random() * 3.0,
       walkPhase: Math.random() * Math.PI * 2,
-      facing: arcadeActive ? -1 : 1,
+      facing: -1,
       baseOrderPayout: Math.max(8, baseOrderPayout),
       emoteTimer: 1.4 + Math.random() * 1.4,
       stuckTimer: 0,
@@ -5288,7 +5687,7 @@ export class DinerEngine {
       roomLeftX,
       roomRightX,
       rooftopGuitaristX,
-      stairs2FRightX,
+      stairsX,
       stairs3FLeftX,
       arcadeActive,
     } = this.layout;
@@ -5296,9 +5695,9 @@ export class DinerEngine {
     const walkSpeedLower = 30;
     const lowerFloor: 2 | 'arcade' = arcadeActive ? 'arcade' : 2;
     const lowerWalkY = arcadeActive ? this.layout.arcadeWalkY : this.layout.floor2WalkY;
-    const stairsBaseX = arcadeActive
-      ? Math.round(Math.max(roomLeftX + 12, Math.min(roomRightX - 18, stairs3FLeftX + 7)))
-      : Math.round(Math.max(roomLeftX + 16, Math.min(roomRightX - 12, stairs2FRightX + 6)));
+    const stairsBaseX = Math.round(
+      Math.max(roomLeftX + 12, Math.min(roomRightX - 18, arcadeActive ? stairs3FLeftX + 7 : stairsX + 8))
+    );
 
     for (let i = this.rooftopVisitors.length - 1; i >= 0; i--) {
       const v = this.rooftopVisitors[i];
@@ -5340,14 +5739,14 @@ export class DinerEngine {
           v.floor = lowerFloor;
           const p = v.stateTimer / 0.65;
           v.y = lowerWalkY - p * (lowerWalkY - 10);
-          v.x = stairsBaseX + (arcadeActive ? 0 : p * 4);
-          v.facing = arcadeActive ? 1 : 1;
+          v.x = stairsBaseX;
+          v.facing = 1;
         } else if (v.stateTimer < 0.9) {
           v.floor = 3;
           const p = (v.stateTimer - 0.65) / 0.25;
           v.y = ROOFTOP_LOGICAL_HEIGHT - 4 - p * 4;
-          v.x = stairsBaseX + (arcadeActive ? 2 : 3);
-          v.facing = arcadeActive ? 1 : -1;
+          v.x = stairsBaseX + 2;
+          v.facing = 1;
         } else {
           v.floor = 3;
           v.y = ROOFTOP_LOGICAL_HEIGHT - 8;
@@ -5355,7 +5754,7 @@ export class DinerEngine {
           v.state = 'ENTERING';
           v.stateTimer = 0;
           v.stuckTimer = 0;
-          v.facing = arcadeActive ? 1 : -1;
+          v.facing = 1;
         }
       } else if (v.state === 'ENTERING') {
         v.floor = 3;
@@ -5390,18 +5789,30 @@ export class DinerEngine {
         v.emoteTimer -= dt;
         if (v.emoteTimer <= 0) {
           v.emoteTimer = 2.8 + Math.random() * 2.0;
+          const stargaze = this.timeOfDay === 'night' && Boolean(this.upgrades.hasTelescope);
           this.spawnEmote(
             v.x,
             v.y - 17,
-            this.upgrades.rooftopGuitarist && Math.random() < 0.65
-              ? 'emote_note'
-              : 'emote_happy',
+            stargaze && Math.random() < 0.5
+              ? 'emote_gold_star'
+              : this.upgrades.rooftopGuitarist && Math.random() < 0.65
+                ? 'emote_note'
+                : 'emote_happy',
             3
           );
         }
         if (v.stateTimer >= v.relaxDuration) {
-          const tipRatio = 0.1 + Math.random() * 0.05;
+          const isCozyFireTime =
+            this.timeOfDay === 'sunset' ||
+            this.timeOfDay === 'night' ||
+            this.resolvedWeather === 'rainy';
+          const firePitBonus = this.upgrades.hasFirePit && isCozyFireTime ? 1.35 : 1.0;
+          const tipRatio = (0.1 + Math.random() * 0.05) * firePitBonus;
           const tip = Math.max(2, this.addCoinsWithCarry(v.baseOrderPayout * tipRatio));
+          if (this.upgrades.hasFirePit) {
+            this.unsatisfaction = Math.max(0, this.unsatisfaction - 1);
+            this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+          }
           const textX = Math.max(roomLeftX + 26, Math.min(roomRightX - 26, Math.round(v.x)));
           this.spawnEmote(
             v.x,
@@ -5426,7 +5837,7 @@ export class DinerEngine {
           v.state = 'EXITING';
           v.stateTimer = 0;
           v.stuckTimer = 0;
-          v.facing = arcadeActive ? -1 : 1;
+          v.facing = -1;
           this.saveProgress();
           this.emitHud();
         }
@@ -5461,16 +5872,104 @@ export class DinerEngine {
           const p = v.stateTimer / 0.2;
           v.y = ROOFTOP_LOGICAL_HEIGHT - 8 + p * 4;
           v.x = stairsBaseX + 2;
-          v.facing = arcadeActive ? -1 : -1;
+          v.facing = -1;
         } else if (v.stateTimer < 0.8) {
           v.floor = lowerFloor;
           const p = (v.stateTimer - 0.2) / 0.6;
           v.y = 10 + p * (lowerWalkY - 10);
-          v.x = stairsBaseX + (arcadeActive ? 0 : 4 - p * 4);
-          v.facing = arcadeActive ? 1 : -1;
+          v.x = stairsBaseX;
+          v.facing = 1;
         } else {
           this.rooftopVisitors.splice(i, 1);
         }
+      }
+    }
+  }
+
+  private updateRooftopAtmosphere(dt: number): void {
+    // Advance active Shooting Star streaks across the 4F night sky
+    for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+      const s = this.shootingStars[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.shootingStars.splice(i, 1);
+      }
+    }
+
+    // Brass Telescope: Night Shooting Stars + daytime Skywatching / Comet Sightings so workday players earn value too
+    if (this.upgrades.hasTelescope) {
+      const isNight = this.timeOfDay === 'night';
+      const guestsOnRoof = this.rooftopVisitors.filter((v) => (v.floor ?? 3) === 3);
+      const baseRate = isNight ? 1.0 : 0.6;
+      const rate = baseRate * (guestsOnRoof.length > 0 ? 1.0 : 0.6);
+      this.shootingStarCooldown -= dt * rate;
+      if (this.shootingStarCooldown <= 0) {
+        this.shootingStarCooldown = 18 + Math.random() * 12;
+        if (isNight) {
+          const startX = Math.round(
+            this.layout.roomLeftX + 16 + Math.random() * Math.max(20, this.layout.roomWidth * 0.45)
+          );
+          this.shootingStars.push({
+            x: startX,
+            y: 4 + Math.random() * 5,
+            vx: 48,
+            vy: 14,
+            life: 0.75,
+            maxLife: 0.75,
+          });
+        }
+        const wishTip = this.addCoinsWithCarry(
+          isNight ? 14 + this.level * 2 : 10 + this.level * 1.5
+        );
+        this.unsatisfaction = Math.max(0, this.unsatisfaction - (isNight ? 4 : 2));
+        this.lastEmittedUnsat = Math.round(this.unsatisfaction);
+        for (const g of guestsOnRoof) {
+          this.spawnEmote(g.x, g.y - 18, 'emote_gold_star', 3);
+        }
+        const tx = Math.max(
+          this.layout.roomLeftX + 42,
+          Math.min(this.layout.roomRightX - 42, this.layout.telescopeX + 8)
+        );
+        this.floatingTexts.push({
+          x: tx,
+          y: 16,
+          vy: -6,
+          text: isNight ? `SHOOTING STAR! +$${wishTip} ★` : `SKYWATCH +$${wishTip} ★`,
+          color: isNight ? '#FFF2A8' : '#BCEEFF',
+          life: 1.9,
+          maxLife: 1.9,
+          floor: 3,
+        });
+        soundEngine.playServeTick();
+        this.saveProgress();
+        this.emitHud();
+      }
+    }
+
+    // Beehive Box: during Sunny weather, periodically harvest Golden Honey bonus drop
+    if (this.upgrades.hasBeehiveBox && this.resolvedWeather === 'sunny') {
+      this.honeyHarvestTimer -= dt;
+      if (this.honeyHarvestTimer <= 0) {
+        this.honeyHarvestTimer = GOLDEN_HONEY_DROP_INTERVAL_SEC;
+        const honeyCoins = this.addCoinsWithCarry(18 + this.level * 3);
+        const bx = this.layout.beehiveX;
+        this.spawnBurst(bx, 26, 'coin', '#FFE169', 5, 3);
+        this.spawnBurst(bx, 24, 'sparkle', '#FFF3B0', 4, 3);
+        this.floatingTexts.push({
+          x: Math.min(this.layout.roomRightX - 42, Math.max(this.layout.roomLeftX + 42, bx)),
+          y: 18,
+          vy: -6,
+          text: `GOLDEN HONEY +$${honeyCoins}`,
+          color: '#FFE169',
+          life: 1.8,
+          maxLife: 1.8,
+          floor: 3,
+        });
+        soundEngine.playCoinChime();
+        this.saveProgress();
+        this.emitHud();
       }
     }
   }
@@ -5497,12 +5996,30 @@ export class DinerEngine {
     if (this.upgrades.hasClawMachine && !claimed.has(-1)) {
       open.push(-1);
     }
+    if (this.upgrades.hasDancePad && !claimed.has(-2)) {
+      open.push(-2);
+    }
+    if (this.upgrades.hasPinballMachine && !claimed.has(-3)) {
+      open.push(-3);
+    }
+    if (this.upgrades.hasBasketballHoop && !claimed.has(-4)) {
+      open.push(-4);
+    }
     return open;
   }
 
   private getArcadeMachineX(machineIndex: number): number {
     if (machineIndex === -1) {
       return this.clampToRoomX(this.layout.clawMachineX, 14);
+    }
+    if (machineIndex === -2) {
+      return this.clampToRoomX(this.layout.dancePadX, 14);
+    }
+    if (machineIndex === -3) {
+      return this.clampToRoomX(this.layout.pinballX, 14);
+    }
+    if (machineIndex === -4) {
+      return this.clampToRoomX(this.layout.basketballX, 14);
     }
     const raw =
       this.layout.arcadeCabinetPositions[machineIndex] ??
@@ -5516,20 +6033,27 @@ export class DinerEngine {
       MIN_ARCADE_CABINETS,
       Math.min(MAX_ARCADE_CABINETS, this.upgrades.arcadeCabinets ?? MIN_ARCADE_CABINETS)
     );
-    const maxOnFloor = cabCount + 2;
+    const specialCount =
+      (this.upgrades.hasClawMachine ? 1 : 0) +
+      (this.upgrades.hasDancePad ? 1 : 0) +
+      (this.upgrades.hasPinballMachine ? 1 : 0) +
+      (this.upgrades.hasBasketballHoop ? 1 : 0);
+    const maxOnFloor = Math.min(10, cabCount + specialCount + 2);
     const openMachines = this.getOpenArcadeMachines();
     if (openMachines.length === 0 || this.arcadeVisitors.length >= maxOnFloor) {
-      this.arcadeSpawnTimer = 1.2;
+      this.arcadeSpawnTimer = 1.1;
       return;
     }
 
-    this.arcadeSpawnTimer -= dt * (this.rushActive ? 1.3 : 1);
+    const neonBoost = this.upgrades.hasArcadeNeonSign ? ARCADE_NEON_ARRIVAL_BONUS : 1.0;
+    this.arcadeSpawnTimer -= dt * neonBoost * (this.rushActive ? 1.3 : 1);
     if (this.arcadeSpawnTimer <= 0) {
       const machineIndex = openMachines[Math.floor(Math.random() * openMachines.length)];
+      // Enter via unified left-side stair column (aligned directly above 1F -> 2F stairs)
       const stairsBaseX = Math.round(
         Math.max(
-          this.layout.roomLeftX + 16,
-          Math.min(this.layout.roomRightX - 10, this.layout.stairs2FRightX + 6)
+          this.layout.roomLeftX + 12,
+          Math.min(this.layout.roomRightX - 18, this.layout.stairsX + 7)
         )
       );
       this.arcadeVisitors.push({
@@ -5544,21 +6068,24 @@ export class DinerEngine {
         stateTimer: 0,
         playDuration: 10.0 + Math.random() * 4.0,
         walkPhase: Math.random() * 4,
-        facing: 'left',
+        facing: 'right',
         emoteTimer: 2.6 + Math.random() * 2.2,
         stuckTimer: 0,
         hopTimer: 0,
       });
-      this.arcadeSpawnTimer = 2.6 + Math.random() * 2.0;
+      const totalMachines = cabCount + specialCount;
+      const baseSpawn = Math.max(1.75, 3.1 - Math.max(0, totalMachines - 2) * 0.16);
+      this.arcadeSpawnTimer = baseSpawn + Math.random() * 1.1;
     }
   }
 
   private updateArcadeVisitors(dt: number): void {
     const walkSpeed = 30;
+    // Unified left-side stair column for 2F <-> 3F Arcade transitions
     const stairsBaseX = Math.round(
       Math.max(
-        this.layout.roomLeftX + 16,
-        Math.min(this.layout.roomRightX - 10, this.layout.stairs2FRightX + 6)
+        this.layout.roomLeftX + 12,
+        Math.min(this.layout.roomRightX - 18, this.layout.stairsX + 7)
       )
     );
     const tokenX = this.clampToRoomX(this.layout.tokenMachineX, 12);
@@ -5581,13 +6108,16 @@ export class DinerEngine {
         } else if (v.stateTimer < 0.8) {
           v.floor = 'arcade';
           const p = (v.stateTimer - 0.55) / 0.25;
-          v.y = ARCADE_FLOOR_LOGICAL_HEIGHT - 2 - p * (ARCADE_FLOOR_LOGICAL_HEIGHT - 2 - this.layout.arcadeWalkY);
-          v.x = stairsBaseX + 2;
-          v.facing = 'left';
+          v.y =
+            ARCADE_FLOOR_LOGICAL_HEIGHT -
+            2 -
+            p * (ARCADE_FLOOR_LOGICAL_HEIGHT - 2 - this.layout.arcadeWalkY);
+          v.x = stairsBaseX + 3;
+          v.facing = 'right';
         } else {
           v.floor = 'arcade';
           v.y = this.layout.arcadeWalkY;
-          v.x = stairsBaseX;
+          v.x = stairsBaseX + 4;
           v.state = 'WALKING_TO_TOKENS';
           v.stateTimer = 0;
           v.stuckTimer = 0;
@@ -5600,7 +6130,7 @@ export class DinerEngine {
         if (Math.abs(dx) <= walkSpeed * dt + 1.5 || v.stateTimer > 4.0) {
           v.x = tokenX;
           v.y = this.layout.arcadePlayY + 2;
-          v.facing = 'left';
+          v.facing = 'right';
           v.state = 'GETTING_TOKENS';
           v.stateTimer = 0;
           v.stuckTimer = 0;
@@ -5653,38 +6183,68 @@ export class DinerEngine {
         v.y = this.layout.arcadePlayY;
         v.emoteTimer -= dt;
         if (v.emoteTimer <= 0) {
-          v.emoteTimer = 3.2 + Math.random() * 2.4;
-          const roll = Math.random();
-          this.spawnEmote(
-            v.x,
-            v.y - 18,
-            roll < 0.4 ? 'emote_gold_star' : roll < 0.75 ? 'emote_note' : 'emote_happy',
-            'arcade'
-          );
+          v.emoteTimer = 3.0 + Math.random() * 2.2;
+          if (v.machineIndex === -2) {
+            this.spawnEmote(v.x, v.y - 18, 'emote_note', 'arcade');
+          } else if (v.machineIndex === -4) {
+            this.spawnEmote(v.x, v.y - 18, 'emote_gold_star', 'arcade');
+            this.spawnBurst(v.x, v.y - 14, 'sparkle', '#FFB36B', 3, 'arcade');
+          } else {
+            const roll = Math.random();
+            this.spawnEmote(
+              v.x,
+              v.y - 18,
+              roll < 0.4 ? 'emote_gold_star' : roll < 0.75 ? 'emote_note' : 'emote_happy',
+              'arcade'
+            );
+          }
         }
         if (v.stateTimer >= v.playDuration) {
           const revTier = getArcadeRevenueTier(this.upgrades.arcadeRevenueLevel ?? 1);
           const isClaw = v.machineIndex === -1;
-          const jackpotChance = isClaw ? CLAW_JACKPOT_CHANCE : ARCADE_JACKPOT_CHANCE;
+          const isDancePad = v.machineIndex === -2;
+          const isPinball = v.machineIndex === -3;
+          const isBasketball = v.machineIndex === -4;
+          const boardBonus = this.upgrades.hasHighScoreBoard
+            ? HIGH_SCORE_BOARD_JACKPOT_BONUS
+            : 0;
+          const jackpotChance =
+            (isClaw ? CLAW_JACKPOT_CHANCE : ARCADE_JACKPOT_CHANCE) + boardBonus;
           const isJackpot = Math.random() < jackpotChance;
           const prestigeMult =
             1 + Math.max(0, this.prestigeLevel) * (PRESTIGE_TIP_BONUS_PER_LEVEL_PCT / 100);
           const goldenMult = this.goldenReviewRemainingSec > 0 ? GOLDEN_REVIEW_MULTIPLIER : 1;
           const vipMult = v.isVip ? VIP_TIP_MULTIPLIER : 1;
+          const machineMult = isClaw
+            ? CLAW_PAYOUT_MULTIPLIER
+            : isDancePad
+              ? DANCE_PAD_PAYOUT_MULTIPLIER
+              : isPinball
+                ? PINBALL_PAYOUT_MULTIPLIER
+                : isBasketball
+                  ? BASKETBALL_PAYOUT_MULTIPLIER
+                  : 1;
+          const swishBonus =
+            isBasketball && Math.random() < 0.55 ? 1 + BASKETBALL_SWISH_BONUS_PCT / 100 : 1;
+          const carpetPayoutMult =
+            1 + getArcadeCarpetTier(this.upgrades.arcadeCarpetLevel ?? 0).payoutBonusPct / 100;
           const basePay =
             revTier.basePayout *
-            (isClaw ? CLAW_PAYOUT_MULTIPLIER : 1) *
+            machineMult *
+            swishBonus *
+            carpetPayoutMult *
             prestigeMult *
             goldenMult *
             vipMult;
           const jackpotExtra = isJackpot
-            ? revTier.jackpotBonus * (isClaw ? 1.25 : 1) * prestigeMult
+            ? revTier.jackpotBonus * (isClaw ? 1.25 : 1) * carpetPayoutMult * prestigeMult
             : 0;
           const payout = this.addCoinsWithCarry(basePay + jackpotExtra);
 
           this.arcadePlaysCompleted += 1;
           this.lifetimeCustomersServed += 1;
-          this.unsatisfaction = Math.max(0, this.unsatisfaction - ARCADE_MOOD_BOOST);
+          const moodGain = isJackpot ? ARCADE_JACKPOT_MOOD_BOOST : ARCADE_MOOD_BOOST;
+          this.unsatisfaction = Math.max(0, this.unsatisfaction - moodGain);
           this.lastEmittedUnsat = Math.round(this.unsatisfaction);
 
           const leveledUp = this.grantXpAndCheckLevel(isJackpot ? 26 : 16);
@@ -5701,27 +6261,47 @@ export class DinerEngine {
             Math.min(this.layout.roomRightX - 34, Math.round(v.x))
           );
           if (isJackpot) {
-            this.spawnEmote(v.x, v.y - 19, 'emote_gold_star', 'arcade');
+            const jackpotLabel = isClaw
+              ? `CLAW PRIZE! +$${payout} ★`
+              : isDancePad
+                ? `PERFECT COMBO! +$${payout} ♪`
+                : isPinball
+                  ? `MULTIBALL! +$${payout} ★`
+                  : isBasketball
+                    ? `BUZZER BEATER! +$${payout} ★`
+                    : `HIGH SCORE! +$${payout} ★`;
+            this.spawnEmote(
+              v.x,
+              v.y - 19,
+              isDancePad ? 'emote_note' : 'emote_gold_star',
+              'arcade'
+            );
             this.spawnBurst(v.x, v.y - 12, 'sparkle', '#FFE875', 8, 'arcade');
             this.spawnBurst(v.x, v.y - 10, 'coin', '#FFE169', 6, 'arcade');
             this.floatingTexts.push({
               x: clampedTextX,
               y: v.y - 20,
               vy: -10,
-              text: isClaw ? `CLAW PRIZE! +$${payout} ★` : `HIGH SCORE! +$${payout} ★`,
+              text: jackpotLabel,
               color: '#FFE875',
               life: 1.75,
               maxLife: 1.75,
               floor: 'arcade',
             });
           } else {
+            const normalLabel =
+              isBasketball && swishBonus > 1
+                ? `SWISH! +$${payout}`
+                : isDancePad
+                  ? `+$${payout} GROOVE ♪`
+                  : `+$${payout} ARCADE`;
             this.spawnBurst(v.x, v.y - 10, 'coin', '#FFE169', 4, 'arcade');
             this.floatingTexts.push({
               x: clampedTextX,
               y: v.y - 18,
               vy: -10,
-              text: `+$${payout} ARCADE`,
-              color: '#7CE8FF',
+              text: normalLabel,
+              color: isBasketball && swishBonus > 1 ? '#FFB36B' : '#7CE8FF',
               life: 1.3,
               maxLife: 1.3,
               floor: 'arcade',
@@ -5732,7 +6312,7 @@ export class DinerEngine {
           v.state = 'EXITING';
           v.stateTimer = 0;
           v.stuckTimer = 0;
-          v.facing = 'right';
+          v.facing = 'left';
           this.saveProgress();
           this.emitHud();
         }
@@ -5740,10 +6320,10 @@ export class DinerEngine {
         v.floor = 'arcade';
         v.y = this.layout.arcadeWalkY;
         v.walkPhase += dt;
-        const dx = stairsBaseX - v.x;
+        const dx = stairsBaseX + 3 - v.x;
         const maxTraversalSec = Math.max(8, this.layout.roomWidth / walkSpeed + 4.0);
         if (Math.abs(dx) <= walkSpeed * dt + 2) {
-          v.x = stairsBaseX;
+          v.x = stairsBaseX + 3;
           v.state = 'CLIMBING_DOWN';
           v.stateTimer = 0;
           v.stuckTimer = 0;
@@ -5765,14 +6345,16 @@ export class DinerEngine {
         if (v.stateTimer < 0.2) {
           v.floor = 'arcade';
           const p = v.stateTimer / 0.2;
-          v.y = this.layout.arcadeWalkY + p * (ARCADE_FLOOR_LOGICAL_HEIGHT - this.layout.arcadeWalkY);
-          v.x = stairsBaseX + 2;
+          v.y =
+            this.layout.arcadeWalkY +
+            p * (ARCADE_FLOOR_LOGICAL_HEIGHT - this.layout.arcadeWalkY);
+          v.x = stairsBaseX + 3;
         } else if (v.stateTimer < 0.7) {
           v.floor = 2;
           const p = (v.stateTimer - 0.2) / 0.5;
           v.y = 12 + p * (this.layout.floor2WalkY - 12);
           v.x = stairsBaseX + 3 - p * 3;
-          v.facing = 'left';
+          v.facing = 'right';
         } else {
           this.arcadeVisitors.splice(i, 1);
         }
@@ -9758,6 +10340,18 @@ export class DinerEngine {
         Math.min(MAX_ARCADE_REVENUE_LEVEL, this.upgrades.arcadeRevenueLevel ?? 1)
       ),
       arcadePlaysCompleted: this.arcadePlaysCompleted,
+      hasDancePad: Boolean(this.upgrades.hasDancePad),
+      hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
+      hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+      hasArcadeNeonSign: Boolean(this.upgrades.hasArcadeNeonSign),
+      hasHighScoreBoard: Boolean(this.upgrades.hasHighScoreBoard),
+      arcadeCarpetLevel: Math.max(
+        0,
+        Math.min(MAX_ARCADE_CARPET_LEVEL, this.upgrades.arcadeCarpetLevel ?? 0)
+      ),
+      hasTelescope: Boolean(this.upgrades.hasTelescope),
+      hasFirePit: Boolean(this.upgrades.hasFirePit),
+      hasBeehiveBox: Boolean(this.upgrades.hasBeehiveBox),
     };
   }
 
@@ -9804,6 +10398,15 @@ export class DinerEngine {
     const f1OrdersPerMin = Math.min(this.upgrades.tableCount * 4.2, f1KitchenThroughput);
     let rate = avgF1Dish * f1OrdersPerMin;
 
+    // Takeout / Delivery Window passive contribution
+    if ((this.upgrades.takeoutWindowLevel ?? 0) > 0) {
+      const takeoutTier = getTakeoutWindowTier(this.upgrades.takeoutWindowLevel ?? 0);
+      if (takeoutTier.spawnIntervalSec > 0) {
+        const takeoutPerMin = 60 / (takeoutTier.spawnIntervalSec + 8);
+        rate += avgF1Dish * (1 + takeoutTier.feeBonusPct / 100) * takeoutPerMin;
+      }
+    }
+
     if (this.upgrades.secondFloorUnlocked) {
       const f2Dishes = getUnlockedBarDishes(this.upgrades.barMenuLevel);
       const avgF2Dish =
@@ -9835,6 +10438,41 @@ export class DinerEngine {
       const f2BarThroughput = (60 / Math.max(0.8, barMixSec + 1.2)) * this.upgrades.bartenderCount;
       const f2OrdersPerMin = Math.min(this.upgrades.barSeatCount * 3.4, f2BarThroughput);
       rate += avgF2Dish * f2OrdersPerMin;
+
+      // 3F Retro Arcade passive contribution
+      if (this.upgrades.hasArcadeFloor) {
+        const cabCount = Math.max(
+          MIN_ARCADE_CABINETS,
+          Math.min(MAX_ARCADE_CABINETS, this.upgrades.arcadeCabinets ?? MIN_ARCADE_CABINETS)
+        );
+        const specialCount =
+          (this.upgrades.hasClawMachine ? 1 : 0) +
+          (this.upgrades.hasDancePad ? 1 : 0) +
+          (this.upgrades.hasPinballMachine ? 1 : 0) +
+          (this.upgrades.hasBasketballHoop ? 1 : 0);
+        const totalMachines = cabCount + specialCount;
+        const revTier = getArcadeRevenueTier(this.upgrades.arcadeRevenueLevel ?? 1);
+        const carpetMult =
+          1 + getArcadeCarpetTier(this.upgrades.arcadeCarpetLevel ?? 0).payoutBonusPct / 100;
+        const neonMult = this.upgrades.hasArcadeNeonSign ? ARCADE_NEON_ARRIVAL_BONUS : 1.0;
+        const avgSpawnSec =
+          Math.max(1.75, 3.1 - Math.max(0, totalMachines - 2) * 0.16) + 0.55;
+        const playsPerMin = Math.min(totalMachines * 2.5, (60 / avgSpawnSec) * neonMult);
+        const jackpotChance =
+          ARCADE_JACKPOT_CHANCE +
+          (this.upgrades.hasHighScoreBoard ? HIGH_SCORE_BOARD_JACKPOT_BONUS : 0);
+        const avgMachineMult =
+          (cabCount +
+            (this.upgrades.hasClawMachine ? CLAW_PAYOUT_MULTIPLIER : 0) +
+            (this.upgrades.hasDancePad ? DANCE_PAD_PAYOUT_MULTIPLIER : 0) +
+            (this.upgrades.hasPinballMachine ? PINBALL_PAYOUT_MULTIPLIER : 0) +
+            (this.upgrades.hasBasketballHoop ? BASKETBALL_PAYOUT_MULTIPLIER * 1.14 : 0)) /
+          Math.max(1, totalMachines);
+        const avgArcadePay =
+          (revTier.basePayout * avgMachineMult + revTier.jackpotBonus * jackpotChance) *
+          carpetMult;
+        rate += avgArcadePay * playsPerMin;
+      }
     }
     return Math.max(24, rate);
   }
@@ -10331,6 +10969,53 @@ export class DinerEngine {
               )
             )
           ),
+          hasDancePad:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasDancePad ?? parsed.upgrades.hasDancePad),
+          hasPinballMachine:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasPinballMachine ?? parsed.upgrades.hasPinballMachine),
+          hasBasketballHoop:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasBasketballHoop ?? parsed.upgrades.hasBasketballHoop),
+          hasArcadeNeonSign:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasArcadeNeonSign ?? parsed.upgrades.hasArcadeNeonSign),
+          hasHighScoreBoard:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor) &&
+            Boolean(parsed.hasHighScoreBoard ?? parsed.upgrades.hasHighScoreBoard),
+          arcadeCarpetLevel:
+            secondFloorUnlocked &&
+            Boolean(parsed.hasArcadeFloor ?? parsed.upgrades.hasArcadeFloor)
+              ? Math.max(
+                  0,
+                  Math.min(
+                    MAX_ARCADE_CARPET_LEVEL,
+                    Math.floor(
+                      typeof parsed.arcadeCarpetLevel === 'number'
+                        ? parsed.arcadeCarpetLevel
+                        : parsed.upgrades.arcadeCarpetLevel ?? 0
+                    )
+                  )
+                )
+              : 0,
+          hasTelescope:
+            secondFloorUnlocked &&
+            Boolean(parsed.upgrades.rooftopUnlocked) &&
+            Boolean(parsed.hasTelescope ?? parsed.upgrades.hasTelescope),
+          hasFirePit:
+            secondFloorUnlocked &&
+            Boolean(parsed.upgrades.rooftopUnlocked) &&
+            Boolean(parsed.hasFirePit ?? parsed.upgrades.hasFirePit),
+          hasBeehiveBox:
+            secondFloorUnlocked &&
+            Boolean(parsed.upgrades.rooftopUnlocked) &&
+            Boolean(parsed.hasBeehiveBox ?? parsed.upgrades.hasBeehiveBox),
         };
       }
 
@@ -10347,7 +11032,12 @@ export class DinerEngine {
           this.upgrades.rooftopUnlocked,
           Boolean(this.upgrades.hasArcadeFloor),
           this.upgrades.arcadeCabinets ?? MIN_ARCADE_CABINETS,
-          Boolean(this.upgrades.hasClawMachine)
+          Boolean(this.upgrades.hasClawMachine),
+          {
+            hasDancePad: Boolean(this.upgrades.hasDancePad),
+            hasPinballMachine: Boolean(this.upgrades.hasPinballMachine),
+            hasBasketballHoop: Boolean(this.upgrades.hasBasketballHoop),
+          }
         );
         this.trimBloatedGuestQueues();
         this.clampAllEntitiesToRoomBounds();

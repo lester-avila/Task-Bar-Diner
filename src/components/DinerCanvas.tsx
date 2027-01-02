@@ -138,7 +138,7 @@ export function DinerCanvas({
       ref={containerRef}
       style={{ height: `${cssHeight}px` }}
       aria-hidden={viewMode === 'pill'}
-      className={`fixed bottom-0 left-0 right-0 z-20 w-full overflow-hidden bg-transparent select-none pointer-events-none ${
+      className={`fixed bottom-0 left-0 right-0 z-10 w-full overflow-hidden bg-transparent select-none pointer-events-none ${
         viewMode === 'pill' ? 'opacity-0' : ''
       }`}
     >

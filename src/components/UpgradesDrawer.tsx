@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import {
   APP_VERSION,
+  ARCADE_NEON_SIGN_COST,
   ARCADE_UNLOCK_COST,
   ARCADE_UNLOCK_LEVEL,
   AUTO_HARVESTER_COST,
@@ -58,6 +59,8 @@ import {
   BAR_SPEED_TIERS,
   BAR_TRASH_UNLOCK_LEVEL,
   BAR_WALL_OPTIONS,
+  BASKETBALL_HOOP_COST,
+  BEEHIVE_BOX_COST,
   BOUNCER_HIRE_COST,
   BOUNCER_MAX_SHIFT_SEC,
   BOUNCER_PERMANENT_COST,
@@ -71,6 +74,7 @@ import {
   CLEANER_SHIFT_DURATION_SEC,
   CLAW_MACHINE_COST,
   DANCE_FLOOR_TIERS,
+  DANCE_PAD_COST,
   DECOR_ITEMS,
   DINER_CAT_COST,
   DISH_ORDER,
@@ -79,10 +83,10 @@ import {
   EXTERMINATOR_HIRE_COST,
   EXTERMINATOR_MAX_SHIFT_SEC,
   EXTERMINATOR_TIERS,
+  FIRE_PIT_COST,
   FLOOR_OPTIONS,
   getBarSpeedTier,
   getDanceFloorTier,
-  getDinerCssHeight,
   getDishMasteryBonusPct,
   getDishMasteryStars,
   getExterminatorTier,
@@ -94,8 +98,11 @@ import {
   getStorefrontTheme,
   getTakeoutWindowTier,
   getWaiterTrayTier,
+  GOLDEN_HONEY_BONUS_PCT,
+  HIGH_SCORE_BOARD_COST,
   MASTERY_STAR_THRESHOLDS,
   MAX_ARCADE_CABINETS,
+  MAX_ARCADE_CARPET_LEVEL,
   MAX_ARCADE_REVENUE_LEVEL,
   MAX_BAR_SEATS,
   MAX_BARTENDERS,
@@ -107,6 +114,7 @@ import {
   MAX_WAITER_TRAY_LEVEL,
   MAX_WAITERS,
   MENU_TIERS,
+  PINBALL_MACHINE_COST,
   PRESTIGE_MIN_LEVEL,
   PRESTIGE_TIP_BONUS_PER_LEVEL_PCT,
   RAT_TRAP_CHARGES,
@@ -136,9 +144,9 @@ import {
   STAIRS_UNLOCK_LEVEL,
   STOREFRONT_THEMES,
   STOVE_TIERS,
-  STRIP_CSS_HEIGHT,
   TABLE_DESIGN_OPTIONS,
   TABLE_TIERS,
+  TELESCOPE_COST,
   TRAP_MAX_ACTIVE_PER_KIND,
   UNIFORM_OPTIONS,
   UNSATISFACTION_WALKOUT_GAIN,
@@ -243,6 +251,15 @@ interface UpgradesDrawerProps {
   onBuyArcadeCabinet: () => void;
   onBuyClawMachine: () => void;
   onBuyArcadeRevenue: () => void;
+  onBuyDancePad: () => void;
+  onBuyPinballMachine: () => void;
+  onBuyBasketballHoop: () => void;
+  onBuyArcadeNeonSign: () => void;
+  onBuyHighScoreBoard: () => void;
+  onBuyArcadeCarpet: () => void;
+  onBuyTelescope: () => void;
+  onBuyFirePit: () => void;
+  onBuyBeehiveBox: () => void;
   onPrestigeNewBranch: (theme: StorefrontThemeId) => void;
 }
 
@@ -334,7 +351,6 @@ export function UpgradesDrawer({
   activeTab,
   onTabChange,
   hud,
-  viewMode = 'full',
   onClose,
   onBuyChefSpeed,
   onBuyTipJar,
@@ -398,6 +414,15 @@ export function UpgradesDrawer({
   onBuyArcadeCabinet,
   onBuyClawMachine,
   onBuyArcadeRevenue,
+  onBuyDancePad,
+  onBuyPinballMachine,
+  onBuyBasketballHoop,
+  onBuyArcadeNeonSign,
+  onBuyHighScoreBoard,
+  onBuyArcadeCarpet,
+  onBuyTelescope,
+  onBuyFirePit,
+  onBuyBeehiveBox,
   onPrestigeNewBranch,
 }: UpgradesDrawerProps) {
   const [confirmReset, setConfirmReset] = useState(false);
@@ -628,21 +653,6 @@ export function UpgradesDrawer({
       : []),
   ];
 
-  const fullStripHeight = getDinerCssHeight(
-    hud.secondFloorUnlocked,
-    hud.hasArcadeFloor,
-    hud.rooftopUnlocked
-  );
-  const drawerStyle: CSSProperties =
-    viewMode === 'pill'
-      ? { bottom: '58px', maxHeight: 'calc(100vh - 76px)' }
-      : viewMode === 'compact'
-        ? { bottom: `${STRIP_CSS_HEIGHT + 60}px`, maxHeight: 'calc(100vh - 236px)' }
-        : {
-            bottom: `min(${fullStripHeight + 60}px, calc(100vh - 360px))`,
-            maxHeight: 'min(480px, calc(100vh - 140px))',
-          };
-
   const rooftopFloorTag = hud.hasArcadeFloor ? '4F' : '3F';
 
   const weatherLabel =
@@ -662,18 +672,25 @@ export function UpgradesDrawer({
           : 'Night';
 
   return (
-    <aside
-      id="diner-upgrades-drawer"
-      aria-label="Diner Management"
-      aria-hidden={!isOpen}
-      style={drawerStyle}
-      className={`fixed left-1/2 -translate-x-1/2 z-30 w-[min(560px,calc(100vw-32px))] overflow-y-auto rounded-xl border border-[#D7C4AE] bg-[#FAF5EC] text-[#2B1D17] shadow-[0_14px_34px_rgba(43,29,23,0.16)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        isOpen
-          ? 'translate-y-0 opacity-100 pointer-events-auto'
-          : 'translate-y-3 opacity-0 pointer-events-none'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-[#E7DAC8] px-4 py-2.5">
+    <>
+      {isOpen && (
+        <div
+          aria-hidden="true"
+          onClick={onClose}
+          className="fixed inset-0 z-40 bg-transparent"
+        />
+      )}
+      <aside
+        id="diner-upgrades-drawer"
+        aria-label="Diner Management"
+        aria-hidden={!isOpen}
+        className={`fixed left-1/2 top-1/2 -translate-x-1/2 z-50 flex flex-col overflow-hidden w-[min(580px,calc(100vw-32px))] max-h-[min(78vh,calc(100vh-110px))] rounded-xl border border-[#CBB49A] bg-[#FAF5EC] text-[#2B1D17] shadow-2xl transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          isOpen
+            ? '-translate-y-1/2 opacity-100 pointer-events-auto'
+            : '-translate-y-[47%] opacity-0 pointer-events-none'
+        }`}
+      >
+        <div className="shrink-0 flex items-center justify-between gap-2 border-b border-[#E7DAC8] px-4 py-2.5">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           {editingName ? (
             <input
@@ -686,6 +703,7 @@ export function UpgradesDrawer({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') commitDinerName();
                 if (e.key === 'Escape') {
+                  e.stopPropagation();
                   setNameDraft(hud.dinerName);
                   setEditingName(false);
                 }
@@ -840,7 +858,7 @@ export function UpgradesDrawer({
       </div>
 
       {showBackup && (
-        <div className="border-b border-[#E7DAC8] bg-[#F5EDE0] px-4 py-2.5 space-y-2">
+        <div className="shrink-0 border-b border-[#E7DAC8] bg-[#F5EDE0] px-4 py-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold text-[#2B1D17]">
               Save Backup &amp; Desktop Transfer
@@ -898,8 +916,12 @@ export function UpgradesDrawer({
         </div>
       )}
 
-      <div className="border-b border-[#E7DAC8] bg-[#F3EBDE] px-4 py-1.5">
-        <div role="tablist" aria-label="Diner management sections" className="grid grid-cols-5 gap-1">
+      <div className="shrink-0 border-b border-[#E7DAC8] bg-[#F3EBDE] px-4 py-1.5">
+        <div
+          role="tablist"
+          aria-label="Diner management sections"
+          className="grid grid-cols-3 sm:grid-cols-6 gap-1"
+        >
           {tabs.map((tab) => {
             const selected = activeTab === tab.id;
             return (
@@ -942,6 +964,7 @@ export function UpgradesDrawer({
         </div>
       </div>
 
+      <div className="min-h-0 flex-1 overflow-y-auto">
       {activeTab === 'upgrades' && (
         <div className="divide-y divide-[#E7DAC8] px-4">
           <div className="py-3">
@@ -1542,7 +1565,7 @@ export function UpgradesDrawer({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
                         <span className="text-xs font-semibold text-[#2B1D17] truncate">
-                          3F Auto-Harvester Sprinkler
+                          {rooftopFloorTag} Auto-Harvester Sprinkler
                         </span>
                         {hud.hasAutoHarvester && (
                           <Check size={11} className="shrink-0 text-[#3A8446]" />
@@ -1577,7 +1600,7 @@ export function UpgradesDrawer({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
                         <span className="text-xs font-semibold text-[#2B1D17] truncate">
-                          3F Rooftop Planters
+                          {rooftopFloorTag} Rooftop Planters
                         </span>
                         <span className="font-mono text-[10px] text-[#4E6E54] whitespace-nowrap">
                           Lv.{hud.rooftopPlanterLevel}/{MAX_ROOFTOP_PLANTER_LEVEL}
@@ -1609,6 +1632,85 @@ export function UpgradesDrawer({
                       ? 'Maxed'
                       : `$${hud.nextRooftopPlanterCost.toLocaleString()}`}
                   </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    {
+                      key: 'telescope',
+                      label: 'Brass Telescope',
+                      icon: Star,
+                      iconClass: 'text-[#C68A1E]',
+                      owned: hud.hasTelescope,
+                      canBuy: hud.canBuyTelescope,
+                      cost: TELESCOPE_COST,
+                      sub: 'Night stars & day skywatch tips',
+                      onClick: onBuyTelescope,
+                    },
+                    {
+                      key: 'fire-pit',
+                      label: 'Cozy Fire Pit',
+                      icon: Flame,
+                      iconClass: 'text-[#D46224]',
+                      owned: hud.hasFirePit,
+                      canBuy: hud.canBuyFirePit,
+                      cost: FIRE_PIT_COST,
+                      sub: '+35% evening/rain patio tips & +15% visits',
+                      onClick: onBuyFirePit,
+                    },
+                    {
+                      key: 'beehive',
+                      label: 'Beehive Box',
+                      icon: Sun,
+                      iconClass: 'text-[#C98816]',
+                      owned: hud.hasBeehiveBox,
+                      canBuy: hud.canBuyBeehiveBox,
+                      cost: BEEHIVE_BOX_COST,
+                      sub: `×1.0${GOLDEN_HONEY_BONUS_PCT} Golden Honey + Sunny drops`,
+                      onClick: onBuyBeehiveBox,
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        disabled={item.owned || !item.canBuy}
+                        onClick={item.onClick}
+                        className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                          item.owned
+                            ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                            : item.canBuy
+                              ? 'border-[#D5C0A7] bg-white text-[#2B1D17] hover:border-[#8CB885] hover:bg-[#F7FCF6] cursor-pointer'
+                              : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                        }`}
+                      >
+                        <div className="w-full min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="flex items-center gap-1 text-[11px] font-semibold truncate">
+                              <Icon size={11} className={`${item.iconClass} shrink-0`} aria-hidden="true" />
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {item.owned && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                          </div>
+                          <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5E6E61] line-clamp-2">
+                            {item.sub}
+                          </div>
+                        </div>
+                        <div
+                          className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                            item.owned
+                              ? 'text-[#3A8446]'
+                              : item.canBuy
+                                ? 'text-[#2E7239]'
+                                : 'text-[#9B8776]'
+                          }`}
+                        >
+                          {item.owned ? 'Installed' : `$${item.cost.toLocaleString()}`}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ) : (
@@ -2202,7 +2304,7 @@ export function UpgradesDrawer({
                       </h3>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-[#5C4E73]">
-                      Expand upward with a glowing self-serve retro arcade! Guests climb the right-side 2F stairs, grab tokens, play CRT cabinets &amp; a Claw Machine for High-Score Jackpots, and boost overall mood with zero extra staff.
+                      Expand upward with a glowing self-serve retro arcade! Guests climb the left-side 2F stairs, grab tokens, play CRT cabinets, Dance Pad, Pinball &amp; Basketball for High-Score Jackpots, and boost overall mood with zero extra staff.
                     </p>
                   </div>
                 </div>
@@ -2350,6 +2452,200 @@ export function UpgradesDrawer({
                     </span>
                   </button>
                 </div>
+
+                <div className="mt-2 grid grid-cols-3 gap-1.5">
+                  {[
+                    {
+                      key: 'dance-pad',
+                      label: 'Dance Pad',
+                      sub: 'DDR rhythm · 1.35× pay & ♪',
+                      owned: hud.hasDancePad,
+                      canBuy: hud.canBuyDancePad,
+                      cost: DANCE_PAD_COST,
+                      onClick: onBuyDancePad,
+                    },
+                    {
+                      key: 'pinball',
+                      label: 'Pinball Deck',
+                      sub: 'Neon bumpers · 1.45× pay',
+                      owned: hud.hasPinballMachine,
+                      canBuy: hud.canBuyPinballMachine,
+                      cost: PINBALL_MACHINE_COST,
+                      onClick: onBuyPinballMachine,
+                    },
+                    {
+                      key: 'basketball',
+                      label: 'Pop-a-Shot',
+                      sub: '1.4× pay · +25% swish tip',
+                      owned: hud.hasBasketballHoop,
+                      canBuy: hud.canBuyBasketballHoop,
+                      cost: BASKETBALL_HOOP_COST,
+                      onClick: onBuyBasketballHoop,
+                    },
+                  ].map((game) => (
+                    <button
+                      key={game.key}
+                      type="button"
+                      disabled={game.owned || !game.canBuy}
+                      onClick={game.onClick}
+                      className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                        game.owned
+                          ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                          : game.canBuy
+                            ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                            : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                      }`}
+                    >
+                      <div className="w-full min-w-0">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-semibold truncate">{game.label}</span>
+                          {game.owned && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                        </div>
+                        <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5C4E73] line-clamp-2">
+                          {game.sub}
+                        </div>
+                      </div>
+                      <div
+                        className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                          game.owned
+                            ? 'text-[#3A8446]'
+                            : game.canBuy
+                              ? 'text-[#593F9E]'
+                              : 'text-[#9B8776]'
+                        }`}
+                      >
+                        {game.owned ? 'Installed' : `$${game.cost.toLocaleString()}`}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="py-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles size={13} className="text-[#B03C82] shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-semibold text-[#2B1D17]">
+                      3F Arcade Decor Perks
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-[#6B5478]">
+                    Permanent arcade bonuses
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={hud.hasArcadeNeonSign || !hud.canBuyArcadeNeonSign}
+                    onClick={onBuyArcadeNeonSign}
+                    className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                      hud.hasArcadeNeonSign
+                        ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                        : hud.canBuyArcadeNeonSign
+                          ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                          : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold truncate">ARCADE Neon</span>
+                        {hud.hasArcadeNeonSign && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5C4E73]">
+                        +10% arcade arrivals · Wall glow
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                        hud.hasArcadeNeonSign
+                          ? 'text-[#3A8446]'
+                          : hud.canBuyArcadeNeonSign
+                            ? 'text-[#593F9E]'
+                            : 'text-[#9B8776]'
+                      }`}
+                    >
+                      {hud.hasArcadeNeonSign ? 'Active' : `$${ARCADE_NEON_SIGN_COST.toLocaleString()}`}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={hud.hasHighScoreBoard || !hud.canBuyHighScoreBoard}
+                    onClick={onBuyHighScoreBoard}
+                    className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                      hud.hasHighScoreBoard
+                        ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                        : hud.canBuyHighScoreBoard
+                          ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                          : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold truncate">Score Board</span>
+                        {hud.hasHighScoreBoard && <Check size={11} className="shrink-0 text-[#3A8446]" />}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5C4E73]">
+                        +5% High-Score Jackpot chance
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                        hud.hasHighScoreBoard
+                          ? 'text-[#3A8446]'
+                          : hud.canBuyHighScoreBoard
+                            ? 'text-[#593F9E]'
+                            : 'text-[#9B8776]'
+                      }`}
+                    >
+                      {hud.hasHighScoreBoard ? 'Active' : `$${HIGH_SCORE_BOARD_COST.toLocaleString()}`}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={
+                      hud.nextArcadeCarpetCost === null ||
+                      hud.coins < hud.nextArcadeCarpetCost
+                    }
+                    onClick={onBuyArcadeCarpet}
+                    className={`flex flex-col items-start justify-between rounded-lg border px-2 py-1.5 text-left transition-colors duration-150 ${
+                      hud.nextArcadeCarpetCost === null
+                        ? 'border-[#C7DEC9] bg-[#EEF6EC] text-[#2D5A36] cursor-default'
+                        : hud.coins >= hud.nextArcadeCarpetCost
+                          ? 'border-[#C6BFE0] bg-white text-[#2B1D17] hover:border-[#6A4EC2] hover:bg-[#FAF8FF] cursor-pointer'
+                          : 'border-[#E7DAC8] bg-[#F4EDE2] text-[#8E7A6A] cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold truncate">
+                          Carpet Lv.{hud.arcadeCarpetLevel}/{MAX_ARCADE_CARPET_LEVEL}
+                        </span>
+                        {hud.nextArcadeCarpetCost === null && (
+                          <Check size={11} className="shrink-0 text-[#3A8446]" />
+                        )}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[9px] leading-tight text-[#5C4E73] truncate">
+                        {hud.arcadeCarpetLabel} · +{hud.arcadeCarpetLevel * 4}% pay · +{hud.arcadeCarpetLevel * 2}% calm
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                        hud.nextArcadeCarpetCost === null
+                          ? 'text-[#3A8446]'
+                          : hud.coins >= hud.nextArcadeCarpetCost
+                            ? 'text-[#593F9E]'
+                            : 'text-[#9B8776]'
+                      }`}
+                    >
+                      {hud.nextArcadeCarpetCost === null
+                        ? 'Maxed'
+                        : `$${hud.nextArcadeCarpetCost.toLocaleString()}`}
+                    </div>
+                  </button>
+                </div>
               </div>
 
               <div className="py-3">
@@ -2365,7 +2661,7 @@ export function UpgradesDrawer({
                       </span>
                     </div>
                     <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#5C4E73] truncate">
-                      Base ${hud.arcadeBasePayout}/play · High-Score Jackpot +${hud.arcadeJackpotBonus} · Passive Mood +3
+                      Base ${hud.arcadeBasePayout}/play · High-Score Jackpot +${hud.arcadeJackpotBonus} · Passive Mood +1
                     </div>
                   </div>
                   <button
@@ -3646,6 +3942,8 @@ export function UpgradesDrawer({
           </div>
         </div>
       )}
+      </div>
     </aside>
+    </>
   );
 }
