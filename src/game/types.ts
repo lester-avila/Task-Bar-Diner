@@ -654,111 +654,6 @@ export interface UpgradeState {
   hasTelescope?: boolean;
   hasFirePit?: boolean;
   hasBeehiveBox?: boolean;
-  // v1.5.4 Establishment Status, Day Clock & Daily Staff Salaries (optional)
-  dayNumber?: number;
-  dayElapsedSec?: number;
-  todayLedger?: DailyLedger;
-  dailyStats?: DailyStatsSnapshot;
-}
-
-export interface DailyRevenueBreakdown {
-  f1DinerCoins: number;
-  f1TakeoutCoins: number;
-  f2BarCoins: number;
-  f3ArcadeCoins: number;
-  f4RooftopCoins: number;
-  vipAndJackpotTips: number;
-}
-
-export interface DailyExpenseBreakdown {
-  staffSalaries: number;
-  utilities: number;
-  manualRepairs: number;
-  donations: number;
-  upgradesSpent: number;
-}
-
-export interface DailyLedger {
-  revenue: DailyRevenueBreakdown;
-  expenses: DailyExpenseBreakdown;
-}
-
-export interface DailyStatsSnapshot {
-  dayNumber: number;
-  revenueByFloor: DailyRevenueBreakdown;
-  expensesByCategory: DailyExpenseBreakdown;
-  totalRevenue: number;
-  salariesPaid: number;
-  utilitiesPaid: number;
-  operatingExpenses: number;
-  netProfit: number;
-}
-
-export interface PayrollToastNotice {
-  dayNumber: number;
-  payrollPaid: number;
-  netProfit: number;
-}
-
-export interface PayrollRosterItem {
-  key: string;
-  role: string;
-  floorTag: '1F' | '2F' | '4F' | 'All';
-  count: number;
-  wagePerDay: number;
-  subtotal: number;
-  active: boolean;
-  note?: string;
-}
-
-export interface UtilityLineItem {
-  floorTag: '1F' | '2F' | '3F' | '4F';
-  label: string;
-  cost: number;
-  unlocked: boolean;
-}
-
-export interface StatusPercentageRow {
-  key: string;
-  label: string;
-  valueText: string;
-  kind: 'additive' | 'multiplicative' | 'status' | 'rate';
-  active: boolean;
-  tone: 'amber' | 'green' | 'purple' | 'cyan' | 'rose' | 'neutral';
-  detail?: string;
-}
-
-export interface EstablishmentStatusReport {
-  dayNumber: number;
-  dayElapsedSec: number;
-  dayDurationSec: number;
-  dayProgressPct: number;
-  today: {
-    revenueByFloor: DailyRevenueBreakdown;
-    expensesByCategory: DailyExpenseBreakdown;
-    totalRevenue: number;
-    operatingExpensesSoFar: number;
-    projectedOperatingExpenses: number;
-    netSoFar: number;
-    projectedEndOfDayNet: number;
-  };
-  yesterday: DailyStatsSnapshot | null;
-  payroll: {
-    roster: PayrollRosterItem[];
-    totalSalaries: number;
-    utilities: UtilityLineItem[];
-    totalUtilities: number;
-    totalProjectedDailyExpenses: number;
-  };
-  percentages: {
-    floor1: StatusPercentageRow[];
-    floor2: StatusPercentageRow[];
-    floor3: StatusPercentageRow[];
-    floor4AndGlobal: StatusPercentageRow[];
-    effective1FRecipeMult: number;
-    effective2FRecipeMult: number;
-    effective3FArcadeMult: number;
-  };
 }
 
 export interface SavedProgress {
@@ -803,6 +698,7 @@ export interface SavedProgress {
   wallPlaques?: WallPlaqueId[];
   mealsDonated?: number;
   donationTier?: number;
+  charityTier?: number;
   // v1.5.0 3F Retro Arcade Floor (backward-compatible optional fields)
   hasArcadeFloor?: boolean;
   arcadeCabinets?: number;
@@ -842,6 +738,8 @@ export interface DailyExpenseBreakdown {
   staffSalaries: number;
   utilities: number;
   manualRepairs: number;
+  tempStaffAndTraps?: number;
+  walkoutPenalties?: number;
   donations: number;
   upgradesSpent: number;
 }
@@ -871,6 +769,7 @@ export interface PayrollToastNotice {
 export interface PayrollRosterItem {
   key: string;
   role: string;
+  tierBadge?: string;
   floorTag: '1F' | '2F' | '4F' | 'All';
   count: number;
   wagePerDay: number;
@@ -882,6 +781,7 @@ export interface PayrollRosterItem {
 export interface UtilityLineItem {
   floorTag: '1F' | '2F' | '3F' | '4F';
   label: string;
+  detail?: string;
   cost: number;
   unlocked: boolean;
 }
@@ -901,6 +801,8 @@ export interface EstablishmentStatusReport {
   dayElapsedSec: number;
   dayDurationSec: number;
   dayProgressPct: number;
+  charityMilestoneTitle: string | null;
+  mealsDonated: number;
   today: {
     revenueByFloor: DailyRevenueBreakdown;
     expensesByCategory: DailyExpenseBreakdown;
@@ -916,6 +818,7 @@ export interface EstablishmentStatusReport {
     totalSalaries: number;
     utilities: UtilityLineItem[];
     totalUtilities: number;
+    day1GrandOpeningDiscount: boolean;
     totalProjectedDailyExpenses: number;
   };
   percentages: {
@@ -1003,6 +906,9 @@ export interface HudSnapshot {
   wallPlaques: WallPlaqueId[];
   mealsDonated: number;
   donationTier: number;
+  charityTier: number;
+  charityMilestoneTitle: string | null;
+  charityNextTarget: number;
   nextDonationCost: number;
   canDonateMeals: boolean;
   // v1.5.0 3F Retro Arcade HUD state

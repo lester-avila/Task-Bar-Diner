@@ -2,6 +2,15 @@
 
 All notable changes to **Cozy Strip Diner** are documented here.
 
+## v1.5.5
+
+### Scaling Daily Staff Salaries & Full Audit Balance Pass
+- **Scaling Daily Staff Salaries:** Replaced flat daily wages with dynamic tier-scaled helpers starting cheaper at Lv. 1 (`getChefDailyWage` `$8`→`$43`, `getWaiterDailyWage` `$5`→`$16`, `getBartenderDailyWage` `$10`→`$32`, `getBouncerDailyWage` `$14`→`$24`, `getGuitaristDailyWage` `$8`→`$13`, `getChiefMechanicDailyWage` `$12`→`$26`), keeping the Day 1 50% Grand Opening waiver. Updated the **Staff Payroll** tab in `StatusWindow` with tier badges (`Lv. X · $Y/day × N`) and added subtle `+$X/day payroll` hints in `UpgradesDrawer`.
+- **Uncapped 1F & 2F Spawn Gates (P0):** Removed total-array caps from 1F and 2F spawners so spawn gates strictly check open seats and `ENTERING` guests (`< 3`)—never blocking arrivals behind briskly `EXITING`, seated, or dancing guests across Tables 7–12 and Bar Stools 4–8.
+- **3F Arcade Utility Upkeep Scaling (P1):** Added gentle machine upkeep scaling (`$12` base + `$2/day` per machine beyond 5, capped at `$20/day`) with itemized machine breakdown in `StatusWindow`.
+- **Charity Milestones & Prestige Scaling (P1):** Added repeatable charity titles (`Block Friend`, `Neighborhood Hero`, `City Legend`, `Golden Heart`, `Golden Heart 2+`) displayed in `StatusWindow`, `UpgradesDrawer`, and the Diner Card PNG snapshot (`snapshot.ts`), with prestige-scaled donation costs.
+- **Automation Soft Mood Floor & Prep/Tip Jar 2F Synergies (P2):** Added passive Mood recovery and a soft Mood floor when automated care upgrades (Dual TidyBots, VIP Bouncer, Sonic Repeller, Arcade Carpet Lv. 3, 4F Fire Pit) are active; extended Prep Board Lv. 7–20 to lower 1F cook & 2F mix floors and surfaced 2F Prep & 50% passive Tip Jar pass-through in **All Percentages**.
+
 ## v1.5.4
 
 ### Establishment Status Window, Live Percentages Breakdown & Daily Staff Salaries

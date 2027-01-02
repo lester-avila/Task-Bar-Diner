@@ -4,6 +4,7 @@ import {
   Clock,
   Coins,
   Gamepad2,
+  Heart,
   Percent,
   Sprout,
   TrendingUp,
@@ -194,6 +195,15 @@ export function StatusWindow({
             <span className="rounded border border-[#DFC9AB] bg-[#F4E8D6] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#8A4A1C] whitespace-nowrap">
               Day {report.dayNumber}
             </span>
+            {report.charityMilestoneTitle && (
+              <span
+                title={`Charity Milestone (${report.mealsDonated.toLocaleString()} meals donated)`}
+                className="flex items-center gap-1 rounded border border-[#EBC0CA] bg-[#FFF1F4] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#B83B52] whitespace-nowrap"
+              >
+                <Heart size={10} className="fill-[#D44D63] text-[#D44D63] shrink-0" aria-hidden="true" />
+                <span>{report.charityMilestoneTitle}</span>
+              </span>
+            )}
             <span
               title={`Day ${report.dayNumber} clock — next payroll in ${formatClock(remainingDaySec)}`}
               className="flex items-center gap-1 font-mono text-[10px] tabular-nums text-[#7D6655] whitespace-nowrap"
@@ -377,20 +387,43 @@ export function StatusWindow({
                 <div className="space-y-1">
                   {[
                     {
-                      label: 'Staff Salaries (Projected today / Paid prev)',
-                      today: report.payroll.totalSalaries,
+                      label: report.payroll.day1GrandOpeningDiscount
+                        ? 'Staff Salaries & Utilities (Day 1 · 50% Off)'
+                        : 'Staff Salaries (Projected today / Paid prev)',
+                      today: report.payroll.day1GrandOpeningDiscount
+                        ? report.payroll.totalProjectedDailyExpenses
+                        : report.payroll.totalSalaries,
                       yesterday: y ? y.salariesPaid : null,
                     },
-                    {
-                      label: 'Floor Utilities & Power',
-                      today: report.payroll.totalUtilities,
-                      yesterday: y ? y.utilitiesPaid : null,
-                    },
+                    ...(report.payroll.day1GrandOpeningDiscount
+                      ? []
+                      : [
+                          {
+                            label: 'Floor Utilities & Power',
+                            today: report.payroll.totalUtilities,
+                            yesterday: y ? y.utilitiesPaid : null,
+                          },
+                        ]),
                     {
                       label: 'Manual Equipment Repairs',
                       today: report.today.expensesByCategory.manualRepairs,
                       yesterday: y ? y.expensesByCategory.manualRepairs : null,
                     },
+                    {
+                      label: 'Temp Shifts & Pest Traps',
+                      today: report.today.expensesByCategory.tempStaffAndTraps ?? 0,
+                      yesterday: y ? (y.expensesByCategory.tempStaffAndTraps ?? 0) : null,
+                    },
+                    ...((report.today.expensesByCategory.walkoutPenalties ?? 0) > 0 ||
+                    (y && (y.expensesByCategory.walkoutPenalties ?? 0) > 0)
+                      ? [
+                          {
+                            label: 'Walkout Penalties',
+                            today: report.today.expensesByCategory.walkoutPenalties ?? 0,
+                            yesterday: y ? (y.expensesByCategory.walkoutPenalties ?? 0) : null,
+                          },
+                        ]
+                      : []),
                   ].map((row) => (
                     <div
                       key={row.label}
@@ -499,6 +532,11 @@ export function StatusWindow({
                           <span className="text-xs font-semibold text-[#2B1D17] truncate">
                             {item.role}
                           </span>
+                          {item.tierBadge && (
+                            <span className="rounded border border-[#E5D7C3] bg-[#F6EFE4] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#7A6454] whitespace-nowrap">
+                              {item.tierBadge}
+                            </span>
+                          )}
                         </div>
                         {item.note && (
                           <div className="mt-0.5 font-mono text-[10px] text-[#7D6655] truncate">
@@ -508,7 +546,7 @@ export function StatusWindow({
                       </div>
                       <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
                         <span className="text-[#7D6655]">
-                          {item.count} × ${item.wagePerDay}
+                          ${item.wagePerDay}/day × {item.count}
                         </span>
                         <span className="min-w-[44px] text-right font-bold text-[#2B1D17]">
                           ${item.subtotal}
@@ -542,13 +580,20 @@ export function StatusWindow({
                           : 'border-[#EAE0D0] bg-[#F4EDE2] text-[#9A8777]'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${floorBadgeClass(u.floorTag)}`}
-                        >
-                          {u.floorTag}
-                        </span>
-                        <span className="text-[11px] font-medium truncate">{u.label}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${floorBadgeClass(u.floorTag)}`}
+                          >
+                            {u.floorTag}
+                          </span>
+                          <span className="text-[11px] font-medium truncate">{u.label}</span>
+                        </div>
+                        {u.detail && (
+                          <div className="mt-0.5 font-mono text-[9px] text-[#7D6655] truncate">
+                            {u.detail}
+                          </div>
+                        )}
                       </div>
                       <span className="font-mono text-[11px] font-bold tabular-nums shrink-0">
                         {u.unlocked ? `$${u.cost}` : 'Locked'}
@@ -561,8 +606,15 @@ export function StatusWindow({
               <div className="py-3">
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-[#D8C1A5] bg-[#FDF5E8] px-3 py-2.5">
                   <div>
-                    <div className="text-xs font-bold text-[#2B1D17]">
-                      Total Daily Payroll &amp; Utilities
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-bold text-[#2B1D17]">
+                        Total Daily Payroll &amp; Utilities
+                      </span>
+                      {report.payroll.day1GrandOpeningDiscount && (
+                        <span className="rounded bg-[#E4F2E6] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#2B6636]">
+                          Day 1 · 50% Off
+                        </span>
+                      )}
                     </div>
                     <div className="font-mono text-[10px] text-[#7D6655]">
                       Settles in {formatClock(remainingDaySec)} (safely clamped at $0 — never causes debt)

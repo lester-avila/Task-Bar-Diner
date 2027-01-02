@@ -1148,6 +1148,7 @@ export function UpgradesDrawer({
               </div>
               <p className="mt-0.5 text-xs text-[#6E594A] font-mono tabular-nums">
                 {currentChefTier.label} · {hud.cookTimeSec.toFixed(1)}s cook &amp; faster waiters
+                {nextChefTier ? ' · +$2–3/day payroll' : ''}
               </p>
             </div>
 
@@ -1404,7 +1405,7 @@ export function UpgradesDrawer({
                     iconClass: 'text-[#B55422]',
                     badge: `Lv.${hud.waiterTrayLevel}/${MAX_WAITER_TRAY_LEVEL}`,
                     sub: nextTrayTier
-                      ? `Carry ${hud.waiterTrayCapacity} → ${nextTrayTier.capacity} plates`
+                      ? `Carry ${hud.waiterTrayCapacity} → ${nextTrayTier.capacity} plates · +$2/day/waiter`
                       : `Carries ${hud.waiterTrayCapacity} stacked plates`,
                     cost: hud.nextWaiterTrayCost,
                     onClick: onBuyWaiterTray,
@@ -1621,7 +1622,7 @@ export function UpgradesDrawer({
                       </div>
                       <div className="font-mono text-[10px] tabular-nums text-[#4E6E54] truncate">
                         {hud.nextRooftopPlanterCost !== null
-                          ? `×1.${String(hud.rooftopPlanterBonusPct).padStart(2, '0')} → ×1.${String(hud.rooftopPlanterBonusPct + 3).padStart(2, '0')} recipes · ${hud.nextRooftopPlanterLabel}`
+                          ? `×1.${String(hud.rooftopPlanterBonusPct).padStart(2, '0')} → ×1.${String(hud.rooftopPlanterBonusPct + 3).padStart(2, '0')} recipes · ${hud.nextRooftopPlanterLabel}${hud.rooftopGuitarist ? ' · +$1/day guitarist' : ''}`
                           : `×1.${hud.rooftopPlanterBonusPct} all recipes · Blooming fairy vines`}
                       </div>
                     </div>
@@ -1857,7 +1858,12 @@ export function UpgradesDrawer({
                       label: 'Bar Menu',
                       level: `Lv.${hud.upgrades.barMenuLevel}/${BAR_MENU_TIERS.length}`,
                       perk: nextBarMenuTier ? nextBarMenuTier.title : currentBarMenuTier.title,
-                      sub: `${hud.unlockedBarDishes.length}/6 drinks & bites`,
+                      sub: `${hud.unlockedBarDishes.length}/6 drinks${
+                        nextBarMenuTier &&
+                        hud.upgrades.barMenuLevel >= hud.upgrades.barSpeedLevel
+                          ? ' · +$2/day/bartender'
+                          : ''
+                      }`,
                       cost: hud.nextBarMenuCost,
                       onClick: onBuyBarMenu,
                     },
@@ -1868,7 +1874,12 @@ export function UpgradesDrawer({
                       perk: nextBarSpeedTier
                         ? `${currentBarSpeedTier.label} → ${nextBarSpeedTier.label}`
                         : `${currentBarSpeedTier.label} (Max)`,
-                      sub: `${hud.barMixTimeSec.toFixed(1)}s mix time`,
+                      sub: `${hud.barMixTimeSec.toFixed(1)}s mix${
+                        nextBarSpeedTier &&
+                        hud.upgrades.barSpeedLevel >= hud.upgrades.barMenuLevel
+                          ? ' · +$2/day/bartender'
+                          : ''
+                      }`,
                       cost: hud.nextBarSpeedCost,
                       onClick: onBuyBarSpeed,
                     },
@@ -1992,7 +2003,11 @@ export function UpgradesDrawer({
                     {
                       key: 'bar-seat',
                       label: 'Add Bar Stool',
-                      sub: `${hud.upgrades.barSeatCount}/${Math.min(MAX_BAR_SEATS, hud.maxBarStoolsForLayout)} bar stools`,
+                      sub: `${hud.upgrades.barSeatCount}/${Math.min(MAX_BAR_SEATS, hud.maxBarStoolsForLayout)} bar stools${
+                        hud.bouncerPermanent && hud.nextBarSeatCost !== null
+                          ? ' · +$2/day bouncer'
+                          : ''
+                      }`,
                       cost: hud.nextBarSeatCost,
                       onClick: onBuyBarSeat,
                     },
@@ -3992,14 +4007,19 @@ export function UpgradesDrawer({
 
           <div className="py-3">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <Heart size={14} className="text-[#D44D63] shrink-0" aria-hidden="true" />
-                <span className="text-sm font-semibold text-[#2B1D17]">
+                <span className="text-sm font-semibold text-[#2B1D17] truncate">
                   &ldquo;Feed the Block&rdquo; Charity Drive
                 </span>
+                {hud.charityMilestoneTitle && (
+                  <span className="rounded border border-[#EBC0CA] bg-[#FFF1F4] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#B83B52] whitespace-nowrap shrink-0">
+                    ♥ {hud.charityMilestoneTitle}
+                  </span>
+                )}
               </div>
-              <span className="font-mono text-[11px] font-bold tabular-nums text-[#B83B52]">
-                {hud.mealsDonated.toLocaleString()} meals donated ♥
+              <span className="font-mono text-[11px] font-bold tabular-nums text-[#B83B52] whitespace-nowrap shrink-0">
+                {hud.mealsDonated.toLocaleString()}/{hud.charityNextTarget.toLocaleString()} ♥
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E8C5CC] bg-[#FFF4F6] px-3 py-2.5">

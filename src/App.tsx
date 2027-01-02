@@ -52,6 +52,7 @@ export default function App() {
   const [hasOpenedDrawer, setHasOpenedDrawer] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [hasOpenedStatus, setHasOpenedStatus] = useState(false);
+  const [, setStatusTick] = useState(0);
   const [activeTab, setActiveTab] = useState<DrawerTab>('upgrades');
   const [overlayMode, setOverlayMode] = useState<boolean>(readInitialOverlayMode);
   const [viewMode, setViewMode] = useState<ViewMode>(readInitialViewMode);
@@ -78,6 +79,14 @@ export default function App() {
       unsubscribe();
     };
   }, [engine]);
+
+  useEffect(() => {
+    if (!isStatusOpen) return;
+    const id = window.setInterval(() => {
+      setStatusTick((t) => (t + 1) % 10000);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isStatusOpen]);
 
   useEffect(() => {
     if (!isDrawerOpen) return;

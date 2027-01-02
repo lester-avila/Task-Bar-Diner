@@ -93,7 +93,7 @@ export const ARCADE_WALK_Y = 55;
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.4';
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.5';
 
 export const STORAGE_KEY = 'cozy_strip_diner_save_v1';
 export const DEFAULT_DINER_NAME = 'Cozy Strip Diner';
@@ -384,8 +384,48 @@ export const DONATION_BASE_COST = 10000;
 export const DONATION_STEP_COST = 2500;
 export const DONATION_MEALS_PER_DRIVE = 100;
 
-export function getNextDonationCost(donationTier: number): number {
-  return DONATION_BASE_COST + Math.max(0, Math.floor(donationTier)) * DONATION_STEP_COST;
+export interface CharityMilestone {
+  tier: number;
+  mealsRequired: number;
+  title: string;
+}
+
+export const CHARITY_MILESTONES: CharityMilestone[] = [
+  { tier: 1, mealsRequired: 500, title: 'Block Friend' },
+  { tier: 2, mealsRequired: 1000, title: 'Neighborhood Hero' },
+  { tier: 3, mealsRequired: 2000, title: 'City Legend' },
+  { tier: 4, mealsRequired: 3500, title: 'Golden Heart' },
+];
+
+export function getCharityMilestone(mealsDonated: number): {
+  tier: number;
+  title: string | null;
+  nextTarget: number;
+} {
+  const meals = Math.max(0, Math.floor(mealsDonated));
+  if (meals < 500) {
+    return { tier: 0, title: null, nextTarget: 500 };
+  }
+  if (meals < 1000) {
+    return { tier: 1, title: 'Block Friend', nextTarget: 1000 };
+  }
+  if (meals < 2000) {
+    return { tier: 2, title: 'Neighborhood Hero', nextTarget: 2000 };
+  }
+  if (meals < 3500) {
+    return { tier: 3, title: 'City Legend', nextTarget: 3500 };
+  }
+  const extraSteps = Math.floor((meals - 3500) / 1000);
+  const tier = 4 + extraSteps;
+  const title = extraSteps > 0 ? `Golden Heart ${extraSteps + 1}` : 'Golden Heart';
+  const nextTarget = 3500 + (extraSteps + 1) * 1000;
+  return { tier, title, nextTarget };
+}
+
+export function getNextDonationCost(donationTier: number, prestigeLevel = 0): number {
+  const base = DONATION_BASE_COST + Math.max(0, Math.floor(donationTier)) * DONATION_STEP_COST;
+  const prestigeMult = 1 + Math.max(0, Math.floor(prestigeLevel)) * 0.35;
+  return Math.round(base * prestigeMult);
 }
 
 // ---------------------------------------------------------------------------
@@ -422,8 +462,8 @@ export const GACHAPON_TOWER_COST = 1950;
 export const GACHAPON_TIP_CHANCE = 0.45; // 45% chance of bonus capsule tip on exit
 export const GACHAPON_TIP_MIN = 4;
 export const GACHAPON_TIP_MAX = 10;
-export const NEON_PALM_COST = 1650;
-export const NEON_PALM_REPLAY_BONUS_CHANCE = 0.22; // +15% dwell patience -> higher chance to play a 2nd round
+export const NEON_PALM_COST = 2100;
+export const NEON_PALM_REPLAY_BONUS_CHANCE = 0.15; // +15% dwell patience -> 15% chance to play a 2nd round
 
 export interface ArcadeCarpetTier {
   level: number;
@@ -461,22 +501,96 @@ export const GOLDEN_HONEY_BONUS_PCT = 4; // +4% multiplicative recipe payout whe
 export const GOLDEN_HONEY_DROP_INTERVAL_SEC = 45;
 
 // ---------------------------------------------------------------------------
-// v1.5.4: DAILY STAFF SALARIES, UTILITIES & IN-GAME DAY CLOCK
+// v1.5.5: SCALING DAILY STAFF SALARIES, 3F ARCADE UPKEEP & DAY CLOCK
 // ---------------------------------------------------------------------------
 
 export const DAY_DURATION_SEC = 180; // 3 minutes of active open time = 1 in-game day
 
-export const DAILY_WAGE_CHEF = 12;
-export const DAILY_WAGE_WAITER = 8;
-export const DAILY_WAGE_BARTENDER = 14;
-export const DAILY_WAGE_VIP_BOUNCER = 20;
-export const DAILY_WAGE_GUITARIST = 10;
-export const DAILY_WAGE_CHIEF_MECHANIC = 18;
-
 export const DAILY_UTILITY_F1 = 5;
 export const DAILY_UTILITY_F2 = 10;
 export const DAILY_UTILITY_F3_ARCADE = 12;
+export const DAILY_UTILITY_F3_ARCADE_MAX = 20;
 export const DAILY_UTILITY_F4_ROOFTOP = 8;
+
+export function getChefDailyWage(chefSpeedLevel: number): number {
+  return Math.round(8 + Math.max(0, chefSpeedLevel - 1) * 2.5);
+}
+
+export function getWaiterDailyWage(waiterTrayLevel: number, chefSpeedLevel: number): number {
+  return Math.round(
+    5 + Math.max(0, waiterTrayLevel) * 2 + Math.max(0, chefSpeedLevel - 1) * 0.5
+  );
+}
+
+export function getBartenderDailyWage(barMenuLevel: number, barSpeedLevel: number): number {
+  const highestBarTier = Math.max(1, barMenuLevel, barSpeedLevel);
+  return Math.round(10 + (highestBarTier - 1) * 2);
+}
+
+export function getBouncerDailyWage(barSeatCount: number): number {
+  return Math.min(24, 14 + Math.max(0, barSeatCount - MIN_BAR_SEATS) * 2);
+}
+
+export function getGuitaristDailyWage(rooftopPlanterLevel: number): number {
+  return 8 + Math.max(0, Math.min(MAX_ROOFTOP_PLANTER_LEVEL, rooftopPlanterLevel));
+}
+
+export function getChiefMechanicDailyWage(exterminatorLevel: number): number {
+  return Math.min(26, 12 + Math.max(0, exterminatorLevel - 1) * 2);
+}
+
+export function getArcadeMachineCount(upgrades: UpgradeState): number {
+  if (!upgrades.secondFloorUnlocked || !upgrades.hasArcadeFloor) return 0;
+  const cabCount = Math.max(
+    MIN_ARCADE_CABINETS,
+    Math.min(MAX_ARCADE_CABINETS, upgrades.arcadeCabinets ?? MIN_ARCADE_CABINETS)
+  );
+  return (
+    cabCount +
+    (upgrades.hasClawMachine ? 1 : 0) +
+    (upgrades.hasDancePad ? 1 : 0) +
+    (upgrades.hasPinballMachine ? 1 : 0) +
+    (upgrades.hasBasketballHoop ? 1 : 0)
+  );
+}
+
+export function getArcadeUtilityCost(upgrades: UpgradeState): number {
+  const machines = getArcadeMachineCount(upgrades);
+  const extraMachines = Math.max(0, machines - 5);
+  return Math.min(DAILY_UTILITY_F3_ARCADE_MAX, DAILY_UTILITY_F3_ARCADE + extraMachines * 2);
+}
+
+export function getAutomationMoodSupport(upgrades: UpgradeState): {
+  automationScore: number;
+  passiveRecoveryBonusPerSec: number;
+  maxUnsatSoftCap: number;
+} {
+  let score = 0;
+  const bots = upgrades.robotHired ? Math.max(1, upgrades.tidyBotCount || 1) : 0;
+  if (bots >= 2) score += 1.25;
+  else if (bots === 1) score += 0.6;
+  if (upgrades.secondFloorUnlocked && upgrades.bouncerPermanent) score += 1.0;
+  if (upgrades.sonicRepellerOwned) score += 1.0;
+  if (
+    upgrades.secondFloorUnlocked &&
+    upgrades.hasArcadeFloor &&
+    (upgrades.arcadeCarpetLevel ?? 0) >= MAX_ARCADE_CARPET_LEVEL
+  ) {
+    score += 0.85;
+  }
+  if (upgrades.rooftopUnlocked && upgrades.hasFirePit) score += 0.9;
+
+  const passiveRecoveryBonusPerSec = Number((score * 0.12).toFixed(2));
+  // Soft Mood floor: with active automation and healthy care, Unsatisfaction caps softly (Mood never stalls at 0%)
+  const maxUnsatSoftCap =
+    score >= 1.5 ? Math.max(38, Math.round(92 - score * 11)) : 100;
+
+  return {
+    automationScore: score,
+    passiveRecoveryBonusPerSec,
+    maxUnsatSoftCap,
+  };
+}
 
 export function createEmptyDailyLedger(): DailyLedger {
   return {
@@ -492,59 +606,80 @@ export function createEmptyDailyLedger(): DailyLedger {
       staffSalaries: 0,
       utilities: 0,
       manualRepairs: 0,
+      tempStaffAndTraps: 0,
+      walkoutPenalties: 0,
       donations: 0,
       upgradesSpent: 0,
     },
   };
 }
 
-export function computeProjectedDailyExpenses(upgrades: UpgradeState): {
+export function computeProjectedDailyExpenses(
+  upgrades: UpgradeState,
+  dayNumber = 2
+): {
   roster: PayrollRosterItem[];
   totalSalaries: number;
   utilities: UtilityLineItem[];
   totalUtilities: number;
+  day1GrandOpeningDiscount: boolean;
   totalProjectedDailyExpenses: number;
 } {
+  const chefWage = getChefDailyWage(upgrades.chefSpeedLevel);
+  const waiterWage = getWaiterDailyWage(
+    upgrades.waiterTrayLevel ?? 0,
+    upgrades.chefSpeedLevel
+  );
   const roster: PayrollRosterItem[] = [
     {
       key: 'chef',
       role: '1F Line Chef',
+      tierBadge: `Lv.${upgrades.chefSpeedLevel}`,
       floorTag: '1F',
       count: Math.max(1, upgrades.chefCount),
-      wagePerDay: DAILY_WAGE_CHEF,
-      subtotal: Math.max(1, upgrades.chefCount) * DAILY_WAGE_CHEF,
+      wagePerDay: chefWage,
+      subtotal: Math.max(1, upgrades.chefCount) * chefWage,
       active: true,
     },
     {
       key: 'waiter',
       role: '1F Floor Waiter',
+      tierBadge:
+        (upgrades.waiterTrayLevel ?? 0) > 0
+          ? `Tray Lv.${upgrades.waiterTrayLevel}`
+          : `Lv.${upgrades.chefSpeedLevel}`,
       floorTag: '1F',
       count: Math.max(1, upgrades.waiterCount),
-      wagePerDay: DAILY_WAGE_WAITER,
-      subtotal: Math.max(1, upgrades.waiterCount) * DAILY_WAGE_WAITER,
+      wagePerDay: waiterWage,
+      subtotal: Math.max(1, upgrades.waiterCount) * waiterWage,
       active: true,
     },
   ];
 
   if (upgrades.secondFloorUnlocked) {
     const btCount = Math.max(1, upgrades.bartenderCount);
+    const btTier = Math.max(1, upgrades.barMenuLevel, upgrades.barSpeedLevel);
+    const btWage = getBartenderDailyWage(upgrades.barMenuLevel, upgrades.barSpeedLevel);
     roster.push({
       key: 'bartender',
       role: '2F Bartender',
+      tierBadge: `Bar Lv.${btTier}`,
       floorTag: '2F',
       count: btCount,
-      wagePerDay: DAILY_WAGE_BARTENDER,
-      subtotal: btCount * DAILY_WAGE_BARTENDER,
+      wagePerDay: btWage,
+      subtotal: btCount * btWage,
       active: true,
     });
     if (upgrades.bouncerPermanent) {
+      const bouncerWage = getBouncerDailyWage(upgrades.barSeatCount);
       roster.push({
         key: 'bouncer',
         role: '2F VIP Bouncer',
+        tierBadge: `${upgrades.barSeatCount} Stools`,
         floorTag: '2F',
         count: 1,
-        wagePerDay: DAILY_WAGE_VIP_BOUNCER,
-        subtotal: DAILY_WAGE_VIP_BOUNCER,
+        wagePerDay: bouncerWage,
+        subtotal: bouncerWage,
         active: true,
       });
     }
@@ -552,32 +687,42 @@ export function computeProjectedDailyExpenses(upgrades: UpgradeState): {
 
   if (upgrades.rooftopUnlocked) {
     const active = Boolean(upgrades.rooftopGuitarist);
+    const planterLv = upgrades.rooftopPlanterLevel ?? 0;
+    const guitaristWage = getGuitaristDailyWage(planterLv);
     roster.push({
       key: 'guitarist',
       role: '4F Acoustic Guitarist',
+      tierBadge: planterLv > 0 ? `Planter Lv.${planterLv}` : 'Patio',
       floorTag: '4F',
       count: active ? 1 : 0,
-      wagePerDay: DAILY_WAGE_GUITARIST,
-      subtotal: active ? DAILY_WAGE_GUITARIST : 0,
+      wagePerDay: guitaristWage,
+      subtotal: active ? guitaristWage : 0,
       active,
       note: active ? 'Playing live sets on 4F Patio' : 'Off-duty (toggled off · $0/day)',
     });
   }
 
   if (upgrades.repairmanPermanent) {
+    const mechWage = getChiefMechanicDailyWage(upgrades.exterminatorLevel);
     roster.push({
       key: 'mechanic',
       role: 'Chief Mechanic',
+      tierBadge: `Ext Lv.${upgrades.exterminatorLevel}`,
       floorTag: 'All',
       count: 1,
-      wagePerDay: DAILY_WAGE_CHIEF_MECHANIC,
-      subtotal: DAILY_WAGE_CHIEF_MECHANIC,
+      wagePerDay: mechWage,
+      subtotal: mechWage,
       active: true,
       note: 'Permanent 1F & 2F tune-ups',
     });
   }
 
   const totalSalaries = roster.reduce((sum, item) => sum + item.subtotal, 0);
+
+  const arcadeUnlocked = Boolean(upgrades.secondFloorUnlocked && upgrades.hasArcadeFloor);
+  const arcadeMachines = getArcadeMachineCount(upgrades);
+  const arcadeUtilCost = arcadeUnlocked ? getArcadeUtilityCost(upgrades) : DAILY_UTILITY_F3_ARCADE;
+  const arcadeExtra = Math.max(0, arcadeUtilCost - DAILY_UTILITY_F3_ARCADE);
 
   const utilities: UtilityLineItem[] = [
     {
@@ -595,8 +740,13 @@ export function computeProjectedDailyExpenses(upgrades: UpgradeState): {
     {
       floorTag: '3F',
       label: '3F Retro Arcade CRTs',
-      cost: DAILY_UTILITY_F3_ARCADE,
-      unlocked: Boolean(upgrades.secondFloorUnlocked && upgrades.hasArcadeFloor),
+      detail: arcadeUnlocked
+        ? arcadeExtra > 0
+          ? `${arcadeMachines} machines ($${DAILY_UTILITY_F3_ARCADE} + $${arcadeExtra} upkeep)`
+          : `${arcadeMachines} machines (base rate)`
+        : undefined,
+      cost: arcadeUtilCost,
+      unlocked: arcadeUnlocked,
     },
     {
       floorTag: '4F',
@@ -607,13 +757,19 @@ export function computeProjectedDailyExpenses(upgrades: UpgradeState): {
   ];
 
   const totalUtilities = utilities.reduce((sum, u) => sum + (u.unlocked ? u.cost : 0), 0);
+  const day1GrandOpeningDiscount = dayNumber <= 1;
+  const rawTotal = totalSalaries + totalUtilities;
+  const totalProjectedDailyExpenses = day1GrandOpeningDiscount
+    ? Math.round(rawTotal * 0.5)
+    : rawTotal;
 
   return {
     roster,
     totalSalaries,
     utilities,
     totalUtilities,
-    totalProjectedDailyExpenses: totalSalaries + totalUtilities,
+    day1GrandOpeningDiscount,
+    totalProjectedDailyExpenses,
   };
 }
 
@@ -1038,10 +1194,12 @@ export function getBarMixTimeSec(
   prepLevel = 1
 ): number {
   const base = getBarSpeedTier(barSpeedLevel).mixTimeSec;
-  const prepMult = 1 - Math.max(0, Math.min(MAX_SMALL_PERK_LEVEL - 1, prepLevel - 1)) * 0.01;
+  const prepMult = 1 - getPrepSpeedBonusPct(prepLevel) / 100;
   const wearPenalty = barCondition <= 0 ? 1.35 : barCondition < 40 ? 1.15 : 1.0;
   const tunedMult = repairmanActive ? REPAIRMAN_SPEED_BOOST : 1.0;
-  return Math.max(0.6, Number((base * prepMult * wearPenalty * tunedMult).toFixed(2)));
+  // Prep Lv.7-20 gently lowers the mix-time floor from 0.60s down to 0.48s so late Prep never feels wasted
+  const mixFloor = Math.max(0.48, 0.6 - Math.max(0, prepLevel - 6) * 0.0085);
+  return Math.max(mixFloor, Number((base * prepMult * wearPenalty * tunedMult).toFixed(2)));
 }
 
 // ---------------------------------------------------------------------------
@@ -1726,8 +1884,10 @@ export function getCookTimeSec(
   const espressoMult = hasEspresso ? 0.92 : 1.0;
   const tunedMult = repairmanActive ? REPAIRMAN_SPEED_BOOST : 1.0;
   const wearPenalty = stoveCondition <= 0 ? 1.3 : stoveCondition < 40 ? 1.14 : 1.0;
+  // Prep Lv.7-20 gently lowers the cook-time hard floor from 0.55s down to 0.42s
+  const cookFloor = Math.max(0.42, 0.55 - Math.max(0, prepLevel - 6) * 0.009);
   return Math.max(
-    0.55,
+    cookFloor,
     Number(
       (
         tier.cookTimeSec *

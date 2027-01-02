@@ -86,6 +86,7 @@ import {
   getArcadeCarpetTier,
   getArrivalPaceMultiplier,
   getArcadeRevenueTier,
+  getAutomationMoodSupport,
   getBarDishValue,
   getBarDishValueRaw,
   getBarMixTimeSec,
@@ -93,6 +94,7 @@ import {
   getBarSpeedTier,
   getBarTrashChance,
   getChallengeLabel,
+  getCharityMilestone,
   getCookTimeSec,
   getDanceFloorTier,
   getDishMasteryBonusPct,
@@ -342,15 +344,21 @@ export class DinerEngine {
   private nextBarTrashId = 1;
 
   private _coins = 30;
-  private coinSpendBucket: 'upgradesSpent' | 'manualRepairs' | 'donations' | 'ignore' =
-    'upgradesSpent';
+  private coinSpendBucket:
+    | 'upgradesSpent'
+    | 'manualRepairs'
+    | 'tempStaffAndTraps'
+    | 'walkoutPenalties'
+    | 'donations'
+    | 'ignore' = 'upgradesSpent';
   private get coins(): number {
     return this._coins;
   }
   private set coins(next: number) {
     const delta = next - this._coins;
     if (delta < 0 && this.coinSpendBucket !== 'ignore') {
-      this.todayLedger.expenses[this.coinSpendBucket] += -delta;
+      const prev = this.todayLedger.expenses[this.coinSpendBucket] ?? 0;
+      this.todayLedger.expenses[this.coinSpendBucket] = prev + -delta;
     }
     this._coins = next;
   }
@@ -1367,7 +1375,8 @@ export class DinerEngine {
       nextRooftopPlanterCost !== null &&
       this.coins >= nextRooftopPlanterCost;
     const wallPlaques: WallPlaqueId[] = [...(this.upgrades.wallPlaques ?? [])];
-    const nextDonationCost = getNextDonationCost(this.donationTier);
+    const charityInfo = getCharityMilestone(this.mealsDonated);
+    const nextDonationCost = getNextDonationCost(this.donationTier, this.prestigeLevel);
     const canDonateMeals = this.coins >= nextDonationCost;
 
     // 3rd Floor Retro Arcade HUD state
@@ -1688,6 +1697,9 @@ export class DinerEngine {
       wallPlaques,
       mealsDonated: this.mealsDonated,
       donationTier: this.donationTier,
+      charityTier: charityInfo.tier,
+      charityMilestoneTitle: charityInfo.title,
+      charityNextTarget: charityInfo.nextTarget,
       nextDonationCost,
       canDonateMeals,
       hasArcadeFloor,
@@ -2051,14 +2063,21 @@ export class DinerEngine {
   }
 
   public getStatusReport(): EstablishmentStatusReport {
-    const payroll = computeProjectedDailyExpenses(this.upgrades);
+    const payroll = computeProjectedDailyExpenses(this.upgrades, this.dayNumber);
     const totalRevenue = this.getLedgerTotalRevenue(this.todayLedger.revenue);
+    const tempOps = this.todayLedger.expenses.tempStaffAndTraps ?? 0;
+    const walkoutOps = this.todayLedger.expenses.walkoutPenalties ?? 0;
     const operatingExpensesSoFar =
       this.todayLedger.expenses.staffSalaries +
       this.todayLedger.expenses.utilities +
-      this.todayLedger.expenses.manualRepairs;
+      this.todayLedger.expenses.manualRepairs +
+      tempOps +
+      walkoutOps;
     const projectedOperatingExpenses =
-      this.todayLedger.expenses.manualRepairs + payroll.totalProjectedDailyExpenses;
+      this.todayLedger.expenses.manualRepairs +
+      tempOps +
+      walkoutOps +
+      payroll.totalProjectedDailyExpenses;
 
     const cleanliness = this.getCleanliness();
     const f1Cleanliness = this.getFloor1Cleanliness();
@@ -2125,6 +2144,14 @@ export class DinerEngine {
 
     const f1CleanMult =
       f1Cleanliness >= 90 ? 1.06 : f1Cleanliness < 45 ? 0.88 : f1Cleanliness < 70 ? 0.95 : 1.0;
+    const f1TableWearMult =
+      this.condition.tables <= 0 ? 0.9 : this.condition.tables < 40 ? 0.95 : 1.0;
+    const f1PestMult =
+      this.pests.length > 0 ? Math.max(0.82, 1 - this.pests.length * 0.03) : 1.0;
+    const f1PenaltyMult = Math.max(
+      0.55,
+      f1CleanMult * f1TableWearMult * f1PestMult * unsatEffects.tipMultiplier
+    );
     const effective1FRecipeMult = Number(
       (
         (1 + f1AddPct / 100) *
@@ -2135,8 +2162,7 @@ export class DinerEngine {
         (1 + honeyBonusPct / 100) *
         (freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1) *
         (goldenReviewActive ? GOLDEN_REVIEW_MULTIPLIER : 1) *
-        f1CleanMult *
-        unsatEffects.tipMultiplier
+        f1PenaltyMult
       ).toFixed(2)
     );
 
@@ -2287,6 +2313,14 @@ export class DinerEngine {
       effectiveBarTipJarPct +
       (this.level >= FIVE_STAR_UNLOCK_LEVEL ? FIVE_STAR_BONUS_PCT : 0);
 
+    const f2BarWearMult =
+      this.condition.bar <= 0 ? 0.86 : this.condition.bar < 40 ? 0.94 : 1.0;
+    const f2TrashMult =
+      this.barTrash.length > 0 ? Math.max(0.84, 1 - this.barTrash.length * 0.03) : 1.0;
+    const f2PenaltyMult = Math.max(
+      0.58,
+      f2BarWearMult * f2TrashMult * unsatEffects.tipMultiplier
+    );
     const effective2FRecipeMult = this.upgrades.secondFloorUnlocked
       ? Number(
           (
@@ -2299,7 +2333,7 @@ export class DinerEngine {
             (freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1) *
             (goldenReviewActive ? GOLDEN_REVIEW_MULTIPLIER : 1) *
             (isHappyHour ? HAPPY_HOUR_TIP_MULTIPLIER : 1) *
-            unsatEffects.tipMultiplier
+            f2PenaltyMult
           ).toFixed(2)
         )
       : 1;
@@ -2312,6 +2346,21 @@ export class DinerEngine {
         kind: 'additive',
         active: this.upgrades.secondFloorUnlocked && effectiveBarTipJarPct > 0,
         tone: breakRushActive ? 'amber' : 'purple',
+        detail: breakRushActive
+          ? `Break Rush ${breakRushDeep ? '2.5×' : '2×'} active`
+          : `Active passively (50% of +${baseTipJarPct}% Tip Jar)`,
+      },
+      {
+        key: 'bar-prep-synergy',
+        label: 'Prep Board 2F Mix & Tips',
+        valueText: `-${getPrepSpeedBonusPct(this.upgrades.prepLevel)}% mix · +${prepTipPct}% tips`,
+        kind: 'rate',
+        active: this.upgrades.secondFloorUnlocked && this.upgrades.prepLevel > 1,
+        tone: 'cyan',
+        detail:
+          this.upgrades.prepLevel >= 7
+            ? `Lv.${this.upgrades.prepLevel} lowers cook/mix floors`
+            : `Lv.${this.upgrades.prepLevel} applies to both 1F & 2F`,
       },
       {
         key: 'bar-menu-speed',
@@ -2452,6 +2501,7 @@ export class DinerEngine {
       this.timeOfDay === 'night' ||
       this.resolvedWeather === 'rainy';
     const firePitActive = Boolean(this.upgrades.rooftopUnlocked && this.upgrades.hasFirePit);
+    const autoSupport = getAutomationMoodSupport(this.upgrades);
     const moodStabilityTotalPct =
       soundTier.moodRecoveryPct +
       (this.upgrades.decor.aquarium ? 20 : 0) +
@@ -2485,7 +2535,9 @@ export class DinerEngine {
         detail:
           unsatEffects.tipPenaltyPct > 0
             ? `-${unsatEffects.tipPenaltyPct}% tip penalty (${unsatEffects.label})`
-            : 'No tip penalty (Happy)',
+            : autoSupport.maxUnsatSoftCap < 100
+              ? `Soft Mood floor ≥ ${100 - autoSupport.maxUnsatSoftCap}% · +${autoSupport.passiveRecoveryBonusPerSec}/s auto-calm`
+              : 'No tip penalty (Happy)',
       },
       {
         key: 'cleanliness',
@@ -2527,11 +2579,14 @@ export class DinerEngine {
       },
     ];
 
+    const charityInfo = getCharityMilestone(this.mealsDonated);
     return {
       dayNumber: this.dayNumber,
       dayElapsedSec: this.dayElapsedSec,
       dayDurationSec: DAY_DURATION_SEC,
       dayProgressPct: Math.min(100, Math.round((this.dayElapsedSec / DAY_DURATION_SEC) * 100)),
+      charityMilestoneTitle: charityInfo.title,
+      mealsDonated: this.mealsDonated,
       today: {
         revenueByFloor: { ...this.todayLedger.revenue },
         expensesByCategory: { ...this.todayLedger.expenses },
@@ -2562,10 +2617,14 @@ export class DinerEngine {
   }
 
   private settleEndOfDay(): void {
-    const payroll = computeProjectedDailyExpenses(this.upgrades);
+    const payroll = computeProjectedDailyExpenses(this.upgrades, this.dayNumber);
     const totalDue = payroll.totalProjectedDailyExpenses;
     const paidTotal = Math.min(this.coins, totalDue);
-    const salariesPaid = Math.min(paidTotal, payroll.totalSalaries);
+    const rawTotal = Math.max(1, payroll.totalSalaries + payroll.totalUtilities);
+    const salariesPaid = Math.min(
+      paidTotal,
+      Math.round(paidTotal * (payroll.totalSalaries / rawTotal))
+    );
     const utilitiesPaid = Math.max(0, paidTotal - salariesPaid);
 
     // Safely clamp at 0 so players never go into debt or hit a soft-lock
@@ -2580,7 +2639,9 @@ export class DinerEngine {
     const operatingExpenses =
       this.todayLedger.expenses.staffSalaries +
       this.todayLedger.expenses.utilities +
-      this.todayLedger.expenses.manualRepairs;
+      this.todayLedger.expenses.manualRepairs +
+      (this.todayLedger.expenses.tempStaffAndTraps ?? 0) +
+      (this.todayLedger.expenses.walkoutPenalties ?? 0);
     const netProfit = totalRevenue - operatingExpenses;
 
     const finishedDay = this.dayNumber;
@@ -3012,6 +3073,7 @@ export class DinerEngine {
       leveledUp = true;
       const bonus = 10 + this.level * 3;
       this.coins += bonus;
+      this.todayLedger.revenue.f1DinerCoins += bonus;
       const unlockMsg = getLevelUnlockMessage(this.level);
       this.floatingTexts.push({
         x: Math.round(this.layout.width / 2),
@@ -3477,14 +3539,16 @@ export class DinerEngine {
 
   public donateFeedTheBlock(): boolean {
     soundEngine.unlock();
-    const cost = getNextDonationCost(this.donationTier);
+    const cost = getNextDonationCost(this.donationTier, this.prestigeLevel);
     if (this.coins < cost) return false;
 
+    const beforeMilestone = getCharityMilestone(this.mealsDonated);
     this.coinSpendBucket = 'donations';
     this.coins -= cost;
     this.coinSpendBucket = 'upgradesSpent';
     this.donationTier += 1;
     this.mealsDonated += DONATION_MEALS_PER_DRIVE;
+    const afterMilestone = getCharityMilestone(this.mealsDonated);
     this.unsatisfaction = Math.max(0, this.unsatisfaction - 25);
     this.lastEmittedUnsat = Math.round(this.unsatisfaction);
 
@@ -3494,6 +3558,19 @@ export class DinerEngine {
     const rightX = Math.max(leftX + 12, this.layout.roomRightX - 14);
     const span = rightX - leftX;
     const midX = Math.round((this.layout.roomLeftX + this.layout.roomRightX) / 2);
+
+    if (afterMilestone.tier > beforeMilestone.tier && afterMilestone.title) {
+      this.floatingTexts.push({
+        x: midX,
+        y: 12,
+        vy: -5,
+        text: `CHARITY TITLE: ${afterMilestone.title.toUpperCase()}! ♥`,
+        color: '#FFE27A',
+        life: 2.8,
+        maxLife: 2.8,
+        floor: 1,
+      });
+    }
 
     // Celebratory floating pixel hearts across 1F, 2F, 3F & 4F (strictly inside roomLeftX..roomRightX)
     const burstAcrossFloor = (floor: FloorLayer, yPos: number, count: number) => {
@@ -4049,7 +4126,7 @@ export class DinerEngine {
       x: Math.max(this.layout.roomLeftX + 40, fx),
       y: 16,
       vy: -7,
-      text: 'COZY FIRE PIT LIT! +10% NIGHT PATIO',
+      text: 'COZY FIRE PIT LIT! +35% EVE/RAIN PATIO',
       color: '#FFD27D',
       life: 1.9,
       maxLife: 1.9,
@@ -4367,7 +4444,9 @@ export class DinerEngine {
       return false;
     }
 
+    this.coinSpendBucket = 'tempStaffAndTraps';
     this.coins -= BOUNCER_HIRE_COST;
+    this.coinSpendBucket = 'upgradesSpent';
 
     if (!this.bouncer) {
       this.bouncer = {
@@ -4629,7 +4708,9 @@ export class DinerEngine {
       return false;
     }
 
+    this.coinSpendBucket = 'tempStaffAndTraps';
     this.coins -= CLEANER_HIRE_COST;
+    this.coinSpendBucket = 'upgradesSpent';
 
     if (!this.cleaner) {
       const startX = this.layout.roomLeftX - 10;
@@ -4698,7 +4779,9 @@ export class DinerEngine {
       return false;
     }
 
+    this.coinSpendBucket = 'tempStaffAndTraps';
     this.coins -= REPAIRMAN_HIRE_COST;
+    this.coinSpendBucket = 'upgradesSpent';
 
     if (!this.repairman) {
       const startX = this.layout.roomLeftX - 10;
@@ -5142,7 +5225,9 @@ export class DinerEngine {
       return false;
     }
 
+    this.coinSpendBucket = 'tempStaffAndTraps';
     this.coins -= EXTERMINATOR_HIRE_COST;
+    this.coinSpendBucket = 'upgradesSpent';
     const sprayDuration = getExterminatorSprayTimeSec(
       this.upgrades.exterminatorLevel,
       100
@@ -5218,7 +5303,9 @@ export class DinerEngine {
       return false;
     }
 
+    this.coinSpendBucket = 'tempStaffAndTraps';
     this.coins -= cost;
+    this.coinSpendBucket = 'upgradesSpent';
     if (kind === 'insect') {
       this.bugTrapCooldown = BUG_TRAP_COOLDOWN_SEC;
     } else {
@@ -6245,6 +6332,7 @@ export class DinerEngine {
     const carpetDrainMult = 1 - carpetStabilityPct / 100;
     const soundTier = getSoundSystemTier(this.upgrades.soundSystemLevel);
     const recoveryMult = (1 + soundTier.moodRecoveryPct / 100) * (1 + carpetStabilityPct / 100);
+    const autoSupport = getAutomationMoodSupport(this.upgrades);
 
     const vomitCount = this.barTrash.filter((t) => t.kind === 'vomit').length;
     const otherTrash = this.barTrash.length - vomitCount;
@@ -6267,9 +6355,32 @@ export class DinerEngine {
         delta -= 0.25 * recoveryMult * dt;
       }
     }
+    // Gentle passive Mood recovery from active automated care (Dual TidyBots, VIP Bouncer, Sonic Repeller, Carpet Lv.3, Fire Pit)
+    if (
+      autoSupport.passiveRecoveryBonusPerSec > 0 &&
+      this.pests.length <= 1 &&
+      cleanliness >= 55 &&
+      this.unsatisfaction > 0
+    ) {
+      delta -= autoSupport.passiveRecoveryBonusPerSec * dt;
+    }
 
-    if (delta !== 0) {
-      this.unsatisfaction = Math.max(0, Math.min(100, this.unsatisfaction + delta));
+    if (
+      delta !== 0 ||
+      (autoSupport.maxUnsatSoftCap < 100 && this.unsatisfaction > autoSupport.maxUnsatSoftCap)
+    ) {
+      let nextUnsat = Math.max(0, Math.min(100, this.unsatisfaction + delta));
+      // Soft Mood floor during healthy automated idle runs so Mood never permanently stalls at 0%
+      if (
+        autoSupport.maxUnsatSoftCap < 100 &&
+        this.pests.length <= 1 &&
+        cleanliness >= 50 &&
+        vomitCount === 0 &&
+        nextUnsat > autoSupport.maxUnsatSoftCap
+      ) {
+        nextUnsat = Math.max(autoSupport.maxUnsatSoftCap, nextUnsat - 1.5 * dt);
+      }
+      this.unsatisfaction = nextUnsat;
       const rounded = Math.round(this.unsatisfaction);
       if (Math.abs(rounded - this.lastEmittedUnsat) >= 1) {
         this.lastEmittedUnsat = rounded;
@@ -7279,12 +7390,9 @@ export class DinerEngine {
 
   private spawnCustomer(startX?: number): void {
     const openSeats = this.getOpenSeats();
+    // Count strictly ENTERING guests so exiting/seated patrons never block Tables 7-12
     const enteringF1 = this.customers.filter((c) => c.state === 'ENTERING').length;
-    if (
-      openSeats.length === 0 ||
-      enteringF1 >= 3 ||
-      this.customers.length >= this.layout.seatPositions.length + 6
-    ) {
+    if (openSeats.length === 0 || enteringF1 >= 3) {
       return;
     }
 
@@ -7365,12 +7473,9 @@ export class DinerEngine {
 
   private updateSpawner(dt: number): void {
     const openSeats = this.getOpenSeats();
+    // Count strictly ENTERING guests so brisk EXITING guests never stall new arrivals
     const enteringF1 = this.customers.filter((c) => c.state === 'ENTERING').length;
-    if (
-      openSeats.length === 0 ||
-      enteringF1 >= 3 ||
-      this.customers.length >= this.layout.seatPositions.length + 6
-    ) {
+    if (openSeats.length === 0 || enteringF1 >= 3) {
       this.spawnTimer = 0.85;
       return;
     }
@@ -7556,7 +7661,7 @@ export class DinerEngine {
     const rawPenalty = getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel);
     const maxDeductible = Math.max(0, this.coins - WALKOUT_COIN_FLOOR);
     const penalty = Math.min(maxDeductible, rawPenalty);
-    this.coinSpendBucket = 'ignore';
+    this.coinSpendBucket = 'walkoutPenalties';
     this.coins -= penalty;
     this.coinSpendBucket = 'upgradesSpent';
     this.walkouts += 1;
@@ -7845,12 +7950,9 @@ export class DinerEngine {
 
   private spawnBarCustomer(): void {
     const openSeats = this.getOpenBarSeats();
+    // Count strictly entering 2F guests so seated, dancing, or exiting guests never block stools 4-8
     const enteringF2 = this.getEnteringBarGuestCount();
-    if (
-      openSeats.length === 0 ||
-      enteringF2 >= 3 ||
-      this.barCustomers.length >= this.layout.barSeatPositions.length + 10
-    ) {
+    if (openSeats.length === 0 || enteringF2 >= 3) {
       return;
     }
     const seatIndex = openSeats[Math.floor(Math.random() * openSeats.length)];
@@ -7959,11 +8061,7 @@ export class DinerEngine {
   private updateBarSpawner(dt: number): void {
     const openSeats = this.getOpenBarSeats();
     const enteringF2 = this.getEnteringBarGuestCount();
-    if (
-      openSeats.length === 0 ||
-      enteringF2 >= 3 ||
-      this.barCustomers.length >= this.layout.barSeatPositions.length + 10
-    ) {
+    if (openSeats.length === 0 || enteringF2 >= 3) {
       this.barSpawnTimer = 1.1;
       return;
     }
@@ -8229,7 +8327,7 @@ export class DinerEngine {
     const rawPenalty = getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel);
     const maxDeductible = Math.max(0, this.coins - WALKOUT_COIN_FLOOR);
     const penalty = Math.min(maxDeductible, rawPenalty);
-    this.coinSpendBucket = 'ignore';
+    this.coinSpendBucket = 'walkoutPenalties';
     this.coins -= penalty;
     this.coinSpendBucket = 'upgradesSpent';
     this.walkouts += 1;
@@ -10667,6 +10765,7 @@ export class DinerEngine {
         const zapped = this.pests.shift();
         if (zapped) {
           this.coins += PEST_BOUNTY;
+          this.todayLedger.revenue.f1DinerCoins += PEST_BOUNTY;
           this.unsatisfaction = Math.max(0, this.unsatisfaction - 2);
           this.lastEmittedUnsat = Math.round(this.unsatisfaction);
           soundEngine.playPestZap();
@@ -11224,6 +11323,7 @@ export class DinerEngine {
       wallPlaques: [...(this.upgrades.wallPlaques ?? [])],
       mealsDonated: this.mealsDonated,
       donationTier: this.donationTier,
+      charityTier: getCharityMilestone(this.mealsDonated).tier,
       hasArcadeFloor: Boolean(this.upgrades.hasArcadeFloor),
       arcadeCabinets: Math.max(
         MIN_ARCADE_CABINETS,
@@ -11620,6 +11720,8 @@ export class DinerEngine {
             staffSalaries: safeNum(parsed.todayLedger.expenses?.staffSalaries),
             utilities: safeNum(parsed.todayLedger.expenses?.utilities),
             manualRepairs: safeNum(parsed.todayLedger.expenses?.manualRepairs),
+            tempStaffAndTraps: safeNum(parsed.todayLedger.expenses?.tempStaffAndTraps),
+            walkoutPenalties: safeNum(parsed.todayLedger.expenses?.walkoutPenalties),
             donations: safeNum(parsed.todayLedger.expenses?.donations),
             upgradesSpent: safeNum(parsed.todayLedger.expenses?.upgradesSpent),
           },
@@ -11641,13 +11743,20 @@ export class DinerEngine {
           staffSalaries: safeNum(ds.expensesByCategory?.staffSalaries),
           utilities: safeNum(ds.expensesByCategory?.utilities),
           manualRepairs: safeNum(ds.expensesByCategory?.manualRepairs),
+          tempStaffAndTraps: safeNum(ds.expensesByCategory?.tempStaffAndTraps),
+          walkoutPenalties: safeNum(ds.expensesByCategory?.walkoutPenalties),
           donations: safeNum(ds.expensesByCategory?.donations),
           upgradesSpent: safeNum(ds.expensesByCategory?.upgradesSpent),
         };
         const totRev = this.getLedgerTotalRevenue(rev);
         const salariesPaid = safeNum(ds.salariesPaid);
         const utilitiesPaid = safeNum(ds.utilitiesPaid);
-        const opExp = salariesPaid + utilitiesPaid + exp.manualRepairs;
+        const opExp =
+          salariesPaid +
+          utilitiesPaid +
+          exp.manualRepairs +
+          exp.tempStaffAndTraps +
+          exp.walkoutPenalties;
         this.yesterdayStats = {
           dayNumber: Math.max(1, safeNum(ds.dayNumber) || 1),
           revenueByFloor: rev,

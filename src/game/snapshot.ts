@@ -126,10 +126,13 @@ export function downloadDinerCardSnapshot(
       hud.wallPlaques && hud.wallPlaques.length > 0
         ? ` · ${hud.wallPlaques.length}/3 Plaques`
         : '';
+    const charitySuffix = hud.charityMilestoneTitle
+      ? ` · ♥ ${hud.charityMilestoneTitle}`
+      : '';
     const branchLabel =
       hud.prestigeLevel > 0
-        ? `Branch #${hud.prestigeLevel + 1} · ${theme.label} (+${hud.prestigeTipBonusPct}% Tips)${plaqueSuffix}`
-        : `Original Branch · ${theme.label}${plaqueSuffix}`;
+        ? `Branch #${hud.prestigeLevel + 1} · ${theme.label} (+${hud.prestigeTipBonusPct}% Tips)${plaqueSuffix}${charitySuffix}`
+        : `Original Branch · ${theme.label}${plaqueSuffix}${charitySuffix}`;
     ctx.fillStyle = theme.accent;
     ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(branchLabel, skyX + 16, footY + 42, maxTitleWidth);

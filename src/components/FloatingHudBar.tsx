@@ -136,7 +136,7 @@ export function FloatingHudBar({
       role="region"
       aria-label="Diner status and controls"
       style={{ bottom: barBottomStyle }}
-      className="fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 max-w-[calc(100vw-16px)] rounded-full border border-[#4E3529] bg-[#2B1D17] px-3 py-1.5 text-[#FAF1E4] shadow-[0_6px_18px_rgba(43,29,23,0.18)] select-none"
+      className="fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 max-w-[calc(100vw-16px)] overflow-x-auto [scrollbar-width:none] rounded-full border border-[#4E3529] bg-[#2B1D17] px-3 py-1.5 text-[#FAF1E4] shadow-[0_6px_18px_rgba(43,29,23,0.18)] select-none"
     >
       <div className="flex items-center gap-1.5 pl-0.5 shrink-0" title="Diner Coins">
         <svg
@@ -326,7 +326,7 @@ export function FloatingHudBar({
         }`}
       >
         <BarChart3 size={12} aria-hidden="true" className="shrink-0" />
-        <span className="hidden sm:inline">Status</span>
+        <span className="hidden md:inline">Status</span>
       </button>
 
       <div className="flex items-center gap-0.5 shrink-0">
