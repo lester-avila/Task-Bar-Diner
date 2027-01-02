@@ -32,7 +32,11 @@ import {
   BOUNCER_PERMANENT_COST,
   BOUNCER_SHIFT_DURATION_SEC,
   BREAK_RUSH_DEEP_DURATION_SEC,
+  BREAK_RUSH_DEEP_MIN_BONUS_PCT,
+  BREAK_RUSH_DEEP_MULTIPLIER,
   BREAK_RUSH_DURATION_SEC,
+  BREAK_RUSH_MIN_BONUS_PCT,
+  BREAK_RUSH_MULTIPLIER,
   BUG_TRAP_CHARGES,
   BUG_TRAP_COOLDOWN_SEC,
   BUG_TRAP_COST,
@@ -45,7 +49,9 @@ import {
   CLAW_JACKPOT_CHANCE,
   CLAW_MACHINE_COST,
   CLAW_PAYOUT_MULTIPLIER,
+  computeProjectedDailyExpenses,
   COZY_REGULAR_XP_BURST,
+  createEmptyDailyLedger,
   createInitialActiveStyles,
   createInitialCrew,
   createInitialDishMastery,
@@ -55,6 +61,7 @@ import {
   DANCE_FLOOR_TIERS,
   DANCE_PAD_COST,
   DANCE_PAD_PAYOUT_MULTIPLIER,
+  DAY_DURATION_SEC,
   DECOR_ITEMS,
   DEFAULT_DINER_NAME,
   DINER_CAT_COST,
@@ -65,6 +72,7 @@ import {
   EXTERMINATOR_MAX_SHIFT_SEC,
   EXTERMINATOR_TIERS,
   FIRE_PIT_COST,
+  FIVE_STAR_BONUS_PCT,
   FIVE_STAR_UNLOCK_LEVEL,
   FLOOR1_WAITER_Y,
   FLOOR_OPTIONS,
@@ -87,6 +95,7 @@ import {
   getChallengeLabel,
   getCookTimeSec,
   getDanceFloorTier,
+  getDishMasteryBonusPct,
   getDishMasteryStars,
   getDishValue,
   getDishValueRaw,
@@ -113,9 +122,11 @@ import {
   getPestUnlockStage,
   getPrepCost,
   getPrepSpeedBonusPct,
+  getPrepTipBonusPct,
   getRecipeDisplayName,
   getRepairCost,
   getRobotCleanTimeSec,
+  getRobotSpotlessAuraPct,
   getRobotTier,
   getRooftopPlanterTier,
   getRudePatienceSec,
@@ -140,6 +151,7 @@ import {
   getWalkoutCoinPenalty,
   getWearMultiplier,
   getXpForNextLevel,
+  GOLDEN_HONEY_BONUS_PCT,
   GOLDEN_HONEY_DROP_INTERVAL_SEC,
   GOLDEN_REVIEW_DURATION_SEC,
   GOLDEN_REVIEW_MULTIPLIER,
@@ -195,6 +207,7 @@ import {
   ROBOT_TIERS,
   ROOFTOP_FLOOR_OPTIONS,
   ROOFTOP_GREENERY_OPTIONS,
+  ROOFTOP_HERB_BONUS_PCT,
   ROOFTOP_LIGHTING_OPTIONS,
   ROOFTOP_LOGICAL_HEIGHT,
   ROOFTOP_PLANTER_TIERS,
@@ -262,12 +275,15 @@ import type {
   ConditionState,
   CrewCustomization,
   Customer,
+  DailyLedger,
+  DailyStatsSnapshot,
   DecorId,
   DinerCat,
   DinerLayout,
   DishMasteryCounts,
   DishType,
   EmptyPlate,
+  EstablishmentStatusReport,
   Exterminator,
   FloatingText,
   FloorId,
@@ -277,6 +293,7 @@ import type {
   KitchenOrder,
   MessSpot,
   Particle,
+  PayrollToastNotice,
   Pest,
   PestKind,
   PestTrap,
@@ -295,6 +312,7 @@ import type {
   SparkleArc,
   StaffMemberStyle,
   StaffRole,
+  StatusPercentageRow,
   StorefrontThemeId,
   TableDesignId,
   TakeoutCourier,
@@ -323,8 +341,27 @@ export class DinerEngine {
   private nextBarOrderId = 1;
   private nextBarTrashId = 1;
 
-  private coins = 30;
+  private _coins = 30;
+  private coinSpendBucket: 'upgradesSpent' | 'manualRepairs' | 'donations' | 'ignore' =
+    'upgradesSpent';
+  private get coins(): number {
+    return this._coins;
+  }
+  private set coins(next: number) {
+    const delta = next - this._coins;
+    if (delta < 0 && this.coinSpendBucket !== 'ignore') {
+      this.todayLedger.expenses[this.coinSpendBucket] += -delta;
+    }
+    this._coins = next;
+  }
   private coinCarry = 0;
+  private dayNumber = 1;
+  private dayElapsedSec = 0;
+  private lastEmittedDayProgressPct = 0;
+  private todayLedger: DailyLedger = createEmptyDailyLedger();
+  private yesterdayStats: DailyStatsSnapshot | null = null;
+  private payrollNotice: PayrollToastNotice | null = null;
+  private payrollNoticeTimer = 0;
   private xp = 0;
   private level = 1;
   private dishesServed = 0;
@@ -1813,6 +1850,12 @@ export class DinerEngine {
         this.lifetimeCustomersServed,
         this.dishesServed + this.barOrdersServed
       ),
+      dayNumber: this.dayNumber,
+      dayProgressPct: Math.min(
+        100,
+        Math.round((this.dayElapsedSec / DAY_DURATION_SEC) * 100)
+      ),
+      payrollNotice: this.payrollNotice ? { ...this.payrollNotice } : null,
       unseenDots: this.computeUnseenDots(
         canUnlockSecondFloor,
         canUnlockRooftop,
@@ -1990,6 +2033,599 @@ export class DinerEngine {
     this.emitHud();
   }
 
+  public dismissPayrollNotice(): void {
+    if (!this.payrollNotice) return;
+    this.payrollNotice = null;
+    this.payrollNoticeTimer = 0;
+    this.emitHud();
+  }
+
+  private getLedgerTotalRevenue(rev: DailyLedger['revenue']): number {
+    return (
+      rev.f1DinerCoins +
+      rev.f1TakeoutCoins +
+      rev.f2BarCoins +
+      rev.f3ArcadeCoins +
+      rev.f4RooftopCoins
+    );
+  }
+
+  public getStatusReport(): EstablishmentStatusReport {
+    const payroll = computeProjectedDailyExpenses(this.upgrades);
+    const totalRevenue = this.getLedgerTotalRevenue(this.todayLedger.revenue);
+    const operatingExpensesSoFar =
+      this.todayLedger.expenses.staffSalaries +
+      this.todayLedger.expenses.utilities +
+      this.todayLedger.expenses.manualRepairs;
+    const projectedOperatingExpenses =
+      this.todayLedger.expenses.manualRepairs + payroll.totalProjectedDailyExpenses;
+
+    const cleanliness = this.getCleanliness();
+    const f1Cleanliness = this.getFloor1Cleanliness();
+    const unsatEffects = getUnsatisfactionEffects(this.unsatisfaction);
+    const breakRushActive = this.breakRushRemainingSec > 0;
+    const breakRushDeep = breakRushActive && this.breakRushTier === 'deep';
+    const freshHarvestActive = this.freshHarvestRemainingSec > 0;
+    const goldenReviewActive = this.goldenReviewRemainingSec > 0;
+    const isHappyHour =
+      this.upgrades.secondFloorUnlocked &&
+      this.rushActive &&
+      this.level >= HAPPY_HOUR_UNLOCK_LEVEL;
+
+    // --- 1F Diner Multipliers ---
+    const menuTier =
+      MENU_TIERS[Math.min(this.upgrades.menuLevel - 1, MENU_TIERS.length - 1)] ?? MENU_TIERS[0];
+    const tableTier = getTableTier(this.upgrades.tableLevel);
+    const stoveTier = getStoveTier(this.upgrades.stoveLevel);
+    const soundTier = getSoundSystemTier(this.upgrades.soundSystemLevel ?? 0);
+    const danceTier = getDanceFloorTier(this.upgrades.danceFloorLevel ?? 0);
+    const tipJarPct = getEffectiveTipJarBonusPct(
+      this.upgrades.tipJarLevel ?? 1,
+      breakRushActive,
+      breakRushDeep
+    );
+    const prepTipPct = getPrepTipBonusPct(this.upgrades.prepLevel ?? 1);
+    const spotlessAuraPct = getRobotSpotlessAuraPct(
+      this.upgrades.robotHired,
+      this.upgrades.robotLevel ?? 1,
+      f1Cleanliness
+    );
+    const f1DecorPct = Math.round(
+      ((this.upgrades.decor.neon ? 0.08 : 0) +
+        (this.upgrades.decor.jukebox ? 0.1 : 0) +
+        (this.upgrades.decor.fireplace ? 0.06 : 0) +
+        (this.upgrades.decor.chandelier ? 0.12 : 0)) *
+        100
+    );
+    const f1Unlocked = getUnlockedDishes(this.upgrades.menuLevel);
+    const f1AvgMasteryPct = Math.round(
+      f1Unlocked.reduce(
+        (sum, d) => sum + getDishMasteryBonusPct(this.dishMastery[d] ?? 0, d),
+        0
+      ) / Math.max(1, f1Unlocked.length)
+    );
+    const planterBonusPct = this.upgrades.rooftopUnlocked
+      ? getRooftopPlanterTier(this.upgrades.rooftopPlanterLevel ?? 0).bonusPct
+      : 0;
+    const honeyBonusPct =
+      this.upgrades.rooftopUnlocked && this.upgrades.hasBeehiveBox ? GOLDEN_HONEY_BONUS_PCT : 0;
+    const takeoutTier = getTakeoutWindowTier(this.upgrades.takeoutWindowLevel ?? 0);
+    const prestigePct = Math.max(0, this.prestigeLevel) * PRESTIGE_TIP_BONUS_PER_LEVEL_PCT;
+
+    const f1AddPct =
+      (menuTier.multiplier - 1) * 100 +
+      (tableTier.tipMultiplier - 1) * 100 +
+      (stoveTier.valueMultiplier - 1) * 100 +
+      tipJarPct +
+      prepTipPct +
+      spotlessAuraPct +
+      f1DecorPct +
+      soundTier.tipBonusPct +
+      (this.level >= FIVE_STAR_UNLOCK_LEVEL ? FIVE_STAR_BONUS_PCT : 0);
+
+    const f1CleanMult =
+      f1Cleanliness >= 90 ? 1.06 : f1Cleanliness < 45 ? 0.88 : f1Cleanliness < 70 ? 0.95 : 1.0;
+    const effective1FRecipeMult = Number(
+      (
+        (1 + f1AddPct / 100) *
+        (1 + f1AvgMasteryPct / 100) *
+        (1 + prestigePct / 100) *
+        (this.upgrades.rooftopUnlocked ? 1 + ROOFTOP_HERB_BONUS_PCT / 100 : 1) *
+        (1 + planterBonusPct / 100) *
+        (1 + honeyBonusPct / 100) *
+        (freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1) *
+        (goldenReviewActive ? GOLDEN_REVIEW_MULTIPLIER : 1) *
+        f1CleanMult *
+        unsatEffects.tipMultiplier
+      ).toFixed(2)
+    );
+
+    const floor1: StatusPercentageRow[] = [
+      {
+        key: 'tip-jar',
+        label: breakRushActive
+          ? `Tip Jar (Break Rush ${breakRushDeep ? '2.5×' : '2×'})`
+          : 'Tip Jar',
+        valueText: `+${tipJarPct}%`,
+        kind: 'additive',
+        active: tipJarPct > 0,
+        tone: breakRushActive ? 'amber' : 'green',
+        detail: `Lv.${this.upgrades.tipJarLevel}`,
+      },
+      {
+        key: 'table-tips',
+        label: 'Table Tips',
+        valueText: `+${Math.round((tableTier.tipMultiplier - 1) * 100)}%`,
+        kind: 'additive',
+        active: tableTier.tipMultiplier > 1,
+        tone: 'green',
+        detail: tableTier.label,
+      },
+      {
+        key: 'menu-stove',
+        label: 'Menu & Stove Value',
+        valueText: `+${Math.round(((menuTier.multiplier - 1) + (stoveTier.valueMultiplier - 1)) * 100)}%`,
+        kind: 'additive',
+        active: menuTier.multiplier > 1 || stoveTier.valueMultiplier > 1,
+        tone: 'green',
+        detail: `Menu Lv.${this.upgrades.menuLevel} · Stove Lv.${this.upgrades.stoveLevel}`,
+      },
+      {
+        key: 'prep-decor-aura',
+        label: '1F Decor, Prep & Aura',
+        valueText: `+${Number((f1DecorPct + prepTipPct + spotlessAuraPct).toFixed(1))}%`,
+        kind: 'additive',
+        active: f1DecorPct + prepTipPct + spotlessAuraPct > 0,
+        tone: 'cyan',
+        detail: `Decor +${f1DecorPct}% · Prep +${prepTipPct}% · Bot Aura +${spotlessAuraPct}%`,
+      },
+      {
+        key: 'f1-mastery',
+        label: '1F Dish Mastery (Avg)',
+        valueText: `×${(1 + f1AvgMasteryPct / 100).toFixed(2)} (+${f1AvgMasteryPct}%)`,
+        kind: 'multiplicative',
+        active: f1AvgMasteryPct > 0,
+        tone: 'amber',
+      },
+      {
+        key: 'fresh-harvest',
+        label: 'Fresh Harvest Buff',
+        valueText: freshHarvestActive
+          ? `×1.15 (${Math.ceil(this.freshHarvestRemainingSec)}s)`
+          : this.upgrades.rooftopUnlocked
+            ? '×1.00 (Idle)'
+            : 'Locked (4F)',
+        kind: 'multiplicative',
+        active: freshHarvestActive,
+        tone: freshHarvestActive ? 'green' : 'neutral',
+      },
+      {
+        key: 'rooftop-herbs',
+        label: '4F Rooftop Herbs',
+        valueText: this.upgrades.rooftopUnlocked ? `×1.${ROOFTOP_HERB_BONUS_PCT}` : 'Locked (4F)',
+        kind: 'multiplicative',
+        active: this.upgrades.rooftopUnlocked,
+        tone: this.upgrades.rooftopUnlocked ? 'green' : 'neutral',
+      },
+      {
+        key: 'rooftop-planters',
+        label: '4F Planter Tiers',
+        valueText:
+          planterBonusPct > 0
+            ? `×1.${String(planterBonusPct).padStart(2, '0')} (Lv.${this.upgrades.rooftopPlanterLevel ?? 0})`
+            : '×1.00',
+        kind: 'multiplicative',
+        active: planterBonusPct > 0,
+        tone: planterBonusPct > 0 ? 'green' : 'neutral',
+      },
+      {
+        key: 'beehive-honey',
+        label: 'Beehive Golden Honey',
+        valueText: honeyBonusPct > 0 ? `×1.0${honeyBonusPct}` : '×1.00',
+        kind: 'multiplicative',
+        active: honeyBonusPct > 0,
+        tone: honeyBonusPct > 0 ? 'amber' : 'neutral',
+      },
+      {
+        key: 'takeout-fee',
+        label: 'Takeout Window Fee',
+        valueText:
+          takeoutTier.feeBonusPct > 0
+            ? `+${takeoutTier.feeBonusPct}% (Lv.${this.upgrades.takeoutWindowLevel ?? 0})`
+            : 'Closed',
+        kind: 'multiplicative',
+        active: takeoutTier.feeBonusPct > 0,
+        tone: takeoutTier.feeBonusPct > 0 ? 'cyan' : 'neutral',
+      },
+    ];
+
+    // --- 2F Bar Multipliers ---
+    const barMenuTier =
+      BAR_MENU_TIERS[
+        Math.min((this.upgrades.barMenuLevel ?? 1) - 1, BAR_MENU_TIERS.length - 1)
+      ] ?? BAR_MENU_TIERS[0];
+    const barSpeedTier = getBarSpeedTier(this.upgrades.barSpeedLevel ?? 1);
+    const baseTipJarPct = getTipJarBonusPct(this.upgrades.tipJarLevel ?? 1);
+    const passiveBarTipJarPct = baseTipJarPct * 0.5;
+    const effectiveBarTipJarPct = breakRushActive
+      ? breakRushDeep
+        ? Math.max(
+            BREAK_RUSH_DEEP_MIN_BONUS_PCT,
+            Math.round(passiveBarTipJarPct * BREAK_RUSH_DEEP_MULTIPLIER)
+          )
+        : Math.max(
+            BREAK_RUSH_MIN_BONUS_PCT,
+            Math.round(passiveBarTipJarPct * BREAK_RUSH_MULTIPLIER)
+          )
+      : passiveBarTipJarPct;
+    const barDecorPct = Math.round(
+      ((this.upgrades.barDecor.neon_cocktail ? 0.08 : 0) +
+        (this.upgrades.barDecor.bottle_display ? 0.12 : 0) +
+        (this.upgrades.decor.neon ? 0.05 : 0) +
+        (this.upgrades.decor.chandelier ? 0.06 : 0)) *
+        100
+    );
+    const f2Unlocked = getUnlockedBarDishes(this.upgrades.barMenuLevel ?? 1);
+    const f2AvgMasteryPct = Math.round(
+      f2Unlocked.reduce(
+        (sum, d) => sum + getDishMasteryBonusPct(this.dishMastery[d] ?? 0, d),
+        0
+      ) / Math.max(1, f2Unlocked.length)
+    );
+    const f2AddPct =
+      (barMenuTier.multiplier - 1) * 100 +
+      (barSpeedTier.valueMultiplier - 1) * 100 +
+      soundTier.tipBonusPct +
+      danceTier.barValueBonusPct +
+      prepTipPct +
+      getRobotSpotlessAuraPct(
+        this.upgrades.robotHired,
+        this.upgrades.robotLevel ?? 1,
+        cleanliness
+      ) +
+      barDecorPct +
+      effectiveBarTipJarPct +
+      (this.level >= FIVE_STAR_UNLOCK_LEVEL ? FIVE_STAR_BONUS_PCT : 0);
+
+    const effective2FRecipeMult = this.upgrades.secondFloorUnlocked
+      ? Number(
+          (
+            (1 + f2AddPct / 100) *
+            (1 + f2AvgMasteryPct / 100) *
+            (1 + prestigePct / 100) *
+            (this.upgrades.rooftopUnlocked ? 1 + ROOFTOP_HERB_BONUS_PCT / 100 : 1) *
+            (1 + planterBonusPct / 100) *
+            (1 + honeyBonusPct / 100) *
+            (freshHarvestActive ? 1 + FRESH_HARVEST_BONUS_PCT / 100 : 1) *
+            (goldenReviewActive ? GOLDEN_REVIEW_MULTIPLIER : 1) *
+            (isHappyHour ? HAPPY_HOUR_TIP_MULTIPLIER : 1) *
+            unsatEffects.tipMultiplier
+          ).toFixed(2)
+        )
+      : 1;
+
+    const floor2: StatusPercentageRow[] = [
+      {
+        key: 'bar-tip-jar',
+        label: '2F Bar Tip Jar (50% pass-through)',
+        valueText: `+${Number(effectiveBarTipJarPct.toFixed(1))}%`,
+        kind: 'additive',
+        active: this.upgrades.secondFloorUnlocked && effectiveBarTipJarPct > 0,
+        tone: breakRushActive ? 'amber' : 'purple',
+      },
+      {
+        key: 'bar-menu-speed',
+        label: 'Bar Menu & Counter Value',
+        valueText: `+${Math.round(((barMenuTier.multiplier - 1) + (barSpeedTier.valueMultiplier - 1)) * 100)}%`,
+        kind: 'additive',
+        active:
+          this.upgrades.secondFloorUnlocked &&
+          (barMenuTier.multiplier > 1 || barSpeedTier.valueMultiplier > 1),
+        tone: 'purple',
+        detail: `Menu Lv.${this.upgrades.barMenuLevel} · Bar Lv.${this.upgrades.barSpeedLevel}`,
+      },
+      {
+        key: 'sound-dance',
+        label: 'Sound System & Dance Floor',
+        valueText: `+${soundTier.tipBonusPct + danceTier.barValueBonusPct}%`,
+        kind: 'additive',
+        active: soundTier.tipBonusPct + danceTier.barValueBonusPct > 0,
+        tone: 'purple',
+        detail: `Sound +${soundTier.tipBonusPct}% · Dance +${danceTier.barValueBonusPct}%`,
+      },
+      {
+        key: 'bar-decor',
+        label: '2F Bar Decor Bonus',
+        valueText: `+${barDecorPct}%`,
+        kind: 'additive',
+        active: this.upgrades.secondFloorUnlocked && barDecorPct > 0,
+        tone: 'purple',
+      },
+      {
+        key: 'happy-hour',
+        label: 'Happy Hour Bonus',
+        valueText: isHappyHour
+          ? '+40% (ACTIVE)'
+          : this.level >= HAPPY_HOUR_UNLOCK_LEVEL
+            ? '+40% on Rush'
+            : `Unlocks Lv.${HAPPY_HOUR_UNLOCK_LEVEL}`,
+        kind: 'multiplicative',
+        active: isHappyHour,
+        tone: isHappyHour ? 'amber' : 'neutral',
+      },
+      {
+        key: 'f2-mastery',
+        label: '2F Bar Dish Mastery (Avg)',
+        valueText: `×${(1 + f2AvgMasteryPct / 100).toFixed(2)} (+${f2AvgMasteryPct}%)`,
+        kind: 'multiplicative',
+        active: this.upgrades.secondFloorUnlocked && f2AvgMasteryPct > 0,
+        tone: 'amber',
+      },
+    ];
+
+    // --- 3F Arcade Multipliers ---
+    const arcadeActive = Boolean(this.upgrades.secondFloorUnlocked && this.upgrades.hasArcadeFloor);
+    const carpetTier = getArcadeCarpetTier(this.upgrades.arcadeCarpetLevel ?? 0);
+    const postersPct =
+      arcadeActive && this.upgrades.hasArcadePosters ? ARCADE_POSTERS_PAYOUT_BONUS_PCT : 0;
+    const neonArrivalPct =
+      arcadeActive && this.upgrades.hasArcadeNeonSign
+        ? Math.round((ARCADE_NEON_ARRIVAL_BONUS - 1) * 100)
+        : 0;
+    const boardJackpotPct =
+      arcadeActive && this.upgrades.hasHighScoreBoard
+        ? Math.round(HIGH_SCORE_BOARD_JACKPOT_BONUS * 100)
+        : 0;
+    const palmDwellPct = arcadeActive && this.upgrades.hasNeonPalm ? 15 : 0;
+    const effective3FArcadeMult = arcadeActive
+      ? Number(
+          (
+            (1 + carpetTier.payoutBonusPct / 100) *
+            (1 + postersPct / 100) *
+            (1 + prestigePct / 100) *
+            (goldenReviewActive ? GOLDEN_REVIEW_MULTIPLIER : 1)
+          ).toFixed(2)
+        )
+      : 1;
+
+    const floor3: StatusPercentageRow[] = [
+      {
+        key: 'arcade-carpet',
+        label: `Neon Carpet (Lv.${this.upgrades.arcadeCarpetLevel ?? 0})`,
+        valueText: `+${carpetTier.payoutBonusPct}% pay · +${carpetTier.moodStabilityPct}% calm`,
+        kind: 'multiplicative',
+        active: arcadeActive && carpetTier.payoutBonusPct > 0,
+        tone: 'cyan',
+        detail: carpetTier.label,
+      },
+      {
+        key: 'arcade-posters',
+        label: 'Vintage Game Posters',
+        valueText: postersPct > 0 ? `+${postersPct}% payout` : '+0%',
+        kind: 'multiplicative',
+        active: postersPct > 0,
+        tone: 'cyan',
+      },
+      {
+        key: 'arcade-neon',
+        label: 'ARCADE Neon Arrival Rate',
+        valueText: neonArrivalPct > 0 ? `+${neonArrivalPct}% traffic` : '+0%',
+        kind: 'rate',
+        active: neonArrivalPct > 0,
+        tone: 'cyan',
+      },
+      {
+        key: 'arcade-board',
+        label: 'High-Score Board Jackpot',
+        valueText:
+          boardJackpotPct > 0
+            ? `+${boardJackpotPct}% (${Math.round((ARCADE_JACKPOT_CHANCE + HIGH_SCORE_BOARD_JACKPOT_BONUS) * 100)}% total)`
+            : `${Math.round(ARCADE_JACKPOT_CHANCE * 100)}% base`,
+        kind: 'rate',
+        active: boardJackpotPct > 0,
+        tone: 'amber',
+      },
+      {
+        key: 'arcade-palm',
+        label: 'Neon Palm Dwell Patience',
+        valueText: palmDwellPct > 0 ? `+${palmDwellPct}% (2nd round)` : '+0%',
+        kind: 'rate',
+        active: palmDwellPct > 0,
+        tone: 'green',
+      },
+      {
+        key: 'arcade-gacha',
+        label: 'Coin-Op Gachapon',
+        valueText:
+          arcadeActive && this.upgrades.hasGachaponTower
+            ? `${Math.round(GACHAPON_TIP_CHANCE * 100)}% · +$${GACHAPON_TIP_MIN}–$${GACHAPON_TIP_MAX}`
+            : 'Not installed',
+        kind: 'rate',
+        active: Boolean(arcadeActive && this.upgrades.hasGachaponTower),
+        tone: 'purple',
+      },
+    ];
+
+    // --- 4F Rooftop & Global Multipliers ---
+    const isCozyFireTime =
+      this.timeOfDay === 'sunset' ||
+      this.timeOfDay === 'night' ||
+      this.resolvedWeather === 'rainy';
+    const firePitActive = Boolean(this.upgrades.rooftopUnlocked && this.upgrades.hasFirePit);
+    const moodStabilityTotalPct =
+      soundTier.moodRecoveryPct +
+      (this.upgrades.decor.aquarium ? 20 : 0) +
+      (arcadeActive ? carpetTier.moodStabilityPct : 0);
+
+    const floor4AndGlobal: StatusPercentageRow[] = [
+      {
+        key: 'fire-pit',
+        label: '4F Fire Pit Patio Tips',
+        valueText: firePitActive
+          ? isCozyFireTime
+            ? '+35% (ACTIVE)'
+            : '+35% Eve/Rain · +15% visits'
+          : 'Not installed',
+        kind: 'multiplicative',
+        active: firePitActive,
+        tone: firePitActive && isCozyFireTime ? 'amber' : firePitActive ? 'green' : 'neutral',
+      },
+      {
+        key: 'mood-stability',
+        label: 'Mood & Calm Stability',
+        valueText: `${100 - Math.round(this.unsatisfaction)}% Mood · +${moodStabilityTotalPct}% calm`,
+        kind: 'status',
+        active: this.unsatisfaction < 28,
+        tone:
+          this.unsatisfaction >= 55
+            ? 'rose'
+            : this.unsatisfaction >= 28
+              ? 'amber'
+              : 'green',
+        detail:
+          unsatEffects.tipPenaltyPct > 0
+            ? `-${unsatEffects.tipPenaltyPct}% tip penalty (${unsatEffects.label})`
+            : 'No tip penalty (Happy)',
+      },
+      {
+        key: 'cleanliness',
+        label: 'Diner Cleanliness',
+        valueText:
+          cleanliness >= 90
+            ? `${cleanliness}% (+6% Spotless)`
+            : `${cleanliness}%`,
+        kind: 'status',
+        active: cleanliness >= 70,
+        tone: cleanliness >= 90 ? 'green' : cleanliness < 45 ? 'rose' : 'amber',
+      },
+      {
+        key: 'five-star-golden',
+        label: '5-Star Plaque & Golden Review',
+        valueText: `${this.level >= FIVE_STAR_UNLOCK_LEVEL ? '+10% 5★' : 'Lv.12 5★'}${goldenReviewActive ? ` · ×1.50 (${Math.ceil(this.goldenReviewRemainingSec)}s)` : ''}`,
+        kind: 'multiplicative',
+        active: this.level >= FIVE_STAR_UNLOCK_LEVEL || goldenReviewActive,
+        tone: goldenReviewActive ? 'amber' : this.level >= FIVE_STAR_UNLOCK_LEVEL ? 'green' : 'neutral',
+      },
+      {
+        key: 'prestige-branch',
+        label: 'Prestige Branch Bonus',
+        valueText: prestigePct > 0 ? `+${prestigePct}% (Branch #${this.prestigeLevel + 1})` : '+0% (Branch #1)',
+        kind: 'multiplicative',
+        active: prestigePct > 0,
+        tone: prestigePct > 0 ? 'amber' : 'neutral',
+      },
+      {
+        key: 'combined-mult',
+        label: 'Total Combined Recipe Multiplier',
+        valueText: this.upgrades.secondFloorUnlocked
+          ? `1F ×${effective1FRecipeMult.toFixed(2)} · 2F ×${effective2FRecipeMult.toFixed(2)}`
+          : `1F ×${effective1FRecipeMult.toFixed(2)}`,
+        kind: 'multiplicative',
+        active: true,
+        tone: 'amber',
+        detail: arcadeActive ? `3F Arcade ×${effective3FArcadeMult.toFixed(2)}` : undefined,
+      },
+    ];
+
+    return {
+      dayNumber: this.dayNumber,
+      dayElapsedSec: this.dayElapsedSec,
+      dayDurationSec: DAY_DURATION_SEC,
+      dayProgressPct: Math.min(100, Math.round((this.dayElapsedSec / DAY_DURATION_SEC) * 100)),
+      today: {
+        revenueByFloor: { ...this.todayLedger.revenue },
+        expensesByCategory: { ...this.todayLedger.expenses },
+        totalRevenue,
+        operatingExpensesSoFar,
+        projectedOperatingExpenses,
+        netSoFar: totalRevenue - operatingExpensesSoFar,
+        projectedEndOfDayNet: totalRevenue - projectedOperatingExpenses,
+      },
+      yesterday: this.yesterdayStats
+        ? {
+            ...this.yesterdayStats,
+            revenueByFloor: { ...this.yesterdayStats.revenueByFloor },
+            expensesByCategory: { ...this.yesterdayStats.expensesByCategory },
+          }
+        : null,
+      payroll,
+      percentages: {
+        floor1,
+        floor2,
+        floor3,
+        floor4AndGlobal,
+        effective1FRecipeMult,
+        effective2FRecipeMult,
+        effective3FArcadeMult,
+      },
+    };
+  }
+
+  private settleEndOfDay(): void {
+    const payroll = computeProjectedDailyExpenses(this.upgrades);
+    const totalDue = payroll.totalProjectedDailyExpenses;
+    const paidTotal = Math.min(this.coins, totalDue);
+    const salariesPaid = Math.min(paidTotal, payroll.totalSalaries);
+    const utilitiesPaid = Math.max(0, paidTotal - salariesPaid);
+
+    // Safely clamp at 0 so players never go into debt or hit a soft-lock
+    this.coinSpendBucket = 'ignore';
+    this.coins = Math.max(0, this.coins - totalDue);
+    this.coinSpendBucket = 'upgradesSpent';
+
+    this.todayLedger.expenses.staffSalaries += salariesPaid;
+    this.todayLedger.expenses.utilities += utilitiesPaid;
+
+    const totalRevenue = this.getLedgerTotalRevenue(this.todayLedger.revenue);
+    const operatingExpenses =
+      this.todayLedger.expenses.staffSalaries +
+      this.todayLedger.expenses.utilities +
+      this.todayLedger.expenses.manualRepairs;
+    const netProfit = totalRevenue - operatingExpenses;
+
+    const finishedDay = this.dayNumber;
+    this.yesterdayStats = {
+      dayNumber: finishedDay,
+      revenueByFloor: { ...this.todayLedger.revenue },
+      expensesByCategory: { ...this.todayLedger.expenses },
+      totalRevenue,
+      salariesPaid,
+      utilitiesPaid,
+      operatingExpenses,
+      netProfit,
+    };
+
+    this.payrollNotice = {
+      dayNumber: finishedDay,
+      payrollPaid: paidTotal,
+      netProfit,
+    };
+    this.payrollNoticeTimer = 6.5;
+
+    this.dayNumber += 1;
+    this.dayElapsedSec = 0;
+    this.lastEmittedDayProgressPct = 0;
+    this.todayLedger = createEmptyDailyLedger();
+
+    const netPrefix =
+      netProfit >= 0
+        ? `+$${netProfit.toLocaleString()}`
+        : `-$${Math.abs(netProfit).toLocaleString()}`;
+    this.floatingTexts.push({
+      x: Math.round(this.layout.width / 2),
+      y: 20,
+      vy: -6,
+      text: `DAY ${finishedDay} PAYROLL -$${paidTotal} · NET ${netPrefix}`,
+      color: netProfit >= 0 ? '#FFE27A' : '#FF9478',
+      life: 2.6,
+      maxLife: 2.6,
+      floor: 1,
+    });
+    soundEngine.playServeTick();
+    this.saveProgress();
+    this.emitHud();
+  }
+
   public cycleFocusMode(): void {
     soundEngine.unlock();
     const order: FocusMode[] = ['off', '25m', '50m'];
@@ -2128,7 +2764,9 @@ export class DinerEngine {
 
     // Reset diner expansion & economy back to cozy 1-table starter booth
     // while KEEPING Dish Mastery Stars, Crew customization, Diner Name, and lifetime served!
+    this.coinSpendBucket = 'ignore';
     this.coins = 30;
+    this.coinSpendBucket = 'upgradesSpent';
     this.coinCarry = 0;
     this.xp = 0;
     this.level = 1;
@@ -2842,7 +3480,9 @@ export class DinerEngine {
     const cost = getNextDonationCost(this.donationTier);
     if (this.coins < cost) return false;
 
+    this.coinSpendBucket = 'donations';
     this.coins -= cost;
+    this.coinSpendBucket = 'upgradesSpent';
     this.donationTier += 1;
     this.mealsDonated += DONATION_MEALS_PER_DRIVE;
     this.unsatisfaction = Math.max(0, this.unsatisfaction - 25);
@@ -4406,7 +5046,9 @@ export class DinerEngine {
     const cost = costs[target];
     if (cost <= 0 || this.coins < cost) return false;
 
+    this.coinSpendBucket = 'manualRepairs';
     this.coins -= cost;
+    this.coinSpendBucket = 'upgradesSpent';
     this.condition[target] = 100;
 
     let anchorX = this.layout.pickupX;
@@ -4457,7 +5099,9 @@ export class DinerEngine {
     const costs = this.getRepairCosts();
     if (costs.total <= 0 || this.coins < costs.total) return false;
 
+    this.coinSpendBucket = 'manualRepairs';
     this.coins -= costs.total;
+    this.coinSpendBucket = 'upgradesSpent';
     this.condition.stoves = 100;
     this.condition.tables = 100;
     if (this.upgrades.robotHired) {
@@ -4737,8 +5381,17 @@ export class DinerEngine {
 
   public resetProgress(): void {
     soundEngine.unlock();
+    this.coinSpendBucket = 'ignore';
     this.coins = 30;
+    this.coinSpendBucket = 'upgradesSpent';
     this.coinCarry = 0;
+    this.dayNumber = 1;
+    this.dayElapsedSec = 0;
+    this.lastEmittedDayProgressPct = 0;
+    this.todayLedger = createEmptyDailyLedger();
+    this.yesterdayStats = null;
+    this.payrollNotice = null;
+    this.payrollNoticeTimer = 0;
     this.xp = 0;
     this.level = 1;
     this.dishesServed = 0;
@@ -5451,6 +6104,29 @@ export class DinerEngine {
 
     this.time += dt;
 
+    // Auto-fade non-intrusive Payroll toast notice after a few seconds
+    if (this.payrollNoticeTimer > 0) {
+      this.payrollNoticeTimer = Math.max(0, this.payrollNoticeTimer - dt);
+      if (this.payrollNoticeTimer <= 0 && this.payrollNotice) {
+        this.payrollNotice = null;
+        this.emitHud();
+      }
+    }
+
+    // In-game Day Clock (active open time only -> end-of-day payroll & utility settlement)
+    this.dayElapsedSec += dt;
+    if (this.dayElapsedSec >= DAY_DURATION_SEC) {
+      this.settleEndOfDay();
+    } else {
+      const pct = Math.min(100, Math.floor((this.dayElapsedSec / DAY_DURATION_SEC) * 100));
+      if (pct !== this.lastEmittedDayProgressPct) {
+        this.lastEmittedDayProgressPct = pct;
+        if (pct % 5 === 0) {
+          this.emitHud();
+        }
+      }
+    }
+
     // Gentle ambient rain murmur when rainy and audio is on Normal
     if (this.resolvedWeather === 'rainy' && this.soundMode === 'normal') {
       soundEngine.playRainAmbienceTick();
@@ -5928,6 +6604,10 @@ export class DinerEngine {
           const firePitBonus = this.upgrades.hasFirePit && isCozyFireTime ? 1.35 : 1.0;
           const tipRatio = (0.1 + Math.random() * 0.05) * firePitBonus;
           const tip = Math.max(2, this.addCoinsWithCarry(v.baseOrderPayout * tipRatio));
+          this.todayLedger.revenue.f4RooftopCoins += tip;
+          if (v.isVip || v.vipRegular) {
+            this.todayLedger.revenue.vipAndJackpotTips += tip;
+          }
           if (this.upgrades.hasFirePit) {
             this.unsatisfaction = Math.max(0, this.unsatisfaction - 1);
             this.lastEmittedUnsat = Math.round(this.unsatisfaction);
@@ -6042,6 +6722,7 @@ export class DinerEngine {
         const wishTip = this.addCoinsWithCarry(
           isNight ? 14 + this.level * 2 : 10 + this.level * 1.5
         );
+        this.todayLedger.revenue.f4RooftopCoins += wishTip;
         this.unsatisfaction = Math.max(0, this.unsatisfaction - (isNight ? 4 : 2));
         this.lastEmittedUnsat = Math.round(this.unsatisfaction);
         for (const g of guestsOnRoof) {
@@ -6073,6 +6754,7 @@ export class DinerEngine {
       if (this.honeyHarvestTimer <= 0) {
         this.honeyHarvestTimer = GOLDEN_HONEY_DROP_INTERVAL_SEC;
         const honeyCoins = this.addCoinsWithCarry(18 + this.level * 3);
+        this.todayLedger.revenue.f4RooftopCoins += honeyCoins;
         const bx = this.layout.beehiveX;
         this.spawnBurst(bx, 26, 'coin', '#FFE169', 5, 3);
         this.spawnBurst(bx, 24, 'sparkle', '#FFF3B0', 4, 3);
@@ -6367,6 +7049,13 @@ export class DinerEngine {
               prestigeMult
             : 0;
           const payout = this.addCoinsWithCarry(basePay + jackpotExtra);
+          this.todayLedger.revenue.f3ArcadeCoins += payout;
+          if (isJackpot || v.isVip) {
+            const extraBonus = Math.round(
+              jackpotExtra + (v.isVip ? basePay * (1 - 1 / VIP_TIP_MULTIPLIER) : 0)
+            );
+            this.todayLedger.revenue.vipAndJackpotTips += Math.max(0, extraBonus);
+          }
 
           this.arcadePlaysCompleted += 1;
           this.lifetimeCustomersServed += 1;
@@ -6475,6 +7164,7 @@ export class DinerEngine {
               GACHAPON_TIP_MIN +
               Math.floor(Math.random() * (GACHAPON_TIP_MAX - GACHAPON_TIP_MIN + 1));
             this.coins += gachaTip;
+            this.todayLedger.revenue.f3ArcadeCoins += gachaTip;
             const gx = this.layout.gachaponX;
             this.spawnBurst(gx, 30, 'sparkle', '#FF9AE0', 4, 'arcade');
             this.floatingTexts.push({
@@ -6866,7 +7556,9 @@ export class DinerEngine {
     const rawPenalty = getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel);
     const maxDeductible = Math.max(0, this.coins - WALKOUT_COIN_FLOOR);
     const penalty = Math.min(maxDeductible, rawPenalty);
+    this.coinSpendBucket = 'ignore';
     this.coins -= penalty;
+    this.coinSpendBucket = 'upgradesSpent';
     this.walkouts += 1;
 
     const aquariumMult = this.upgrades.decor.aquarium ? 0.8 : 1.0;
@@ -6959,6 +7651,11 @@ export class DinerEngine {
           : 1;
     const goldenMult = this.goldenReviewRemainingSec > 0 ? GOLDEN_REVIEW_MULTIPLIER : 1;
     const payout = this.addCoinsWithCarry(rawBase * rudeMult * rushMult * vipMult * goldenMult);
+    this.todayLedger.revenue.f1DinerCoins += payout;
+    if (vipMult > 1 || goldenMult > 1) {
+      const bonusPart = Math.round(payout * (1 - 1 / (vipMult * goldenMult)));
+      this.todayLedger.revenue.vipAndJackpotTips += Math.max(0, bonusPart);
+    }
 
     const extraXp = c.vipRegular === 'cozy_regular' ? COZY_REGULAR_XP_BURST : 0;
     const xpGain =
@@ -7424,6 +8121,7 @@ export class DinerEngine {
           if (danceTier.danceTipBase > 0) {
             const soundBonus = 1 + getSoundSystemTier(this.upgrades.soundSystemLevel).tipBonusPct / 100;
             const tip = this.addCoinsWithCarry(danceTier.danceTipBase * soundBonus);
+            this.todayLedger.revenue.f2BarCoins += tip;
             this.unsatisfaction = Math.max(0, this.unsatisfaction - 2);
             this.lastEmittedUnsat = Math.round(this.unsatisfaction);
             this.spawnBurst(bc.x, bc.y - 12, 'note', '#FF9AE0', 3, 2);
@@ -7531,7 +8229,9 @@ export class DinerEngine {
     const rawPenalty = getWalkoutCoinPenalty(this.level, this.upgrades.soundSystemLevel);
     const maxDeductible = Math.max(0, this.coins - WALKOUT_COIN_FLOOR);
     const penalty = Math.min(maxDeductible, rawPenalty);
+    this.coinSpendBucket = 'ignore';
     this.coins -= penalty;
+    this.coinSpendBucket = 'upgradesSpent';
     this.walkouts += 1;
 
     const aquariumMult = this.upgrades.decor.aquarium ? 0.8 : 1.0;
@@ -7589,6 +8289,11 @@ export class DinerEngine {
     const vipMult = bc.isVip ? VIP_TIP_MULTIPLIER : 1;
     const goldenMult = this.goldenReviewRemainingSec > 0 ? GOLDEN_REVIEW_MULTIPLIER : 1;
     const payout = this.addCoinsWithCarry(rawBase * rudeMult * rushMult * vipMult * goldenMult);
+    this.todayLedger.revenue.f2BarCoins += payout;
+    if (vipMult > 1 || goldenMult > 1) {
+      const bonusPart = Math.round(payout * (1 - 1 / (vipMult * goldenMult)));
+      this.todayLedger.revenue.vipAndJackpotTips += Math.max(0, bonusPart);
+    }
 
     this.barOrdersServed += 1;
     this.lifetimeCustomersServed += 1;
@@ -8553,6 +9258,13 @@ export class DinerEngine {
         const rushMult = this.rushActive ? RUSH_TIP_MULTIPLIER : 1;
         const goldenMult = this.goldenReviewRemainingSec > 0 ? GOLDEN_REVIEW_MULTIPLIER : 1;
         const payout = this.addCoinsWithCarry(rawBase * feeMult * rushMult * goldenMult);
+        this.todayLedger.revenue.f1TakeoutCoins += payout;
+        if (goldenMult > 1) {
+          this.todayLedger.revenue.vipAndJackpotTips += Math.max(
+            0,
+            Math.round(payout * (1 - 1 / goldenMult))
+          );
+        }
 
         this.dishesServed += 1;
         this.takeoutOrdersServed += 1;
@@ -9794,6 +10506,7 @@ export class DinerEngine {
 
     if (byTrap) {
       this.coins += TRAP_CATCH_BOUNTY;
+      this.todayLedger.revenue.f1DinerCoins += TRAP_CATCH_BOUNTY;
       this.floatingTexts.push({
         x: pest.x,
         y: pest.y - 12,
@@ -9806,6 +10519,7 @@ export class DinerEngine {
       });
     } else if (byExterminator) {
       this.coins += PEST_BOUNTY;
+      this.todayLedger.revenue.f1DinerCoins += PEST_BOUNTY;
       this.floatingTexts.push({
         x: pest.x,
         y: pest.y - 12,
@@ -10536,6 +11250,19 @@ export class DinerEngine {
       hasTelescope: Boolean(this.upgrades.hasTelescope),
       hasFirePit: Boolean(this.upgrades.hasFirePit),
       hasBeehiveBox: Boolean(this.upgrades.hasBeehiveBox),
+      dayNumber: this.dayNumber,
+      dayElapsedSec: Math.round(this.dayElapsedSec),
+      todayLedger: {
+        revenue: { ...this.todayLedger.revenue },
+        expenses: { ...this.todayLedger.expenses },
+      },
+      dailyStats: this.yesterdayStats
+        ? {
+            ...this.yesterdayStats,
+            revenueByFloor: { ...this.yesterdayStats.revenueByFloor },
+            expensesByCategory: { ...this.yesterdayStats.expensesByCategory },
+          }
+        : undefined,
     };
   }
 
@@ -10675,7 +11402,9 @@ export class DinerEngine {
       if (!raw) return;
       const parsed = JSON.parse(raw) as Partial<SavedProgress>;
       if (typeof parsed.coins === 'number' && Number.isFinite(parsed.coins)) {
+        this.coinSpendBucket = 'ignore';
         this.coins = Math.max(0, Math.floor(parsed.coins));
+        this.coinSpendBucket = 'upgradesSpent';
       }
       if (typeof parsed.coinCarry === 'number' && Number.isFinite(parsed.coinCarry)) {
         this.coinCarry = Math.max(0, Math.min(0.9999, parsed.coinCarry));
@@ -10857,6 +11586,81 @@ export class DinerEngine {
         typeof parsed.arcadePlaysCompleted === 'number' && parsed.arcadePlaysCompleted >= 0
           ? Math.floor(parsed.arcadePlaysCompleted)
           : 0;
+
+      // Safely hydrate optional v1.5.4 Day Clock, today's ledger, and yesterday's DailyStatsSnapshot
+      this.dayNumber =
+        typeof parsed.dayNumber === 'number' &&
+        Number.isFinite(parsed.dayNumber) &&
+        parsed.dayNumber >= 1
+          ? Math.floor(parsed.dayNumber)
+          : 1;
+      this.dayElapsedSec =
+        typeof parsed.dayElapsedSec === 'number' &&
+        Number.isFinite(parsed.dayElapsedSec) &&
+        parsed.dayElapsedSec >= 0
+          ? Math.min(DAY_DURATION_SEC - 1, parsed.dayElapsedSec)
+          : 0;
+      this.lastEmittedDayProgressPct = Math.min(
+        100,
+        Math.floor((this.dayElapsedSec / DAY_DURATION_SEC) * 100)
+      );
+      const safeNum = (v: unknown) =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+      if (parsed.todayLedger && typeof parsed.todayLedger === 'object') {
+        this.todayLedger = {
+          revenue: {
+            f1DinerCoins: safeNum(parsed.todayLedger.revenue?.f1DinerCoins),
+            f1TakeoutCoins: safeNum(parsed.todayLedger.revenue?.f1TakeoutCoins),
+            f2BarCoins: safeNum(parsed.todayLedger.revenue?.f2BarCoins),
+            f3ArcadeCoins: safeNum(parsed.todayLedger.revenue?.f3ArcadeCoins),
+            f4RooftopCoins: safeNum(parsed.todayLedger.revenue?.f4RooftopCoins),
+            vipAndJackpotTips: safeNum(parsed.todayLedger.revenue?.vipAndJackpotTips),
+          },
+          expenses: {
+            staffSalaries: safeNum(parsed.todayLedger.expenses?.staffSalaries),
+            utilities: safeNum(parsed.todayLedger.expenses?.utilities),
+            manualRepairs: safeNum(parsed.todayLedger.expenses?.manualRepairs),
+            donations: safeNum(parsed.todayLedger.expenses?.donations),
+            upgradesSpent: safeNum(parsed.todayLedger.expenses?.upgradesSpent),
+          },
+        };
+      } else {
+        this.todayLedger = createEmptyDailyLedger();
+      }
+      if (parsed.dailyStats && typeof parsed.dailyStats === 'object') {
+        const ds = parsed.dailyStats;
+        const rev = {
+          f1DinerCoins: safeNum(ds.revenueByFloor?.f1DinerCoins),
+          f1TakeoutCoins: safeNum(ds.revenueByFloor?.f1TakeoutCoins),
+          f2BarCoins: safeNum(ds.revenueByFloor?.f2BarCoins),
+          f3ArcadeCoins: safeNum(ds.revenueByFloor?.f3ArcadeCoins),
+          f4RooftopCoins: safeNum(ds.revenueByFloor?.f4RooftopCoins),
+          vipAndJackpotTips: safeNum(ds.revenueByFloor?.vipAndJackpotTips),
+        };
+        const exp = {
+          staffSalaries: safeNum(ds.expensesByCategory?.staffSalaries),
+          utilities: safeNum(ds.expensesByCategory?.utilities),
+          manualRepairs: safeNum(ds.expensesByCategory?.manualRepairs),
+          donations: safeNum(ds.expensesByCategory?.donations),
+          upgradesSpent: safeNum(ds.expensesByCategory?.upgradesSpent),
+        };
+        const totRev = this.getLedgerTotalRevenue(rev);
+        const salariesPaid = safeNum(ds.salariesPaid);
+        const utilitiesPaid = safeNum(ds.utilitiesPaid);
+        const opExp = salariesPaid + utilitiesPaid + exp.manualRepairs;
+        this.yesterdayStats = {
+          dayNumber: Math.max(1, safeNum(ds.dayNumber) || 1),
+          revenueByFloor: rev,
+          expensesByCategory: exp,
+          totalRevenue: totRev,
+          salariesPaid,
+          utilitiesPaid,
+          operatingExpenses: opExp,
+          netProfit: totRev - opExp,
+        };
+      } else {
+        this.yesterdayStats = null;
+      }
 
       if (parsed.condition) {
         this.condition = {

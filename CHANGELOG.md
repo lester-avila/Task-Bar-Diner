@@ -2,6 +2,13 @@
 
 All notable changes to **Cozy Strip Diner** are documented here.
 
+## v1.5.4
+
+### Establishment Status Window, Live Percentages Breakdown & Daily Staff Salaries
+- **Daily Staff Salaries, Floor Utilities & In-Game Day Clock:** Added a 3-minute active in-game Day Clock (`DAY_DURATION_SEC = 180`) with balanced daily wages (1F Chef `$12`, 1F Waiter `$8`, 2F Bartender `$14`, 2F VIP Bouncer `$20`, 4F Acoustic Guitarist `$10` when active, Chief Mechanic `$18`) and floor utilities (`1F $5`, `2F $10`, `3F $12`, `4F $8`). End-of-day payroll safely clamps at `$0` (never causing debt or soft-locks), archives yesterday's summary (`dailyStats`, `dayNumber`, `todayLedger`) in backward-compatible `CSD1:` saves, and pops a non-intrusive Payroll toast (`Day X Payroll: -$Y · Net +$Z`).
+- **Live Revenue & Operating Expense Ledger:** Tracked real-time revenue by floor (`1F Diner`, `1F Takeout`, `2F Bar`, `3F Arcade`, `4F Rooftop`, plus `VIP & Jackpot` highlights) and expenses (`Staff Salaries`, `Utilities`, `Manual Repairs`), cleanly separating *CapEx / Upgrades* and *Charity Donations* so daily operating profit stays accurate.
+- **Floating Establishment Status Window (`StatusWindow.tsx`):** Added a compact `Status` (`BarChart3`) button right beside `Upgrades` in `FloatingHudBar.tsx` opening a viewport-centered floating modal (`z-50`, pinned header/tabs, scrollable body, `Escape`/`×` to close) with 3 tabs: **Profit & Loss** (Today vs. Yesterday), **Staff Payroll** (itemized roster & utilities), and **All Percentages** (every active 1F/2F/3F/4F/Global percentage & total combined effective recipe multiplier).
+
 ## v1.5.1
 
 ### Layout, Expanded Arcade Games & 4F Rooftop Atmosphere

@@ -7,10 +7,12 @@ import type {
   BarLightingId,
   BarWallId,
   CrewCustomization,
+  DailyLedger,
   DecorId,
   DishMasteryCounts,
   DishType,
   FloorId,
+  PayrollRosterItem,
   RecipeId,
   ResolvedWeather,
   RooftopFloorId,
@@ -25,6 +27,7 @@ import type {
   TimeOfDay,
   UniformId,
   UpgradeState,
+  UtilityLineItem,
   WallPlaqueId,
   WallpaperId,
   WeatherSetting,
@@ -90,7 +93,7 @@ export const ARCADE_WALK_Y = 55;
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.1';
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim() ? __APP_VERSION__ : '1.5.4';
 
 export const STORAGE_KEY = 'cozy_strip_diner_save_v1';
 export const DEFAULT_DINER_NAME = 'Cozy Strip Diner';
@@ -456,6 +459,163 @@ export const FIRE_PIT_COST = 2800;
 export const BEEHIVE_BOX_COST = 3200;
 export const GOLDEN_HONEY_BONUS_PCT = 4; // +4% multiplicative recipe payout when Beehive Box owned
 export const GOLDEN_HONEY_DROP_INTERVAL_SEC = 45;
+
+// ---------------------------------------------------------------------------
+// v1.5.4: DAILY STAFF SALARIES, UTILITIES & IN-GAME DAY CLOCK
+// ---------------------------------------------------------------------------
+
+export const DAY_DURATION_SEC = 180; // 3 minutes of active open time = 1 in-game day
+
+export const DAILY_WAGE_CHEF = 12;
+export const DAILY_WAGE_WAITER = 8;
+export const DAILY_WAGE_BARTENDER = 14;
+export const DAILY_WAGE_VIP_BOUNCER = 20;
+export const DAILY_WAGE_GUITARIST = 10;
+export const DAILY_WAGE_CHIEF_MECHANIC = 18;
+
+export const DAILY_UTILITY_F1 = 5;
+export const DAILY_UTILITY_F2 = 10;
+export const DAILY_UTILITY_F3_ARCADE = 12;
+export const DAILY_UTILITY_F4_ROOFTOP = 8;
+
+export function createEmptyDailyLedger(): DailyLedger {
+  return {
+    revenue: {
+      f1DinerCoins: 0,
+      f1TakeoutCoins: 0,
+      f2BarCoins: 0,
+      f3ArcadeCoins: 0,
+      f4RooftopCoins: 0,
+      vipAndJackpotTips: 0,
+    },
+    expenses: {
+      staffSalaries: 0,
+      utilities: 0,
+      manualRepairs: 0,
+      donations: 0,
+      upgradesSpent: 0,
+    },
+  };
+}
+
+export function computeProjectedDailyExpenses(upgrades: UpgradeState): {
+  roster: PayrollRosterItem[];
+  totalSalaries: number;
+  utilities: UtilityLineItem[];
+  totalUtilities: number;
+  totalProjectedDailyExpenses: number;
+} {
+  const roster: PayrollRosterItem[] = [
+    {
+      key: 'chef',
+      role: '1F Line Chef',
+      floorTag: '1F',
+      count: Math.max(1, upgrades.chefCount),
+      wagePerDay: DAILY_WAGE_CHEF,
+      subtotal: Math.max(1, upgrades.chefCount) * DAILY_WAGE_CHEF,
+      active: true,
+    },
+    {
+      key: 'waiter',
+      role: '1F Floor Waiter',
+      floorTag: '1F',
+      count: Math.max(1, upgrades.waiterCount),
+      wagePerDay: DAILY_WAGE_WAITER,
+      subtotal: Math.max(1, upgrades.waiterCount) * DAILY_WAGE_WAITER,
+      active: true,
+    },
+  ];
+
+  if (upgrades.secondFloorUnlocked) {
+    const btCount = Math.max(1, upgrades.bartenderCount);
+    roster.push({
+      key: 'bartender',
+      role: '2F Bartender',
+      floorTag: '2F',
+      count: btCount,
+      wagePerDay: DAILY_WAGE_BARTENDER,
+      subtotal: btCount * DAILY_WAGE_BARTENDER,
+      active: true,
+    });
+    if (upgrades.bouncerPermanent) {
+      roster.push({
+        key: 'bouncer',
+        role: '2F VIP Bouncer',
+        floorTag: '2F',
+        count: 1,
+        wagePerDay: DAILY_WAGE_VIP_BOUNCER,
+        subtotal: DAILY_WAGE_VIP_BOUNCER,
+        active: true,
+      });
+    }
+  }
+
+  if (upgrades.rooftopUnlocked) {
+    const active = Boolean(upgrades.rooftopGuitarist);
+    roster.push({
+      key: 'guitarist',
+      role: '4F Acoustic Guitarist',
+      floorTag: '4F',
+      count: active ? 1 : 0,
+      wagePerDay: DAILY_WAGE_GUITARIST,
+      subtotal: active ? DAILY_WAGE_GUITARIST : 0,
+      active,
+      note: active ? 'Playing live sets on 4F Patio' : 'Off-duty (toggled off · $0/day)',
+    });
+  }
+
+  if (upgrades.repairmanPermanent) {
+    roster.push({
+      key: 'mechanic',
+      role: 'Chief Mechanic',
+      floorTag: 'All',
+      count: 1,
+      wagePerDay: DAILY_WAGE_CHIEF_MECHANIC,
+      subtotal: DAILY_WAGE_CHIEF_MECHANIC,
+      active: true,
+      note: 'Permanent 1F & 2F tune-ups',
+    });
+  }
+
+  const totalSalaries = roster.reduce((sum, item) => sum + item.subtotal, 0);
+
+  const utilities: UtilityLineItem[] = [
+    {
+      floorTag: '1F',
+      label: '1F Diner Power & Gas',
+      cost: DAILY_UTILITY_F1,
+      unlocked: true,
+    },
+    {
+      floorTag: '2F',
+      label: '2F Bar & Lounge Lights',
+      cost: DAILY_UTILITY_F2,
+      unlocked: Boolean(upgrades.secondFloorUnlocked),
+    },
+    {
+      floorTag: '3F',
+      label: '3F Retro Arcade CRTs',
+      cost: DAILY_UTILITY_F3_ARCADE,
+      unlocked: Boolean(upgrades.secondFloorUnlocked && upgrades.hasArcadeFloor),
+    },
+    {
+      floorTag: '4F',
+      label: '4F Rooftop Lighting & Water',
+      cost: DAILY_UTILITY_F4_ROOFTOP,
+      unlocked: Boolean(upgrades.secondFloorUnlocked && upgrades.rooftopUnlocked),
+    },
+  ];
+
+  const totalUtilities = utilities.reduce((sum, u) => sum + (u.unlocked ? u.cost : 0), 0);
+
+  return {
+    roster,
+    totalSalaries,
+    utilities,
+    totalUtilities,
+    totalProjectedDailyExpenses: totalSalaries + totalUtilities,
+  };
+}
 
 export const ARCADE_CABINET_THEMES: ArcadeCabinetTheme[] = [
   'spaceship',

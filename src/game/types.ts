@@ -654,6 +654,111 @@ export interface UpgradeState {
   hasTelescope?: boolean;
   hasFirePit?: boolean;
   hasBeehiveBox?: boolean;
+  // v1.5.4 Establishment Status, Day Clock & Daily Staff Salaries (optional)
+  dayNumber?: number;
+  dayElapsedSec?: number;
+  todayLedger?: DailyLedger;
+  dailyStats?: DailyStatsSnapshot;
+}
+
+export interface DailyRevenueBreakdown {
+  f1DinerCoins: number;
+  f1TakeoutCoins: number;
+  f2BarCoins: number;
+  f3ArcadeCoins: number;
+  f4RooftopCoins: number;
+  vipAndJackpotTips: number;
+}
+
+export interface DailyExpenseBreakdown {
+  staffSalaries: number;
+  utilities: number;
+  manualRepairs: number;
+  donations: number;
+  upgradesSpent: number;
+}
+
+export interface DailyLedger {
+  revenue: DailyRevenueBreakdown;
+  expenses: DailyExpenseBreakdown;
+}
+
+export interface DailyStatsSnapshot {
+  dayNumber: number;
+  revenueByFloor: DailyRevenueBreakdown;
+  expensesByCategory: DailyExpenseBreakdown;
+  totalRevenue: number;
+  salariesPaid: number;
+  utilitiesPaid: number;
+  operatingExpenses: number;
+  netProfit: number;
+}
+
+export interface PayrollToastNotice {
+  dayNumber: number;
+  payrollPaid: number;
+  netProfit: number;
+}
+
+export interface PayrollRosterItem {
+  key: string;
+  role: string;
+  floorTag: '1F' | '2F' | '4F' | 'All';
+  count: number;
+  wagePerDay: number;
+  subtotal: number;
+  active: boolean;
+  note?: string;
+}
+
+export interface UtilityLineItem {
+  floorTag: '1F' | '2F' | '3F' | '4F';
+  label: string;
+  cost: number;
+  unlocked: boolean;
+}
+
+export interface StatusPercentageRow {
+  key: string;
+  label: string;
+  valueText: string;
+  kind: 'additive' | 'multiplicative' | 'status' | 'rate';
+  active: boolean;
+  tone: 'amber' | 'green' | 'purple' | 'cyan' | 'rose' | 'neutral';
+  detail?: string;
+}
+
+export interface EstablishmentStatusReport {
+  dayNumber: number;
+  dayElapsedSec: number;
+  dayDurationSec: number;
+  dayProgressPct: number;
+  today: {
+    revenueByFloor: DailyRevenueBreakdown;
+    expensesByCategory: DailyExpenseBreakdown;
+    totalRevenue: number;
+    operatingExpensesSoFar: number;
+    projectedOperatingExpenses: number;
+    netSoFar: number;
+    projectedEndOfDayNet: number;
+  };
+  yesterday: DailyStatsSnapshot | null;
+  payroll: {
+    roster: PayrollRosterItem[];
+    totalSalaries: number;
+    utilities: UtilityLineItem[];
+    totalUtilities: number;
+    totalProjectedDailyExpenses: number;
+  };
+  percentages: {
+    floor1: StatusPercentageRow[];
+    floor2: StatusPercentageRow[];
+    floor3: StatusPercentageRow[];
+    floor4AndGlobal: StatusPercentageRow[];
+    effective1FRecipeMult: number;
+    effective2FRecipeMult: number;
+    effective3FArcadeMult: number;
+  };
 }
 
 export interface SavedProgress {
@@ -717,6 +822,111 @@ export interface SavedProgress {
   hasTelescope?: boolean;
   hasFirePit?: boolean;
   hasBeehiveBox?: boolean;
+  // v1.5.4 Establishment Status, Day Clock & Daily Staff Salaries (optional)
+  dayNumber?: number;
+  dayElapsedSec?: number;
+  todayLedger?: DailyLedger;
+  dailyStats?: DailyStatsSnapshot;
+}
+
+export interface DailyRevenueBreakdown {
+  f1DinerCoins: number;
+  f1TakeoutCoins: number;
+  f2BarCoins: number;
+  f3ArcadeCoins: number;
+  f4RooftopCoins: number;
+  vipAndJackpotTips: number;
+}
+
+export interface DailyExpenseBreakdown {
+  staffSalaries: number;
+  utilities: number;
+  manualRepairs: number;
+  donations: number;
+  upgradesSpent: number;
+}
+
+export interface DailyLedger {
+  revenue: DailyRevenueBreakdown;
+  expenses: DailyExpenseBreakdown;
+}
+
+export interface DailyStatsSnapshot {
+  dayNumber: number;
+  revenueByFloor: DailyRevenueBreakdown;
+  expensesByCategory: DailyExpenseBreakdown;
+  totalRevenue: number;
+  salariesPaid: number;
+  utilitiesPaid: number;
+  operatingExpenses: number;
+  netProfit: number;
+}
+
+export interface PayrollToastNotice {
+  dayNumber: number;
+  payrollPaid: number;
+  netProfit: number;
+}
+
+export interface PayrollRosterItem {
+  key: string;
+  role: string;
+  floorTag: '1F' | '2F' | '4F' | 'All';
+  count: number;
+  wagePerDay: number;
+  subtotal: number;
+  active: boolean;
+  note?: string;
+}
+
+export interface UtilityLineItem {
+  floorTag: '1F' | '2F' | '3F' | '4F';
+  label: string;
+  cost: number;
+  unlocked: boolean;
+}
+
+export interface StatusPercentageRow {
+  key: string;
+  label: string;
+  valueText: string;
+  kind: 'additive' | 'multiplicative' | 'status' | 'rate';
+  active: boolean;
+  tone: 'amber' | 'green' | 'purple' | 'cyan' | 'rose' | 'neutral';
+  detail?: string;
+}
+
+export interface EstablishmentStatusReport {
+  dayNumber: number;
+  dayElapsedSec: number;
+  dayDurationSec: number;
+  dayProgressPct: number;
+  today: {
+    revenueByFloor: DailyRevenueBreakdown;
+    expensesByCategory: DailyExpenseBreakdown;
+    totalRevenue: number;
+    operatingExpensesSoFar: number;
+    projectedOperatingExpenses: number;
+    netSoFar: number;
+    projectedEndOfDayNet: number;
+  };
+  yesterday: DailyStatsSnapshot | null;
+  payroll: {
+    roster: PayrollRosterItem[];
+    totalSalaries: number;
+    utilities: UtilityLineItem[];
+    totalUtilities: number;
+    totalProjectedDailyExpenses: number;
+  };
+  percentages: {
+    floor1: StatusPercentageRow[];
+    floor2: StatusPercentageRow[];
+    floor3: StatusPercentageRow[];
+    floor4AndGlobal: StatusPercentageRow[];
+    effective1FRecipeMult: number;
+    effective2FRecipeMult: number;
+    effective3FArcadeMult: number;
+  };
 }
 
 export interface HudSnapshot {
@@ -918,6 +1128,9 @@ export interface HudSnapshot {
   storefrontTheme: StorefrontThemeId;
   canPrestige: boolean;
   lifetimeCustomersServed: number;
+  dayNumber: number;
+  dayProgressPct: number;
+  payrollNotice: PayrollToastNotice | null;
   unseenDots: {
     any: boolean;
     upgrades: boolean;

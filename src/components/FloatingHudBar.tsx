@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -20,9 +21,11 @@ import type { HudSnapshot, ViewMode } from '../game/types';
 interface FloatingHudBarProps {
   hud: HudSnapshot;
   isDrawerOpen: boolean;
+  isStatusOpen: boolean;
   overlayMode: boolean;
   viewMode: ViewMode;
   onToggleDrawer: () => void;
+  onToggleStatus: () => void;
   onOpenCare: () => void;
   onTogglePause: () => void;
   onToggleMute: () => void;
@@ -41,9 +44,11 @@ function formatClock(totalSeconds: number): string {
 export function FloatingHudBar({
   hud,
   isDrawerOpen,
+  isStatusOpen,
   overlayMode,
   viewMode,
   onToggleDrawer,
+  onToggleStatus,
   onOpenCare,
   onTogglePause,
   onToggleMute,
@@ -229,7 +234,7 @@ export function FloatingHudBar({
         <>
           <span className="h-3.5 w-px bg-[#4E3529] shrink-0" aria-hidden="true" />
           <span
-            title={`Fresh Harvest from 3F Rooftop: ×1.15 recipe payouts for ${hud.freshHarvestRemainingSec}s`}
+            title={`Fresh Harvest from 4F Rooftop: ×1.15 recipe payouts for ${hud.freshHarvestRemainingSec}s`}
             className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-[#9EF5AE] whitespace-nowrap shrink-0"
           >
             <Sprout size={11} className="text-[#9EF5AE] shrink-0" aria-hidden="true" />
@@ -306,6 +311,22 @@ export function FloatingHudBar({
           aria-hidden="true"
           className={`transition-transform duration-200 ${isDrawerOpen ? 'rotate-180' : 'rotate-0'}`}
         />
+      </button>
+
+      <button
+        type="button"
+        onClick={onToggleStatus}
+        aria-expanded={isStatusOpen}
+        aria-controls="diner-status-window"
+        title={`Establishment Status — Day ${hud.dayNumber} (${hud.dayProgressPct}%) · Profit & Loss, Payroll & Percentages`}
+        className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4BC3F] cursor-pointer ${
+          isStatusOpen
+            ? 'bg-[#E28A3F] text-[#22140E]'
+            : 'bg-[#3A271E] text-[#F2E4D2] hover:bg-[#4A3226]'
+        }`}
+      >
+        <BarChart3 size={12} aria-hidden="true" className="shrink-0" />
+        <span className="hidden sm:inline">Status</span>
       </button>
 
       <div className="flex items-center gap-0.5 shrink-0">

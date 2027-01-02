@@ -12,6 +12,9 @@ import type { DecorId, HudSnapshot, ViewMode } from './game/types';
 const UpgradesDrawer = lazy(() =>
   import('./components/UpgradesDrawer').then((m) => ({ default: m.UpgradesDrawer }))
 );
+const StatusWindow = lazy(() =>
+  import('./components/StatusWindow').then((m) => ({ default: m.StatusWindow }))
+);
 
 const OVERLAY_STORAGE_KEY = 'cozy_strip_diner_overlay_v1';
 const VIEW_MODE_STORAGE_KEY = 'cozy_strip_diner_view_mode_v1';
@@ -47,6 +50,8 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot>(() => engine.getHudSnapshot());
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [hasOpenedDrawer, setHasOpenedDrawer] = useState(false);
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
+  const [hasOpenedStatus, setHasOpenedStatus] = useState(false);
   const [activeTab, setActiveTab] = useState<DrawerTab>('upgrades');
   const [overlayMode, setOverlayMode] = useState<boolean>(readInitialOverlayMode);
   const [viewMode, setViewMode] = useState<ViewMode>(readInitialViewMode);
@@ -103,8 +108,9 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isDrawerOpen) {
-        setIsDrawerOpen(false);
+      if (e.key === 'Escape') {
+        if (isDrawerOpen) setIsDrawerOpen(false);
+        if (isStatusOpen) setIsStatusOpen(false);
       }
     };
     const unlockAudio = () => {
@@ -117,9 +123,10 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('pointerdown', unlockAudio);
     };
-  }, [isDrawerOpen]);
+  }, [isDrawerOpen, isStatusOpen]);
 
   const handleOpenCare = () => {
+    setIsStatusOpen(false);
     setActiveTab('care');
     setHasOpenedDrawer(true);
     setIsDrawerOpen(true);
@@ -227,14 +234,67 @@ export default function App() {
         </div>
       )}
 
+      {!isDrawerOpen && !isStatusOpen && !hud.welcomeBackNotice && hud.payrollNotice && (
+        <div
+          role="status"
+          style={{
+            bottom:
+              viewMode === 'pill'
+                ? '58px'
+                : `min(${activeStripCssHeight + 56}px, calc(100vh - 96px))`,
+          }}
+          className="fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full border border-[#5B4031] bg-[#2B1D17] px-3.5 py-1.5 text-xs text-[#FAF1E4] shadow-[0_6px_18px_rgba(43,29,23,0.2)] whitespace-nowrap select-none"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setHasOpenedStatus(true);
+              setIsStatusOpen(true);
+              engine.dismissPayrollNotice();
+            }}
+            className="flex items-center gap-2 font-mono text-[11px] tabular-nums cursor-pointer hover:opacity-90"
+          >
+            <span className="font-semibold text-[#FFE27A]">
+              Day {hud.payrollNotice.dayNumber} Payroll: -${hud.payrollNotice.payrollPaid.toLocaleString()}
+            </span>
+            <span className="text-[#C9B49F]">·</span>
+            <span
+              className={
+                hud.payrollNotice.netProfit >= 0
+                  ? 'font-bold text-[#9EF5AE]'
+                  : 'font-bold text-[#FF8A75]'
+              }
+            >
+              Net {hud.payrollNotice.netProfit >= 0 ? '+' : '-'}$
+              {Math.abs(hud.payrollNotice.netProfit).toLocaleString()}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => engine.dismissPayrollNotice()}
+            aria-label="Dismiss payroll notice"
+            className="flex h-5 w-5 items-center justify-center rounded-full text-[#C9B49F] hover:bg-[#3F2A20] hover:text-[#FAF1E4] transition-colors cursor-pointer"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
+
       <FloatingHudBar
         hud={hud}
         isDrawerOpen={isDrawerOpen}
+        isStatusOpen={isStatusOpen}
         overlayMode={overlayMode}
         viewMode={viewMode}
         onToggleDrawer={() => {
+          setIsStatusOpen(false);
           setHasOpenedDrawer(true);
           setIsDrawerOpen((prev) => !prev);
+        }}
+        onToggleStatus={() => {
+          setIsDrawerOpen(false);
+          setHasOpenedStatus(true);
+          setIsStatusOpen((prev) => !prev);
         }}
         onOpenCare={handleOpenCare}
         onTogglePause={() => engine.togglePause()}
@@ -328,6 +388,17 @@ export default function App() {
             onBuyFirePit={() => engine.buyFirePit()}
             onBuyBeehiveBox={() => engine.buyBeehiveBox()}
             onPrestigeNewBranch={(theme) => engine.prestigeNewBranch(theme)}
+          />
+        </Suspense>
+      )}
+
+      {hasOpenedStatus && (
+        <Suspense fallback={null}>
+          <StatusWindow
+            isOpen={isStatusOpen}
+            dinerName={hud.dinerName}
+            report={engine.getStatusReport()}
+            onClose={() => setIsStatusOpen(false)}
           />
         </Suspense>
       )}
